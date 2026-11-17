@@ -13,6 +13,7 @@ import { Player } from './core/player.js';
 import { AudioEngine } from './core/audio.js';
 import { UI } from './ui/ui.js';
 import { PV } from './pv.js';
+import { GameSession } from './core/session.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 const params = new URLSearchParams(location.search);
@@ -118,15 +119,19 @@ async function boot() {
   }
   const player = new Player(camera, world, audio);
   world.makePlayerProxy();
-  const story = new Story({ world, ui, audio, player, camera });
+  const story = new Story({ world, ui, audio, player, camera,
+    gentle: params.has('story') ? params.get('story') === '1' : localStorage.getItem('huinam_gentle') === '1',
+  });
   world.story = story;
   story.onEnd = () => {
+    session.setState('end');
+    document.exitPointerLock?.();
     setTimeout(() => {
       ui.endcardOn(false);
       ui.menuShow(true);
       ui.fadeInstant(0);
       player.enabled = false;
-      state = 'menu';
+      session.setState('menu');
       document.exitPointerLock?.();
     }, 6500);
   };
@@ -135,7 +140,6 @@ async function boot() {
   world.hotspot({ x: -1.35, y: 1.12, z: 2.62, w: 0.3, h: 0.2, d: 0.2, prompt: '開收音機', use: () => { audio._burst({ freq: 900, q: 0.6, dur: 0.5, gain: 0.05 }); ui.subtitle('沙沙……「……返到嚟，就唔好走。」', 4200); } });
   world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: '睇賬簿', use: () => ui.subtitle('最後一頁：十月廿三，晴。欠陳太 三百六十元。', 4600) });
   world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: '上香', use: () => story.lightIncense() });
-  world.hotspot({ x: 2.45, y: 4.6, z: 3.32, w: 0.45, h: 0.4, d: 0.45, prompt: '開水喉', use: () => story.useTap() });
   world.hotspot({ x: 2.45, y: 4.95, z: 3.25, w: 0.6, h: 0.7, d: 0.2, prompt: '望鏡', use: () => story.lookMirror() });
   world.hotspot({ x: 0.35, y: 5.15, z: 5.86, w: 1.7, h: 1.3, d: 0.3, prompt: '望出窗外', use: () => ui.subtitle('樓下嘅巷，有人企喺雨入面，抬頭望住你。', 5200) });
 
@@ -148,6 +152,7 @@ async function boot() {
   if (!QUALITY[qname]) qname = 'high';
   const applyQuality = (q) => {
     const cfg = engine.setQuality(q);
+    qname = engine.quality;
     world.qualityRefl = cfg.refl > 0 ? 1 : 0;
     const s = cfg.refl;
     const w = window.innerWidth, h = window.innerHeight;
@@ -155,7 +160,7 @@ async function boot() {
     world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
     for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
     document.getElementById('qlabel').textContent = cfg.label;
-    localStorage.setItem('huinam_quality', q);
+    localStorage.setItem('huinam_quality', qname);
   };
   applyQuality(qname);
   window.addEventListener('resize', () => {
@@ -166,9 +171,15 @@ async function boot() {
   });
 
   const pv = new PV({ engine, world, ui, audio, player });
+  pv.onStop = () => { if (session.state === 'pv') session.setState('menu'); };
+  const showMode = () => { document.getElementById('modelabel').textContent = story.gentle ? '溫和' : '普通'; };
+  showMode();
+  if (params.get('grain') === '0') {
+    engine.grade.uniforms.uGrain.value = 0;
+    document.getElementById('grain').style.display = 'none';
+  }
 
-  let state = 'menu';
-  let started = false;
+  const session = new GameSession({ world, story, player, audio, ui });
   const menuCam = { a: 0 };
   // the menu background IS the opening view: same eye height as the player (1.62),
   // and startGame() hands this exact pose over to the player so the cut is invisible
@@ -184,17 +195,18 @@ async function boot() {
     player.yaw = Math.atan2(-dir.x, -dir.z);
     player.pitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
     if (player.vel) player.vel.set(0, 0, 0);
+    player.groundY = 0; player.eyeOffset = 0; player.bob = 0;
+    player.keys = {}; player.hover = null;
     ui.menuShow(false);
     ui.hudOn(true);
     ui.fadeInstant(1);
     ui.fade(0, 1600);
     audio.init();
     audio.setAmbience('alley', 2);
-    player.enabled = true;
-    state = 'play';
-    if (!started) { started = true; story.start(); }
+    world.setRoom('alley');
+    session.start();
     ui.clickHint(true);
-    setTimeout(() => { if (state === 'play') ui.clickHint(document.pointerLockElement == null); }, 1800);
+    setTimeout(() => { if (session.state === 'play') ui.clickHint(document.pointerLockElement == null); }, 1800);
     const canvas = engine.renderer.domElement;
     try {
       // raw input: no OS pointer acceleration -> no overshoot when you flick the mouse
@@ -204,10 +216,9 @@ async function boot() {
   }
 
   function pause(v) {
-    if (state !== 'play' && state !== 'paused') return;
-    state = v ? 'paused' : 'play';
+    if (session.state !== 'play' && session.state !== 'paused') return;
+    session.setState(v ? 'paused' : 'play');
     ui.pausedOn(v);
-    player.enabled = !v;
     if (v) document.exitPointerLock?.();
     else {
       try {
@@ -222,11 +233,16 @@ async function boot() {
     btn.addEventListener('click', () => {
       const act = btn.dataset.act;
       if (act === 'play') { audio.init(); startGame(); }
-      if (act === 'pv') { audio.init(); state = 'pv'; pv.start(); }
+      if (act === 'pv') { audio.init(); session.setState('pv'); pv.start(); }
       if (act === 'quality') {
         const order = ['high', 'medium', 'low'];
         qname = order[(order.indexOf(qname) + 1) % order.length];
         applyQuality(qname);
+      }
+      if (act === 'mode') {
+        story.gentle = !story.gentle;
+        localStorage.setItem('huinam_gentle', story.gentle ? '1' : '0');
+        showMode();
       }
       if (act === 'help') {
         document.querySelector('.foot').style.color = '#d8cdbb';
@@ -238,20 +254,20 @@ async function boot() {
   });
 
   engine.renderer.domElement.addEventListener('click', () => {
-    if (state === 'play' && document.pointerLockElement == null) engine.renderer.domElement.requestPointerLock?.();
+    if (session.state === 'play' && document.pointerLockElement == null) engine.renderer.domElement.requestPointerLock?.();
   });
   document.addEventListener('pointerlockchange', () => {
-    if (state === 'play' && document.pointerLockElement == null) {
+    if (session.state === 'play' && document.pointerLockElement == null) {
       // Esc released the lock
-      setTimeout(() => { if (state === 'play') pause(true); }, 30);
+      setTimeout(() => { if (session.state === 'play') pause(true); }, 30);
     }
   });
   addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' && state === 'menu') { audio.init(); startGame(); }
+    if (e.code === 'Enter' && session.state === 'menu') { audio.init(); startGame(); }
     if (e.code === 'Escape') {
-      if (state === 'pv') { pv.stop(); state = 'menu'; }
-      else if (state === 'paused') pause(false);
-      else if (state === 'end') { location.reload(); }
+      if (session.state === 'pv') { pv.stop(); session.setState('menu'); }
+      else if (session.state === 'paused') pause(false);
+      else if (session.state === 'end') { location.reload(); }
     }
     if (e.code === 'F3') { ui.perfOn(!document.getElementById('perf').classList.contains('on')); }
   });
@@ -264,7 +280,7 @@ async function boot() {
       world.update(dt, manualT, camera);
       engine.render(dt);
     },
-    setState: (s) => { state = s; },
+    session, setState: (s) => session.setState(s),
   };
 
   if (SHOT) {
@@ -274,7 +290,7 @@ async function boot() {
       camera.position.set(n[0], n[1], n[2]);
       camera.lookAt(n[3], n[4], n[5]);
     }
-    state = 'shot';
+    session.setState('shot');
     player.enabled = false;
   } else {
     ui.bootDone();
@@ -282,38 +298,38 @@ async function boot() {
   audio.setAmbience('alley', 0.1);
 
   const clock = new THREE.Clock();
-  let t = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, slowT = 0, adaptDone = false;
+  let t = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, slowT = 0, qualityCooldown = 0;
 
   function frame() {
     requestAnimationFrame(frame);
     if (window.__manual) return;
     const dt = Math.min(clock.getDelta(), 0.06);
-    t += dt;
+    if (session.state !== 'paused') t += dt;
 
-    if (state === 'menu') {
+    if (session.state === 'menu') {
       menuCam.a += dt * 0.045;
       camera.position.set(MENU_VIEW.x + Math.sin(menuCam.a) * 0.45, 1.62, MENU_VIEW.z - Math.cos(menuCam.a) * 0.35);
       camera.lookAt(MENU_VIEW.tx + Math.sin(menuCam.a * 0.5) * 0.3, MENU_VIEW.ty, MENU_VIEW.tz);
-    } else if (state === 'pv') {
+    } else if (session.state === 'pv') {
       pv.update(dt);
-    } else if (state === 'play' || state === 'paused' || state === 'end') {
+    } else if (session.state === 'play') {
       player.update(dt);
       world.updatePlayerProxy(player);
-      story.update(dt);
-      const hov = player.hover;
+      session.update(dt);
+      const hov = player.enabled ? player.hover : null;
       ui.prompt(hov ? (typeof hov.prompt === 'function' ? hov.prompt() : hov.prompt) : null);
     }
 
-    world.update(dt, t, camera);
-    engine.render(dt);
+    if (session.state !== 'paused') world.update(dt, t, camera);
+    engine.render(session.state === 'paused' ? 0 : dt);
 
     // never let a weak GPU stutter through the bathroom: sustained long frames drop one preset
-    if (state === 'play' && !adaptDone) {
+    qualityCooldown = Math.max(0, qualityCooldown - dt);
+    if (session.state === 'play' && qualityCooldown === 0 && qname !== 'low') {
       if (dt > 0.024) slowT += dt; else slowT = Math.max(0, slowT - dt * 0.5);
       if (slowT > 1.6) {
-        adaptDone = true;
-        engine.setQuality(engine.quality === 'high' ? 'med' : 'low');
-        if (engine.quality !== 'high') world.qualityRefl = 0;
+        applyQuality(qname === 'high' ? 'medium' : 'low');
+        slowT = 0; qualityCooldown = 5;
       }
     }
 

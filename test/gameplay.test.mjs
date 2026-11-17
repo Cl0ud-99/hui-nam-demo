@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { World } from '../src/world/world.js';
+import { Story } from '../src/world/story.js';
+import { GameSession } from '../src/core/session.js';
+
+function game(gentle = false) {
+  const events = [];
+  const record = new Proxy({}, { get: (_, name) => (...args) => events.push({ name, args }) });
+  const world = new World(new THREE.Scene(), { renderer: { shadowMap: {} } });
+  let tapOn = false;
+  const water = { visible: false };
+  world.bathRoom = {
+    ghost: { visible: false }, water,
+    mirror: { mesh: new THREE.Object3D() },
+    get tapOn() { return tapOn; },
+    setTapOn(on) { tapOn = on; water.visible = on; record.water(on); },
+  };
+  let doorOpen = false;
+  const bedDoor = { setOpen(v) { doorOpen = v; } };
+  world.aptRoom = { bedDoor };
+  world.doors = [bedDoor];
+  const player = { enabled: false, keys: {}, pos: new THREE.Vector3(0, 0, 0), yaw: 0, shake: 0 };
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 0, 2); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const story = new Story({ world, ui: record, audio: record, player, camera, gentle });
+  const session = new GameSession({ world, story, player, audio: record, ui: record });
+  world.story = story;
+  world.setRoom('alley');
+  return { world, story, session, player, camera, events, get doorOpen() { return doorOpen; } };
+}
+
+function reachMirror(g) {
+  g.session.start();
+  for (const id of ['shop', 'stairs', 'apt']) g.world.setRoom(id);
+  for (let i = 0; i < 3; i++) g.story.lightIncense();
+  g.world.setRoom('bath');
+  g.story.useTap();
+  assert.equal(g.world.bathRoom.water.visible, true);
+  assert.equal(g.story.lookMirror(), true);
+}
+
+test('scene events reach the story only during play and synchronize on start', () => {
+  const g = game();
+  g.world.setRoom('shop');
+  assert.equal(g.story.flag.shop, false);
+  g.session.start();
+  assert.equal(g.story.flag.shop, true);
+  g.session.setState('pv'); g.world.setRoom('stairs');
+  assert.equal(g.story.flag.stairs, false);
+  g.session.setState('play'); g.world.setRoom('apt');
+  assert.equal(g.story.flag.apt, true);
+});
+
+test('main story completes once after returning to living room and entering bedroom', () => {
+  const g = game(); let ends = 0; g.story.onEnd = () => ends++;
+  reachMirror(g);
+  g.session.update(5.3);
+  assert.equal(g.world.bathRoom.tapOn, false);
+  assert.equal(g.world.bathRoom.water.visible, false);
+  g.player.pos.z = 4.2; g.world.setRoom('apt');
+  assert.equal(g.story.flag.ended, false, 'bath corridor must not immediately end the game');
+  g.player.pos.z = 2.5; g.session.update(0.016);
+  assert.equal(g.story.flag.bedroom, true);
+  assert.equal(g.doorOpen, true);
+  g.player.pos.z = 4; g.session.update(0.016);
+  assert.equal(g.story.flag.ended, true);
+  assert.equal(g.player.enabled, false);
+  g.session.update(4.1); g.session.update(20);
+  assert.equal(ends, 1);
+});
+
+test('pause freezes mirror gaze and scheduled scare, then resumes remaining time', () => {
+  const g = game(); g.session.start();
+  for (let i = 0; i < 3; i++) g.story.lightIncense();
+  g.world.setRoom('bath');
+  g.session.setState('paused'); g.session.update(20); g.story.update(20);
+  assert.equal(g.story.flag.mirror, false);
+  g.session.setState('play'); g.session.update(1.1);
+  assert.equal(g.story.flag.mirror, true);
+  g.session.update(2);
+  g.player.keys.KeyW = true;
+  g.session.setState('paused'); g.session.update(30); g.story.update(30);
+  assert.deepEqual(g.player.keys, {});
+  assert.equal(g.events.filter(e => e.name === 'screech').length, 0);
+  g.session.setState('play'); g.session.update(0.7);
+  assert.equal(g.events.filter(e => e.name === 'screech').length, 1);
+});
+
+test('mirror interaction and gaze share incense prerequisites', () => {
+  const g = game(); g.session.start(); g.world.setRoom('bath');
+  assert.equal(g.story.lookMirror(), false);
+  g.session.update(3);
+  assert.equal(g.story.flag.mirror, false);
+  for (let i = 0; i < 3; i++) g.story.lightIncense();
+  assert.equal(g.story.lookMirror(), true);
+  assert.equal(g.story.lookMirror(), false, 'mirror beat is single use');
+});
+
+test('gentle mode retains story and ending without ghost flashes, screech or shake', () => {
+  const g = game(true); reachMirror(g);
+  assert.equal(g.world.bathRoom.ghost.visible, false);
+  g.session.update(5.3); g.player.pos.z = 2;
+  g.world.setRoom('apt'); g.player.pos.z = 4; g.session.update(0.016);
+  assert.equal(g.story.bedGhost.visible, false);
+  g.session.update(5);
+  assert.equal(g.story.flag.ended, true);
+  assert.equal(g.player.shake, 0);
+  assert.equal(g.events.some(e => ['screech', 'sting', 'buzzBurst'].includes(e.name)), false);
+});
+
+test('restarting clears flags and old timers without duplicating ghosts', () => {
+  const g = game(); const ghosts = g.world.root.children.length;
+  reachMirror(g); g.story.flag.ended = true; g.session.setState('menu');
+  g.session.start();
+  assert.equal(g.story.flag.incense, 0);
+  assert.equal(g.story.flag.mirror, false);
+  assert.equal(g.story.flag.ended, false);
+  assert.equal(g.world.bathRoom.water.visible, false);
+  assert.equal(g.world.root.children.length, ghosts);
+  g.world.setRoom('alley'); g.session.update(6);
+  assert.equal(g.events.filter(e => e.name === 'screech').length, 0);
+});
+
+test('room lighting keeps global environment fill while maintaining point light budget', () => {
+  const g = game();
+  const hemi = new THREE.HemisphereLight(); const ambient = new THREE.AmbientLight();
+  g.world.scene.add(hemi, ambient);
+  g.world.addLight('alley', new THREE.PointLight());
+  g.world.addLight('bath', new THREE.PointLight());
+  g.world.normalizeLights();
+  // Match main's pre-warm sequence, including restoration of the initial null room.
+  for (const room of ['alley', 'bath', null, 'alley']) {
+    g.world.setRoom(room); g.world.updateRoomLights(g.camera);
+    assert.equal(hemi.visible, true); assert.equal(ambient.visible, true);
+    assert.equal(g.world.scene.getObjectsByProperty('isPointLight', true).filter(l => l.visible).length, 14);
+  }
+});

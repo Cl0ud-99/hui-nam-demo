@@ -126,7 +126,7 @@ hui-nam-demo/
     ├── build.mjs            esbuild 打包（src -> dist/bundle.js）
     ├── capture.mjs          零依賴 CDP 截圖 / 批量機位 / 自動斷言
     ├── shots.json           7 個固定機位（後巷…浴室）
-    └── genart.py            重新生成所有 2D 美術
+    └── manifest.mjs         生成／校驗源碼清單
 ```
 
 ---
@@ -134,8 +134,10 @@ hui-nam-demo/
 ## 重新建置
 
 ```bash
-npm install            # 只第一次（three r169 + esbuild）
+npm ci                 # Node.js 22+；按鎖定版本安裝依賴
 npm run build          # 打包 src -> dist/bundle.js
+npm test               # 主線、暫停、UI、畫質、伺服器與截圖工具回歸
+npm run check          # 測試 + 重建 + 源碼清單校驗
 npm run serve          # 開伺服器（port 8777）
 node server.js --open  # 開伺服器並開瀏覽器
 ```
@@ -154,17 +156,33 @@ node tools/capture.mjs --out shots/a.png \
 node tools/capture.mjs --batch tools/shots.json
 ```
 
-`--seed` 固定 `Math.random`，同一 seed 下两次渲染可以逐像素对比，用来验证改动。
+`--seed` 固定 `Math.random`，減少程序化生成差異；嚴格逐像素回歸仍需固定相機、模擬時間、動畫與瀏覽器環境。
 
-重新生成 2D 美術：
-
-```bash
-python tools/genart.py
-```
+目前倉庫未包含生成 2D 美術的原始腳本；現有 `assets/` 可直接用於遊戲與建置。
 
 ---
 
+## 驗證與本地錄製
+
+本地伺服器預設只監聽 `127.0.0.1`，一般遊玩不開啟錄製上傳。非法 URL 會回傳 400，不會令伺服器退出。
+
+需要錄製上傳時，顯式設定 `RECORDING_ENABLED=true` 與非空 `RECORDING_TOKEN`；POST `/__save`（音訊用 `/__save?audio=1`）需要 `Authorization: Bearer <token>`。上傳預設限制 64 MiB，可用 `RECORDING_MAX_BYTES` 調整；完成後才替換影片；請不要把令牌寫進前端或提交到倉庫。錄製器需自行附上此標頭。
+
+`npm run manifest` 在修改源碼或重建後更新清單；`npm run check` 用來驗證已提交清單。清單將 UTF-8 文字換行統一為 LF，以免不同作業系統的 Git 換行設定造成誤報。GitHub Actions 配置為 Windows / Ubuntu、Node.js 22 檢查。
+
+溫和模式可在主選單切換，或用 `?story=1` 指定。保留劇情提示與結尾，關閉劇情鬼影突現、尖叫與鏡頭震動；場景燈光仍可能閃爍。暫停會凍結劇情時鐘與字幕剩餘時間，恢復後接續。
+
 ## 更新日誌
+
+### 2026-11-16（首輪工程優化）
+- 房間事件接入實際遊戲 session，宣傳片與截圖不消耗劇情進度；鏡子統一檢查點香條件
+- 劇情改用遊戲時鐘；暫停凍結節拍，重開清除舊任務；返出廳後再觸發入睡房，避免浴室走廊直接結尾
+- 水喉音效與水柱共用開關；睡房門由劇情控制；門動畫使用實際 delta time
+- 修復 F3 面板、medium 檔位、composer 像素比與自動分級降檔
+- 保留全局環境補光，並驗證預熱還原空房間後仍維持房間點光預算
+- 本地錄製改為顯式啟用與令牌認證，畸形請求只終止當前請求
+- 截圖工具在關閉頁面前讀取探針，錯誤以非零退出；新增回歸檢查與持續整合
+
 
 ### 2026-11-06（深夜 · 二樓可讀性、門芯板、熱水器）
 - **地板與地毯提亮**：`floorApt` albedo 再推到 `0xe2c398`、roughness 0.72、env 0.42，並在廳中央加一盞暖色地面反射補光（`0xffa25c / 4.2 / 4.2m`）；地毯改**程序化貼圖**（原本 `dirty_carpet` 掃描反照率只有 0.20，任何染色乘上去都是黑的，整間房中央像個洞）
@@ -251,7 +269,7 @@ python tools/genart.py
 - 這是 **demo 場景**，唔係完整遊戲：一條主線、約 5–8 分鐘流程、一個結局。
 - 高畫質需要獨立顯示卡；如果 fps 低，主目錄揀「畫質 → 中／低」（亦會自動降檔）。
 - 字體用系統中文字型（宋體／楷體），唔同 Windows 版本可能略有差異。
-- 畫面刻意做舊：泛黃色偏、菲林顆粒、輕微閃爍與偶發劃痕（`src/core/gradeShader.js` 的 `uAged` / `uGrain`）；接受唔到可以 `?aged=0&grain=0` 關掉。
+- 畫面保留泛黃色偏、暗角與色差；可以用 `?grain=0` 關閉 shader 與 DOM 疊加的顆粒。其他調色效果暫未提供 URL 開關。
 - 怕驚嚇可以用主目錄 **「模式 → 溫和」**（或 `?story=1`）：保留全部字幕同劇情，只抽起跳嚇、尖叫同震動。
 
 ---

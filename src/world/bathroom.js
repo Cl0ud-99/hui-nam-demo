@@ -153,15 +153,17 @@ export function buildBathroom(W) {
   const water = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0040, 0.275, 8, 1, true), M.glass);
   water.position.set(0, -0.065, 0.158); water.visible = false; tap.add(water);       // stream (off until used)
   let waterOn = false;
+  const setTapOn = (on) => {
+    waterOn = Boolean(on);
+    water.visible = waterOn;
+    W.audio?.water(waterOn);
+  };
   W.hotspot({
     x: 2.47, y: y0 + 0.93, z: z0 + 0.3, w: 0.4, h: 0.4, d: 0.4,
     prompt: () => (waterOn ? '關水喉' : '開水喉'),
     range: 1.9,
     use: () => {
-      waterOn = !waterOn;
-      water.visible = waterOn;
-      W.audio?.water(waterOn);
-      W.hud?.subtitle?.(waterOn ? '水喉開咗。' : '水喉關咗。', 2200);
+      W.story?.useTap();
     },
   });
   // plumbing below
@@ -332,5 +334,5 @@ export function buildBathroom(W) {
   W.room('bath', { x0, x1, z0, z1, y0 });
   W.onEnter('bath', () => W.audio?.setAmbience('bath'));
   W.onEnter('bath', () => W.hud.room('浴室'));
-  return { mirror, ghost, tap, water };
+  return { mirror, ghost, tap, water, setTapOn, get tapOn() { return waterOn; } };
 }

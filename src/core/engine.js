@@ -80,13 +80,19 @@ export class Engine {
   }
 
   setQuality(name) {
-    const q = QUALITY[name] || QUALITY.high;
-    this.quality = name;
+    const normalized = name === 'med' ? 'medium' : name;
+    const key = typeof normalized === 'string' && Object.prototype.hasOwnProperty.call(QUALITY, normalized)
+      ? normalized
+      : 'high';
+    const q = QUALITY[key];
+    this.quality = key;
     this.q = q;
     this.gtao.enabled = q.ao;
     this.smaa.enabled = q.smaa;
     this.bloom.enabled = q.bloom;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+    const devicePixelRatio = Number(window.devicePixelRatio) || 1;
+    const pixelRatio = Math.min(devicePixelRatio, q.pixelRatio);
+    this.renderer.setPixelRatio(pixelRatio);
     this.resize();
     return q;
   }
@@ -95,6 +101,7 @@ export class Engine {
     const w = window.innerWidth, h = window.innerHeight;
     this._size.set(w, h);
     const pr = this.renderer.getPixelRatio();
+    this.composer.setPixelRatio(pr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);

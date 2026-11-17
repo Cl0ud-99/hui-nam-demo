@@ -34616,13 +34616,17 @@ void main() {
       this.composer.addPass(this.smaa);
     }
     setQuality(name) {
-      const q = QUALITY[name] || QUALITY.high;
-      this.quality = name;
+      const normalized = name === "med" ? "medium" : name;
+      const key = typeof normalized === "string" && Object.prototype.hasOwnProperty.call(QUALITY, normalized) ? normalized : "high";
+      const q = QUALITY[key];
+      this.quality = key;
       this.q = q;
       this.gtao.enabled = q.ao;
       this.smaa.enabled = q.smaa;
       this.bloom.enabled = q.bloom;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+      const devicePixelRatio = Number(window.devicePixelRatio) || 1;
+      const pixelRatio = Math.min(devicePixelRatio, q.pixelRatio);
+      this.renderer.setPixelRatio(pixelRatio);
       this.resize();
       return q;
     }
@@ -34630,6 +34634,7 @@ void main() {
       const w = window.innerWidth, h = window.innerHeight;
       this._size.set(w, h);
       const pr = this.renderer.getPixelRatio();
+      this.composer.setPixelRatio(pr);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
@@ -35680,13 +35685,14 @@ void main() {
     }
     updateRoomLights(camera) {
       const cap = this.lightCap || 14;
+      const arr = this.lights[this.currentRoom];
+      if (!arr) return;
       if (!this._allLights) {
         this._allLights = [];
         this.scene.traverse((o) => {
           if (o.isLight) this._allLights.push(o);
         });
       }
-      const arr = this.lights[this.currentRoom] || [];
       while (arr.length < cap) {
         const d = new PointLight(0, 0, 0.2, 2);
         d.position.set(0, -60, 0);
@@ -35701,6 +35707,7 @@ void main() {
       if (this.keyShadow) show.add(this.keyShadow);
       const key = this.keyFor && this.keyFor[this.currentRoom];
       for (const l of this._allLights) {
+        if (!l.userData.room && !l.userData.dummy && l !== this.keyShadow) continue;
         l.visible = show.has(l);
         l.castShadow = show.has(l) && l === key;
       }
@@ -36089,7 +36096,7 @@ void main() {
       }
     });
     W.doors[W.doors.length - 1] = obj;
-    W.animate((dt) => {
+    W.animate((_t, dt) => {
       if (Math.abs(anim - target) > 1e-3) {
         anim += (target - anim) * (1 - Math.exp(-9 * dt));
         pivot.rotation.y = anim;
@@ -38621,8 +38628,7 @@ void main() {
       label: "\u5165\u5C4B",
       mat: M.doorEntrance,
       red: false,
-      openAngle: -1.75,
-      onOpen: () => W.story?.onApartmentEntered?.()
+      openAngle: -1.75
     });
     g.add(entry.root);
     W.colliders.push({ minX: -3.95, maxX: -3.2, minZ: -0.65, maxZ: 0.9, minY: y0, maxY: y0 + 1.6, enabled: true });
@@ -38634,6 +38640,7 @@ void main() {
     part.name = "partition";
     g.add(part);
     W.colliders.push({ minX: x0, maxX: -0.6, minZ: 3.02, maxZ: 3.28, minY: y0, maxY: cy, enabled: true });
+    let bedDoor;
     {
       const bx0 = -0.6, bx1 = 1.75, wz = 3.12, th = 0.12;
       const dL = 0.62, dR = 1.57;
@@ -38641,7 +38648,7 @@ void main() {
       g.add(box(wL, h, th, M.wallPeelWarm, bx0 + wL / 2, y0 + h / 2, wz));
       g.add(box(wR, h, th, M.wallPeelWarm, bx0 + dR + wR / 2, y0 + h / 2, wz));
       g.add(box(dR - dL, h - 2.15, th, M.wallPeelWarm, bx0 + (dL + dR) / 2, y0 + 2.15 + (h - 2.15) / 2, wz));
-      const bedDoor = makeDoor(W, {
+      bedDoor = makeDoor(W, {
         x: 0.495,
         y: y0,
         z: wz,
@@ -39115,7 +39122,7 @@ void main() {
     W.room("apt", { x0, x1, z0, z1, y0 });
     W.onEnter("apt", () => W.audio?.setAmbience("apt"));
     W.onEnter("apt", () => W.hud.room("\u4E09\u6A13 \xB7 \u9673\u5B85"));
-    return { altar, entry, tv, bathDoor };
+    return { altar, entry, tv, bathDoor, bedDoor };
   }
 
   // src/world/bathroom.js
@@ -39268,6 +39275,11 @@ void main() {
     water.visible = false;
     tap.add(water);
     let waterOn = false;
+    const setTapOn = (on) => {
+      waterOn = Boolean(on);
+      water.visible = waterOn;
+      W.audio?.water(waterOn);
+    };
     W.hotspot({
       x: 2.47,
       y: y0 + 0.93,
@@ -39278,10 +39290,7 @@ void main() {
       prompt: () => waterOn ? "\u95DC\u6C34\u5589" : "\u958B\u6C34\u5589",
       range: 1.9,
       use: () => {
-        waterOn = !waterOn;
-        water.visible = waterOn;
-        W.audio?.water(waterOn);
-        W.hud?.subtitle?.(waterOn ? "\u6C34\u5589\u958B\u5497\u3002" : "\u6C34\u5589\u95DC\u5497\u3002", 2200);
+        W.story?.useTap();
       }
     });
     sink.add(cyl(0.026, 0.026, 0.22, M.metalRust, 8).translateY(0.16).translateZ(-0.1));
@@ -39467,21 +39476,58 @@ void main() {
     W.room("bath", { x0, x1, z0, z1, y0 });
     W.onEnter("bath", () => W.audio?.setAmbience("bath"));
     W.onEnter("bath", () => W.hud.room("\u6D74\u5BA4"));
-    return { mirror, ghost, tap, water };
+    return { mirror, ghost, tap, water, setTapOn, get tapOn() {
+      return waterOn;
+    } };
   }
 
   // src/world/story.js
   init_three_module();
-  var wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // src/core/timeline.js
+  var Timeline = class {
+    constructor() {
+      this.time = 0;
+      this.jobs = [];
+      this.nextId = 0;
+    }
+    after(ms, run) {
+      const job = { at: this.time + ms, id: ++this.nextId, run };
+      this.jobs.push(job);
+      return job;
+    }
+    update(dt) {
+      const end = this.time + Math.max(0, dt) * 1e3;
+      for (; ; ) {
+        this.jobs.sort((a, b) => a.at - b.at || a.id - b.id);
+        if (!this.jobs.length || this.jobs[0].at > end) break;
+        const job = this.jobs.shift();
+        this.time = job.at;
+        job.run();
+      }
+      this.time = end;
+    }
+    clear() {
+      this.jobs.length = 0;
+      this.time = 0;
+    }
+  };
+
+  // src/world/story.js
+  var initialFlags = () => ({ shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false });
   var Story = class {
-    constructor({ world, ui, audio, player, camera }) {
+    constructor({ world, ui, audio, player, camera, gentle = false }) {
       this.w = world;
       this.ui = ui;
       this.audio = audio;
       this.player = player;
       this.camera = camera;
-      this.flag = { shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false };
+      this.gentle = gentle;
+      this.timeline = new Timeline();
+      this.flag = initialFlags();
       this.busy = false;
+      this.paused = true;
+      this.started = false;
       this._mirrorTimer = 0;
       this._makeGhosts();
     }
@@ -39519,58 +39565,70 @@ void main() {
       this.bedGhost.rotation.y = Math.PI;
       this.w.root.add(this.bedGhost);
     }
+    reset() {
+      this.timeline.clear();
+      this.flag = initialFlags();
+      this.busy = false;
+      this.started = false;
+      this._mirrorTimer = 0;
+      this.stairGhost.visible = false;
+      this.bedGhost.visible = false;
+      this.bedGhost.position.set(0.4, 3.6, 5.55);
+      if (this.w.bathRoom?.ghost) this.w.bathRoom.ghost.visible = false;
+      this.w.bathRoom?.setTapOn(false);
+      this.player.shake = 0;
+    }
     start() {
+      if (this.started) return;
+      this.started = true;
       this.ui.objective("\u8FD4\u5230\u4E09\u6A13\u3002\u963F\u5A46\u7B49\u7DCA\u4F60\u3002");
-      setTimeout(() => this.ui.subtitle("\u96E8\u843D\u5497\u6210\u665A\uFF0C\u689D\u5DF7\u597D\u4F3C\u6BD4\u5E73\u65E5\u66F4\u9577\u3002", 6200), 2600);
-      setTimeout(() => this.ui.subtitle("\u300C\u963F\u5A46\u8A71\uFF0C\u5348\u591C\u4E4B\u5F8C\uFF0C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 5600), 11e3);
+      this.timeline.after(2600, () => this.ui.subtitle("\u96E8\u843D\u5497\u6210\u665A\uFF0C\u689D\u5DF7\u597D\u4F3C\u6BD4\u5E73\u65E5\u66F4\u9577\u3002", 6200));
+      this.timeline.after(11e3, () => this.ui.subtitle("\u300C\u963F\u5A46\u8A71\uFF0C\u5348\u591C\u4E4B\u5F8C\uFF0C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 5600));
     }
     onRoom(id) {
+      if (this.paused || !this.started || this.flag.ended) return;
       if (id === "shop" && !this.flag.shop) {
         this.flag.shop = true;
         this.ui.objective("\u7A7F\u904E\u85E5\u884C\uFF0C\u884C\u5F8C\u6A13\u68AF\u3002");
-        setTimeout(() => this.ui.subtitle("\u85E5\u6750\u5473\uFF0C\u90FD\u84CB\u5514\u4F4F\u7246\u8EAB\u6EF2\u51FA\u569F\u5605\u9709\u5473\u3002", 5200), 1800);
-        setTimeout(() => this.audio.creak(0.25, 0.4), 2600);
+        this.timeline.after(1800, () => this.ui.subtitle("\u85E5\u6750\u5473\uFF0C\u90FD\u84CB\u5514\u4F4F\u7246\u8EAB\u6EF2\u51FA\u569F\u5605\u9709\u5473\u3002", 5200));
+        this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
       }
       if (id === "stairs" && !this.flag.stairs) {
         this.flag.stairs = true;
         this.ui.objective("\u4E0A\u4E09\u6A13\u3002");
-        setTimeout(() => this.ui.subtitle("\u6A13\u68AF\u597D\u4F3C\u6BD4\u8A18\u61B6\u4E2D\u591A\u5497\u5E7E\u7D1A\u3002", 4800), 2200);
+        this.timeline.after(2200, () => this.ui.subtitle("\u6A13\u68AF\u597D\u4F3C\u6BD4\u8A18\u61B6\u4E2D\u591A\u5497\u5E7E\u7D1A\u3002", 4800));
         this._stairsBeat();
       }
       if (id === "apt" && !this.flag.apt) {
         this.flag.apt = true;
         this.ui.objective("\u9EDE\u4E09\u70B7\u9999\uFF0C\u540C\u963F\u5A46\u8B1B\u8072\u3002");
-        setTimeout(() => this.ui.subtitle("\u963F\u5A46\uFF0C\u6211\u8FD4\u569F\u5587\u3002", 5200), 1400);
-        setTimeout(() => this.audio.creak(0.35, 0.2), 800);
+        this.timeline.after(1400, () => this.ui.subtitle("\u963F\u5A46\uFF0C\u6211\u8FD4\u569F\u5587\u3002", 5200));
+        this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
       }
-      if (id === "bath") {
-        if (!this.flag.bathroom) {
-          this.flag.bathroom = true;
-          setTimeout(() => this.ui.subtitle("\u6C34\u5589\u4E00\u76F4\u6EF4\u3002\u5C4B\u4F01\u5187\u4EBA\uFF0C\u908A\u500B\u958B\u904E\uFF1F", 5200), 1200);
-        }
+      if (id === "bath" && !this.flag.bathroom) {
+        this.flag.bathroom = true;
+        this.timeline.after(1200, () => this.ui.subtitle("\u6C34\u5589\u4E00\u76F4\u6EF4\u3002\u5C4B\u4F01\u5187\u4EBA\uFF0C\u908A\u500B\u958B\u904E\uFF1F", 5200));
       }
-      if (id === "apt" && this.flag.mirror && !this.flag.bedroom) {
-        this._toBedroom();
-      }
-      if (id === "apt" && this.flag.bedroom && !this.flag.ended) {
-        const p = this.player.pos;
-        if (p.z > 3.5) this._ending();
-      }
+      this._checkBedroom();
     }
-    async _stairsBeat() {
-      await wait(4200);
-      if (this.w.currentRoom !== "stairs") return;
-      this.stairGhost.visible = true;
-      this.audio.buzzBurst(1.2);
-      this.audio.sting();
-      this.player.shake = 0.02;
-      await wait(420);
-      this.stairGhost.visible = false;
-      this.audio.drip(0.8);
-      await wait(2600);
-      this.ui.subtitle("\u6A13\u4E0A\u6709\u4EBA\u3002", 3600);
+    _stairsBeat() {
+      this.timeline.after(4200, () => {
+        if (this.w.currentRoom !== "stairs" || this.flag.ended) return;
+        if (!this.gentle) {
+          this.stairGhost.visible = true;
+          this.audio.buzzBurst(1.2);
+          this.audio.sting();
+          this.player.shake = 0.02;
+        }
+        this.timeline.after(420, () => {
+          this.stairGhost.visible = false;
+          this.audio.drip(0.8);
+        });
+        this.timeline.after(3020, () => this.ui.subtitle("\u6A13\u4E0A\u6709\u4EBA\u3002", 3600));
+      });
     }
     lightIncense() {
+      if (this.paused || !this.started || this.flag.ended) return;
       if (this.flag.incenseDone) {
         this.ui.subtitle("\u9999\u5DF2\u7D93\u9EDE\u6652\u3002", 2200);
         return;
@@ -39578,110 +39636,125 @@ void main() {
       this.flag.incense++;
       this.audio.matchStrike();
       const lines = ["\u7B2C\u4E00\u70B7\uFF0C\u4FDD\u5E73\u5B89\u3002", "\u7B2C\u4E8C\u70B7\uFF0C\u4FDD\u5718\u5713\u3002", "\u7B2C\u4E09\u70B7\u2026\u2026\u4FDD\u4F60\u8FD4\u5514\u5230\u53BB\u3002"];
-      this.ui.subtitle(lines[Math.min(2, this.flag.incense - 1)], 3600);
+      this.ui.subtitle(lines[this.flag.incense - 1], 3600);
       if (this.flag.incense >= 3) {
         this.flag.incenseDone = true;
-        this._afterIncense();
+        this.timeline.after(2200, () => {
+          if (this.flag.mirror) return;
+          this.audio.whisper();
+          this.ui.objective("\u53BB\u6D74\u5BA4\u6D17\u628A\u9762\u3002");
+          this.ui.subtitle("\u5EF3\u5605\u71C8\uFF0C\u5FFD\u7136\u6697\u5497\u4E00\u534A\u3002", 4200);
+          if (!this.gentle) this.player.shake = 6e-3;
+        });
+        this.timeline.after(4800, () => {
+          if (!this.flag.mirror) this.ui.subtitle("\u300C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 4200);
+        });
       }
-    }
-    async _afterIncense() {
-      await wait(2200);
-      this.audio.whisper();
-      this.ui.objective("\u53BB\u6D74\u5BA4\u6D17\u628A\u9762\u3002");
-      this.ui.subtitle("\u5EF3\u5605\u71C8\uFF0C\u5FFD\u7136\u6697\u5497\u4E00\u534A\u3002", 4200);
-      this.player.shake = 6e-3;
-      await wait(2600);
-      this.ui.subtitle("\u300C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 4200);
     }
     useTap() {
-      if (this._tapOn) {
-        this.audio.water(false);
-        this._tapOn = false;
-        return;
-      }
-      this._tapOn = true;
-      this.audio.water(true);
-      this.ui.subtitle("\u6C34\u4FC2\u6696\u5605\u3002", 2600);
-      setTimeout(() => {
-        if (this.w.currentRoom === "bath" && !this.flag.mirror) {
-          this.audio.whisper();
-        }
-      }, 2400);
+      if (this.paused || !this.started || this.flag.ended) return;
+      const bath = this.w.bathRoom;
+      const on = !bath.tapOn;
+      bath.setTapOn(on);
+      this.ui.subtitle(on ? "\u6C34\u4FC2\u6696\u5605\u3002" : "\u6C34\u5589\u95DC\u5497\u3002", 2600);
+      if (on) this.timeline.after(2400, () => {
+        if (bath.tapOn && this.w.currentRoom === "bath" && !this.flag.mirror) this.audio.whisper();
+      });
     }
     lookMirror() {
-      if (this.flag.mirror || this.busy) return;
+      if (this.paused || !this.started || this.flag.ended || this.flag.mirror || this.busy || this.w.currentRoom !== "bath") return false;
+      if (!this.flag.incenseDone) {
+        this.ui.subtitle("\u5148\u53BB\u795E\u6AAF\uFF0C\u540C\u963F\u5A46\u8B1B\u8072\u3002", 2600);
+        return false;
+      }
       this.flag.mirror = true;
       this.busy = true;
       const bath = this.w.bathRoom;
-      bath.ghost.visible = true;
-      this.audio.heartbeat(3);
+      bath.ghost.visible = !this.gentle;
+      if (!this.gentle) {
+        this.audio.heartbeat(3);
+        this.player.shake = 0.01;
+      }
       this.ui.subtitle("\u93E1\u88E1\u9762\u2026\u2026\u4F01\u5497\u500B\u4EBA\u3002", 4200);
-      this.player.shake = 0.01;
-      setTimeout(() => {
-        this.audio.screech();
-        this.player.shake = 0.05;
-      }, 2600);
-      setTimeout(async () => {
+      this.timeline.after(2600, () => {
+        if (!this.gentle) {
+          this.audio.screech();
+          this.player.shake = 0.05;
+        }
+      });
+      this.timeline.after(5200, () => {
         bath.ghost.visible = false;
         this.busy = false;
+        bath.setTapOn(false);
         this.ui.objective("\u8FD4\u51FA\u5EF3\u3002");
         this.ui.subtitle("\u6C34\u8072\u505C\u5497\u3002", 2600);
-        this.audio.water(false);
-      }, 5200);
+        this._checkBedroom();
+      });
+      return true;
     }
-    async _toBedroom() {
+    _checkBedroom() {
+      const p = this.player.pos;
+      if (this.w.currentRoom !== "apt" || this.busy || this.flag.ended) return;
+      if (this.flag.mirror && !this.flag.bedroom && p.z < 3) this._toBedroom();
+      if (this.flag.bedroom && p.z > 3.55) this._ending();
+    }
+    _toBedroom() {
       this.flag.bedroom = true;
+      this.w.aptRoom?.bedDoor?.setOpen(true, true);
       this.ui.objective("\u5165\u623F\u7747\u4E0B\u3002");
       this.ui.subtitle("\u7761\u623F\u9580\uFF0C\u81EA\u5DF1\u958B\u5497\u3002", 4200);
       this.audio.creak(0.6, 0.3);
-      this.bedGhost.visible = false;
-      await wait(600);
-      this.audio.heartbeat(2);
+      this.timeline.after(600, () => {
+        if (!this.gentle) this.audio.heartbeat(2);
+      });
     }
-    async _ending() {
+    _ending() {
       if (this.flag.ended) return;
       this.flag.ended = true;
       this.player.enabled = false;
       this.ui.prompt(null);
-      this.bedGhost.visible = true;
-      this.audio.screech();
-      this.player.shake = 0.06;
-      await wait(900);
-      this.bedGhost.position.set(this.camera.position.x + Math.sin(this.player.yaw) * -0.8, 3.6, this.camera.position.z + Math.cos(this.player.yaw) * -0.8);
-      this.bedGhost.rotation.y = this.player.yaw + Math.PI;
-      this.audio.whisper();
-      this.player.shake = 0.03;
-      await wait(1500);
-      this.bedGhost.visible = false;
-      this.audio.sting();
-      await this.ui.fade(1, 900);
-      this.ui.hudOn(false);
-      await wait(700);
-      this.ui.endcardOn(true);
-      this.audio.setAmbience("bath", 3);
-      this.onEnd?.();
+      this.bedGhost.visible = !this.gentle;
+      if (!this.gentle) {
+        this.audio.screech();
+        this.player.shake = 0.06;
+      } else this.w.aptRoom?.bedDoor?.setOpen(false, true);
+      this.timeline.after(900, () => {
+        if (!this.gentle) {
+          this.bedGhost.position.set(this.camera.position.x - Math.sin(this.player.yaw) * 0.8, 3.6, this.camera.position.z - Math.cos(this.player.yaw) * 0.8);
+          this.bedGhost.rotation.y = this.player.yaw + Math.PI;
+          this.audio.whisper();
+          this.player.shake = 0.03;
+        }
+      });
+      this.timeline.after(2400, () => {
+        this.bedGhost.visible = false;
+        if (!this.gentle) this.audio.sting();
+        this.ui.fade(1, 900);
+      });
+      this.timeline.after(4e3, () => {
+        this.ui.hudOn(false);
+        this.ui.endcardOn(true);
+        this.audio.setAmbience("bath", 3);
+        this.onEnd?.();
+      });
     }
     update(dt) {
-      const inBath = this.w.currentRoom === "bath";
-      if (inBath && this.flag.incenseDone && !this.flag.mirror) {
+      if (this.paused || !this.started) return;
+      this.timeline.update(dt);
+      if (this.w.currentRoom === "bath" && this.flag.incenseDone && !this.flag.mirror) {
         const mesh2 = this.w.bathRoom?.mirror?.mesh;
         if (mesh2) {
           const wp = new Vector3();
           mesh2.getWorldPosition(wp);
           const to = wp.clone().sub(this.camera.position);
-          const dist = to.length();
           const fwd = new Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-          if (dist < 2.7 && fwd.dot(to.normalize()) > 0.955) {
+          if (to.length() < 2.7 && fwd.dot(to.normalize()) > 0.955) {
             this._mirrorTimer += dt;
             if (this._mirrorTimer > 1) this.lookMirror();
-          } else {
-            this._mirrorTimer = Math.max(0, this._mirrorTimer - dt * 0.6);
-          }
+          } else this._mirrorTimer = Math.max(0, this._mirrorTimer - dt * 0.6);
         }
       }
-      if (this.flag.bedroom && !this.flag.ended && this.w.currentRoom === "apt" && this.player.pos.z > 3.55) {
-        this._ending();
-      }
+      this._checkBedroom();
     }
   };
 
@@ -39850,7 +39923,8 @@ void main() {
       this.ready = false;
       this.room = "alley";
       this.muted = false;
-      this._timers = [];
+      this._randomTimer = null;
+      this._paused = false;
       this._water = null;
     }
     init() {
@@ -40049,9 +40123,21 @@ void main() {
         g.gain.linearRampToValueAtTime(target, now2 + time);
       }
     }
+    setPaused(paused) {
+      this._paused = Boolean(paused);
+      const ctx = this.ctx;
+      if (!ctx) return;
+      const operation = this._paused ? ctx.suspend() : ctx.resume();
+      operation.catch(() => {
+      });
+    }
     _startRandomEvents() {
       const tick = () => {
         if (!this.ready) return;
+        if (this._paused) {
+          this._randomTimer = setTimeout(tick, 1e3);
+          return;
+        }
         const r = this.room;
         if (r === "bath" || r === "stairs") {
           if (Math.random() < 0.55) this.drip(r === "bath" ? 0.5 : 0.35);
@@ -40062,7 +40148,7 @@ void main() {
         }
         if (r === "alley" && Math.random() < 0.2) this.drip(0.2);
         if (r === "shop" && Math.random() < 0.1) this.creak(0.15);
-        this._timers.push(setTimeout(tick, 900 + Math.random() * 2600));
+        this._randomTimer = setTimeout(tick, 900 + Math.random() * 2600);
       };
       tick();
     }
@@ -40367,11 +40453,79 @@ void main() {
       this.letterbox = $("#letterbox");
       this.pvTitle = $("#pvtitle");
       this.endcard = $("#endcard");
-      this.perf = $("#perf");
+      this.perfEl = $("#perf");
       this.clickhint = $("#clickhint");
-      this._subTimer = null;
-      this._roomTimer = null;
-      this._objTimer = null;
+      this._paused = false;
+      this._timers = {
+        sub: { id: null, due: 0, remaining: 0, active: false, onExpire: null },
+        room: { id: null, due: 0, remaining: 0, active: false, onExpire: null },
+        obj: { id: null, due: 0, remaining: 0, active: false, onExpire: null }
+      };
+    }
+    _armTimer(timer) {
+      if (!timer.active) return;
+      timer.due = Date.now() + timer.remaining;
+      timer.id = setTimeout(() => {
+        timer.id = null;
+        timer.due = 0;
+        timer.remaining = 0;
+        timer.active = false;
+        const onExpire = timer.onExpire;
+        timer.onExpire = null;
+        onExpire?.();
+      }, timer.remaining);
+    }
+    _scheduleTimer(name, ms, onExpire) {
+      const timer = this._timers[name];
+      if (timer.id !== null) clearTimeout(timer.id);
+      timer.id = null;
+      timer.remaining = Math.max(0, Number(ms) || 0);
+      timer.onExpire = onExpire;
+      timer.active = true;
+      if (!this._paused) this._armTimer(timer);
+    }
+    _cancelTimer(name) {
+      const timer = this._timers[name];
+      if (timer.id !== null) clearTimeout(timer.id);
+      timer.id = null;
+      timer.due = 0;
+      timer.remaining = 0;
+      timer.active = false;
+      timer.onExpire = null;
+    }
+    _pauseTimer(timer) {
+      if (!timer.active) return;
+      if (timer.id !== null) {
+        clearTimeout(timer.id);
+        timer.id = null;
+        timer.remaining = Math.max(0, timer.due - Date.now());
+        timer.due = 0;
+      }
+    }
+    _resumeTimer(timer) {
+      if (!timer.active) return;
+      if (timer.remaining <= 0) {
+        const onExpire = timer.onExpire;
+        timer.remaining = 0;
+        timer.active = false;
+        timer.onExpire = null;
+        onExpire?.();
+        return;
+      }
+      this._armTimer(timer);
+    }
+    setPaused(v) {
+      const paused = Boolean(v);
+      if (paused === this._paused) {
+        this.pausedOn(paused);
+        return;
+      }
+      this._paused = paused;
+      for (const timer of Object.values(this._timers)) {
+        if (paused) this._pauseTimer(timer);
+        else this._resumeTimer(timer);
+      }
+      this.pausedOn(paused);
     }
     boot(p) {
       if (this.bootBar) this.bootBar.style.width = `${Math.round(p * 100)}%`;
@@ -40402,25 +40556,26 @@ void main() {
     }
     objective(text, hold = 0) {
       if (!text) {
+        this._cancelTimer("obj");
         this.objectiveEl.classList.remove("on");
         return;
       }
       this.objText.textContent = text;
       this.objectiveEl.classList.add("on");
-      clearTimeout(this._objTimer);
-      if (hold > 0) this._objTimer = setTimeout(() => this.objectiveEl.classList.remove("on"), hold);
+      this._cancelTimer("obj");
+      if (hold > 0) {
+        this._scheduleTimer("obj", hold, () => this.objectiveEl.classList.remove("on"));
+      }
     }
     subtitle(text, ms = 4200) {
       this.subtitleEl.textContent = text;
       this.subtitleEl.classList.add("on");
-      clearTimeout(this._subTimer);
-      this._subTimer = setTimeout(() => this.subtitleEl.classList.remove("on"), ms);
+      this._scheduleTimer("sub", ms, () => this.subtitleEl.classList.remove("on"));
     }
     room(name) {
       this.roomEl.textContent = name;
       this.roomEl.classList.add("on");
-      clearTimeout(this._roomTimer);
-      this._roomTimer = setTimeout(() => this.roomEl.classList.remove("on"), 4200);
+      this._scheduleTimer("room", 4200, () => this.roomEl.classList.remove("on"));
     }
     fade(to, ms = 800) {
       return new Promise((res) => {
@@ -40455,10 +40610,10 @@ void main() {
       this.clickhint.classList.toggle("on", v);
     }
     perfOn(v) {
-      this.perf.classList.toggle("on", v);
+      this.perfEl.classList.toggle("on", v);
     }
     perf(text) {
-      this.perf.textContent = text;
+      this.perfEl.textContent = text;
     }
   };
 
@@ -40519,6 +40674,7 @@ void main() {
         this.ui.fadeInstant(1);
         this.ui.fade(0, 900);
       }
+      this.onStop?.();
     }
     _apply(t) {
       const s = SHOTS[this.shot];
@@ -40560,12 +40716,12 @@ void main() {
         if (this.shot === 6) this.audio.setAmbience("bath", 2);
         if (this.shot === 8) {
           this.audio.setAmbience("apt", 2);
-          this.audio.heartbeat(3);
+          if (!this.w.story?.gentle) this.audio.heartbeat(3);
         }
         if (this.shot === 7) {
           const b = this.w.bathRoom;
-          if (b?.ghost) b.ghost.visible = true;
-          this.audio.whisper();
+          if (b?.ghost) b.ghost.visible = !this.w.story?.gentle;
+          if (!this.w.story?.gentle) this.audio.whisper();
           setTimeout(() => {
             if (b?.ghost) b.ghost.visible = false;
           }, 3e3);
@@ -40575,6 +40731,42 @@ void main() {
       }
       if (this.t > 1.5 && s.title && this.shot === 0) {
       }
+    }
+  };
+
+  // src/core/session.js
+  var GameSession = class {
+    constructor({ world, story, player, audio, ui }) {
+      this.world = world;
+      this.story = story;
+      this.player = player;
+      this.audio = audio;
+      this.ui = ui;
+      this.state = "menu";
+      world.onRoomChange = (id) => {
+        if (this.state === "play") story.onRoom(id);
+      };
+      story.paused = true;
+    }
+    setState(state) {
+      this.state = state;
+      this.story.paused = state !== "play";
+      this.player.enabled = state === "play" && !this.story.flag.ended;
+      this.audio?.setPaused?.(state === "paused");
+      this.ui?.setPaused?.(state === "paused");
+      if (state !== "play") this.player.keys = {};
+    }
+    start() {
+      if (this.story.flag.ended) {
+        this.story.reset();
+        for (const door of this.world.doors || []) door?.setOpen(false, true);
+      }
+      this.setState("play");
+      this.story.start();
+      if (this.world.currentRoom) this.story.onRoom(this.world.currentRoom);
+    }
+    update(dt) {
+      if (this.state === "play") this.story.update(dt);
     }
   };
 
@@ -40725,15 +40917,24 @@ void main() {
     }
     const player = new Player(camera, world, audio);
     world.makePlayerProxy();
-    const story = new Story({ world, ui, audio, player, camera });
+    const story = new Story({
+      world,
+      ui,
+      audio,
+      player,
+      camera,
+      gentle: params.has("story") ? params.get("story") === "1" : localStorage.getItem("huinam_gentle") === "1"
+    });
     world.story = story;
     story.onEnd = () => {
+      session.setState("end");
+      document.exitPointerLock?.();
       setTimeout(() => {
         ui.endcardOn(false);
         ui.menuShow(true);
         ui.fadeInstant(0);
         player.enabled = false;
-        state = "menu";
+        session.setState("menu");
         document.exitPointerLock?.();
       }, 6500);
     };
@@ -40743,7 +40944,6 @@ void main() {
     } });
     world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: "\u7747\u8CEC\u7C3F", use: () => ui.subtitle("\u6700\u5F8C\u4E00\u9801\uFF1A\u5341\u6708\u5EFF\u4E09\uFF0C\u6674\u3002\u6B20\u9673\u592A \u4E09\u767E\u516D\u5341\u5143\u3002", 4600) });
     world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: "\u4E0A\u9999", use: () => story.lightIncense() });
-    world.hotspot({ x: 2.45, y: 4.6, z: 3.32, w: 0.45, h: 0.4, d: 0.45, prompt: "\u958B\u6C34\u5589", use: () => story.useTap() });
     world.hotspot({ x: 2.45, y: 4.95, z: 3.25, w: 0.6, h: 0.7, d: 0.2, prompt: "\u671B\u93E1", use: () => story.lookMirror() });
     world.hotspot({ x: 0.35, y: 5.15, z: 5.86, w: 1.7, h: 1.3, d: 0.3, prompt: "\u671B\u51FA\u7A97\u5916", use: () => ui.subtitle("\u6A13\u4E0B\u5605\u5DF7\uFF0C\u6709\u4EBA\u4F01\u55BA\u96E8\u5165\u9762\uFF0C\u62AC\u982D\u671B\u4F4F\u4F60\u3002", 5200) });
     ui.boot(0.94);
@@ -40753,6 +40953,7 @@ void main() {
     if (!QUALITY[qname]) qname = "high";
     const applyQuality = (q) => {
       const cfg = engine.setQuality(q);
+      qname = engine.quality;
       world.qualityRefl = cfg.refl > 0 ? 1 : 0;
       const s = cfg.refl;
       const w = window.innerWidth, h = window.innerHeight;
@@ -40760,7 +40961,7 @@ void main() {
       world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
       for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
       document.getElementById("qlabel").textContent = cfg.label;
-      localStorage.setItem("huinam_quality", q);
+      localStorage.setItem("huinam_quality", qname);
     };
     applyQuality(qname);
     window.addEventListener("resize", () => {
@@ -40770,8 +40971,18 @@ void main() {
       world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * cfg.refl)), Math.max(160, Math.round(h * 0.4 * cfg.refl)));
     });
     const pv = new PV({ engine, world, ui, audio, player });
-    let state = "menu";
-    let started = false;
+    pv.onStop = () => {
+      if (session.state === "pv") session.setState("menu");
+    };
+    const showMode = () => {
+      document.getElementById("modelabel").textContent = story.gentle ? "\u6EAB\u548C" : "\u666E\u901A";
+    };
+    showMode();
+    if (params.get("grain") === "0") {
+      engine.grade.uniforms.uGrain.value = 0;
+      document.getElementById("grain").style.display = "none";
+    }
+    const session = new GameSession({ world, story, player, audio, ui });
     const menuCam = { a: 0 };
     const MENU_VIEW = { x: -3.4, z: 11.25, tx: 1.2, ty: 2.5, tz: 6.2 };
     camera.position.set(MENU_VIEW.x, 1.62, MENU_VIEW.z);
@@ -40783,21 +40994,22 @@ void main() {
       player.yaw = Math.atan2(-dir.x, -dir.z);
       player.pitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
       if (player.vel) player.vel.set(0, 0, 0);
+      player.groundY = 0;
+      player.eyeOffset = 0;
+      player.bob = 0;
+      player.keys = {};
+      player.hover = null;
       ui.menuShow(false);
       ui.hudOn(true);
       ui.fadeInstant(1);
       ui.fade(0, 1600);
       audio.init();
       audio.setAmbience("alley", 2);
-      player.enabled = true;
-      state = "play";
-      if (!started) {
-        started = true;
-        story.start();
-      }
+      world.setRoom("alley");
+      session.start();
       ui.clickHint(true);
       setTimeout(() => {
-        if (state === "play") ui.clickHint(document.pointerLockElement == null);
+        if (session.state === "play") ui.clickHint(document.pointerLockElement == null);
       }, 1800);
       const canvas = engine.renderer.domElement;
       try {
@@ -40816,10 +41028,9 @@ void main() {
       }
     }
     function pause(v) {
-      if (state !== "play" && state !== "paused") return;
-      state = v ? "paused" : "play";
+      if (session.state !== "play" && session.state !== "paused") return;
+      session.setState(v ? "paused" : "play");
       ui.pausedOn(v);
-      player.enabled = !v;
       if (v) document.exitPointerLock?.();
       else {
         try {
@@ -40848,13 +41059,18 @@ void main() {
         }
         if (act === "pv") {
           audio.init();
-          state = "pv";
+          session.setState("pv");
           pv.start();
         }
         if (act === "quality") {
           const order = ["high", "medium", "low"];
           qname = order[(order.indexOf(qname) + 1) % order.length];
           applyQuality(qname);
+        }
+        if (act === "mode") {
+          story.gentle = !story.gentle;
+          localStorage.setItem("huinam_gentle", story.gentle ? "1" : "0");
+          showMode();
         }
         if (act === "help") {
           document.querySelector(".foot").style.color = "#d8cdbb";
@@ -40868,26 +41084,26 @@ void main() {
       });
     });
     engine.renderer.domElement.addEventListener("click", () => {
-      if (state === "play" && document.pointerLockElement == null) engine.renderer.domElement.requestPointerLock?.();
+      if (session.state === "play" && document.pointerLockElement == null) engine.renderer.domElement.requestPointerLock?.();
     });
     document.addEventListener("pointerlockchange", () => {
-      if (state === "play" && document.pointerLockElement == null) {
+      if (session.state === "play" && document.pointerLockElement == null) {
         setTimeout(() => {
-          if (state === "play") pause(true);
+          if (session.state === "play") pause(true);
         }, 30);
       }
     });
     addEventListener("keydown", (e) => {
-      if (e.code === "Enter" && state === "menu") {
+      if (e.code === "Enter" && session.state === "menu") {
         audio.init();
         startGame();
       }
       if (e.code === "Escape") {
-        if (state === "pv") {
+        if (session.state === "pv") {
           pv.stop();
-          state = "menu";
-        } else if (state === "paused") pause(false);
-        else if (state === "end") {
+          session.setState("menu");
+        } else if (session.state === "paused") pause(false);
+        else if (session.state === "end") {
           location.reload();
         }
       }
@@ -40915,9 +41131,8 @@ void main() {
         world.update(dt, manualT, camera);
         engine.render(dt);
       },
-      setState: (s) => {
-        state = s;
-      }
+      session,
+      setState: (s) => session.setState(s)
     };
     if (SHOT) {
       ui.menuShow(false);
@@ -40929,41 +41144,42 @@ void main() {
         camera.position.set(n[0], n[1], n[2]);
         camera.lookAt(n[3], n[4], n[5]);
       }
-      state = "shot";
+      session.setState("shot");
       player.enabled = false;
     } else {
       ui.bootDone();
     }
     audio.setAmbience("alley", 0.1);
     const clock = new Clock();
-    let t = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, slowT = 0, adaptDone = false;
+    let t = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, slowT = 0, qualityCooldown = 0;
     function frame() {
       requestAnimationFrame(frame);
       if (window.__manual) return;
       const dt = Math.min(clock.getDelta(), 0.06);
-      t += dt;
-      if (state === "menu") {
+      if (session.state !== "paused") t += dt;
+      if (session.state === "menu") {
         menuCam.a += dt * 0.045;
         camera.position.set(MENU_VIEW.x + Math.sin(menuCam.a) * 0.45, 1.62, MENU_VIEW.z - Math.cos(menuCam.a) * 0.35);
         camera.lookAt(MENU_VIEW.tx + Math.sin(menuCam.a * 0.5) * 0.3, MENU_VIEW.ty, MENU_VIEW.tz);
-      } else if (state === "pv") {
+      } else if (session.state === "pv") {
         pv.update(dt);
-      } else if (state === "play" || state === "paused" || state === "end") {
+      } else if (session.state === "play") {
         player.update(dt);
         world.updatePlayerProxy(player);
-        story.update(dt);
-        const hov = player.hover;
+        session.update(dt);
+        const hov = player.enabled ? player.hover : null;
         ui.prompt(hov ? typeof hov.prompt === "function" ? hov.prompt() : hov.prompt : null);
       }
-      world.update(dt, t, camera);
-      engine.render(dt);
-      if (state === "play" && !adaptDone) {
+      if (session.state !== "paused") world.update(dt, t, camera);
+      engine.render(session.state === "paused" ? 0 : dt);
+      qualityCooldown = Math.max(0, qualityCooldown - dt);
+      if (session.state === "play" && qualityCooldown === 0 && qname !== "low") {
         if (dt > 0.024) slowT += dt;
         else slowT = Math.max(0, slowT - dt * 0.5);
         if (slowT > 1.6) {
-          adaptDone = true;
-          engine.setQuality(engine.quality === "high" ? "med" : "low");
-          if (engine.quality !== "high") world.qualityRefl = 0;
+          applyQuality(qname === "high" ? "medium" : "low");
+          slowT = 0;
+          qualityCooldown = 5;
         }
       }
       fpsAcc += dt;

@@ -46,6 +46,7 @@ export class PV {
       this.ui.menuShow(true);
       this.ui.fadeInstant(1); this.ui.fade(0, 900);
     }
+    this.onStop?.();
   }
 
   _apply(t) {
@@ -81,12 +82,12 @@ export class PV {
       if (this.shot === 4) this.audio.setAmbience('stairs', 2.0);
       if (this.shot === 5) this.audio.setAmbience('apt', 2.0);
       if (this.shot === 6) this.audio.setAmbience('bath', 2.0);
-      if (this.shot === 8) { this.audio.setAmbience('apt', 2.0); this.audio.heartbeat(3); }
+      if (this.shot === 8) { this.audio.setAmbience('apt', 2.0); if (!this.w.story?.gentle) this.audio.heartbeat(3); }
       if (this.shot === 7) {
         // mirror ghost appears in the bathroom
         const b = this.w.bathRoom;
-        if (b?.ghost) b.ghost.visible = true;
-        this.audio.whisper();
+        if (b?.ghost) b.ghost.visible = !this.w.story?.gentle;
+        if (!this.w.story?.gentle) this.audio.whisper();
         setTimeout(() => { if (b?.ghost) b.ghost.visible = false; }, 3000);
       }
     } else {

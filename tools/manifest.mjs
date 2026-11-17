@@ -9,7 +9,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'SRC-MANIFEST.txt');
 const check = process.argv.includes('--check');
 
-const roots = ['src'];
+const roots = ['src', 'test', '.github'];
 const files = [];
 const walk = (rel) => {
   const abs = path.join(ROOT, rel);
@@ -22,13 +22,14 @@ const walk = (rel) => {
   }
 };
 roots.forEach(walk);
-for (const f of ['index.html', 'package.json', 'server.js', 'tools/manifest.mjs', 'tools/build.mjs', 'tools/capture.mjs', 'tools/shots.json', 'dist/bundle.js']) {
+for (const f of ['.gitattributes', 'index.html', 'package.json', 'package-lock.json', 'server.js', 'tools/manifest.mjs', 'tools/build.mjs', 'tools/capture.mjs', 'tools/shots.json', 'dist/bundle.js']) {
   if (fs.existsSync(path.join(ROOT, f))) files.push(f);
 }
 
-const sha = (rel) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex');
+// The manifest contains UTF-8 source/config only; normalize Git checkout line endings.
+const sha = (rel) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 const lines = files.sort().map((f) => `${sha(f)}  ${f}`);
-const body = `# HUI NAM 源碼清單（sha256）— 由 tools/manifest.mjs 生成\n# 校驗：sha256sum -c SRC-MANIFEST.txt\n${lines.join('\n')}\n`;
+const body = `# HUI NAM 源碼清單（sha256）— 由 tools/manifest.mjs 生成\n# 校驗：node tools/manifest.mjs --check（UTF-8 文本以 LF 正規化）\n${lines.join('\n')}\n`;
 
 if (check) {
   const prev = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';

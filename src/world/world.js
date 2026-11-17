@@ -370,11 +370,13 @@ export class World {
     // Exactly the same light budget in every room: a drift in the visible light count makes
     // three.js rebuild every material's shader, which is a multi-second freeze on first entry.
     const cap = this.lightCap || 14;
+    const arr = this.lights[this.currentRoom];
+    // Pre-warm restores a null room; keep the last budget until a real room is detected.
+    if (!arr) return;
     if (!this._allLights) {
       this._allLights = [];
       this.scene.traverse(o => { if (o.isLight) this._allLights.push(o); });
     }
-    const arr = this.lights[this.currentRoom] || [];
     while (arr.length < cap) {
       const d = new THREE.PointLight(0x000000, 0, 0.2, 2);
       d.position.set(0, -60, 0); d.userData.room = this.currentRoom; d.userData.dummy = true;
@@ -386,6 +388,8 @@ export class World {
     // shadow casters must be identical too: a second point-light shadow is another program
     const key = this.keyFor && this.keyFor[this.currentRoom];
     for (const l of this._allLights) {
+      // Only room-managed lights participate; global fill and player lights stay intact.
+      if (!l.userData.room && !l.userData.dummy && l !== this.keyShadow) continue;
       l.visible = show.has(l);
       l.castShadow = show.has(l) && l === key;
     }

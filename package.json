@@ -8,7 +8,10 @@
     "build": "node tools/build.mjs",
     "dev": "node server.js --open",
     "serve": "node server.js",
-    "shot": "node tools/capture.mjs"
+    "shot": "node tools/capture.mjs",
+    "test": "node --test",
+    "check": "npm test && npm run build && node tools/manifest.mjs --check",
+    "manifest": "node tools/manifest.mjs"
   },
   "dependencies": {
     "three": "^0.169.0"

@@ -1,13 +1,15 @@
 import * as THREE from 'three';
-import { M } from '../core/materials.js';
+import { Timeline } from '../core/timeline.js';
 
-const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const initialFlags = () => ({ shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false });
 
 export class Story {
-  constructor({ world, ui, audio, player, camera }) {
+  constructor({ world, ui, audio, player, camera, gentle = false }) {
     this.w = world; this.ui = ui; this.audio = audio; this.player = player; this.camera = camera;
-    this.flag = { shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false };
-    this.busy = false;
+    this.gentle = gentle;
+    this.timeline = new Timeline();
+    this.flag = initialFlags();
+    this.busy = false; this.paused = true; this.started = false;
     this._mirrorTimer = 0;
     this._makeGhosts();
   }
@@ -40,173 +42,175 @@ export class Story {
     this.w.root.add(this.bedGhost);
   }
 
+
+  reset() {
+    this.timeline.clear(); this.flag = initialFlags();
+    this.busy = false; this.started = false; this._mirrorTimer = 0;
+    this.stairGhost.visible = false; this.bedGhost.visible = false;
+    this.bedGhost.position.set(0.4, 3.6, 5.55);
+    if (this.w.bathRoom?.ghost) this.w.bathRoom.ghost.visible = false;
+    this.w.bathRoom?.setTapOn(false);
+    this.player.shake = 0;
+  }
+
   start() {
+    if (this.started) return;
+    this.started = true;
     this.ui.objective('返到三樓。阿婆等緊你。');
-    setTimeout(() => this.ui.subtitle('雨落咗成晚，條巷好似比平日更長。', 6200), 2600);
-    setTimeout(() => this.ui.subtitle('「阿婆話，午夜之後，唔好望塊鏡。」', 5600), 11000);
+    this.timeline.after(2600, () => this.ui.subtitle('雨落咗成晚，條巷好似比平日更長。', 6200));
+    this.timeline.after(11000, () => this.ui.subtitle('「阿婆話，午夜之後，唔好望塊鏡。」', 5600));
   }
 
   onRoom(id) {
+    if (this.paused || !this.started || this.flag.ended) return;
     if (id === 'shop' && !this.flag.shop) {
       this.flag.shop = true;
       this.ui.objective('穿過藥行，行後樓梯。');
-      setTimeout(() => this.ui.subtitle('藥材味，都蓋唔住牆身滲出嚟嘅霉味。', 5200), 1800);
-      setTimeout(() => this.audio.creak(0.25, 0.4), 2600);
+      this.timeline.after(1800, () => this.ui.subtitle('藥材味，都蓋唔住牆身滲出嚟嘅霉味。', 5200));
+      this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
     }
     if (id === 'stairs' && !this.flag.stairs) {
       this.flag.stairs = true;
       this.ui.objective('上三樓。');
-      setTimeout(() => this.ui.subtitle('樓梯好似比記憶中多咗幾級。', 4800), 2200);
+      this.timeline.after(2200, () => this.ui.subtitle('樓梯好似比記憶中多咗幾級。', 4800));
       this._stairsBeat();
     }
     if (id === 'apt' && !this.flag.apt) {
       this.flag.apt = true;
       this.ui.objective('點三炷香，同阿婆講聲。');
-      setTimeout(() => this.ui.subtitle('阿婆，我返嚟喇。', 5200), 1400);
-      setTimeout(() => this.audio.creak(0.35, 0.2), 800);
+      this.timeline.after(1400, () => this.ui.subtitle('阿婆，我返嚟喇。', 5200));
+      this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
     }
-    if (id === 'bath') {
-      if (!this.flag.bathroom) {
-        this.flag.bathroom = true;
-        setTimeout(() => this.ui.subtitle('水喉一直滴。屋企冇人，邊個開過？', 5200), 1200);
-      }
+    if (id === 'bath' && !this.flag.bathroom) {
+      this.flag.bathroom = true;
+      this.timeline.after(1200, () => this.ui.subtitle('水喉一直滴。屋企冇人，邊個開過？', 5200));
     }
-    if (id === 'apt' && this.flag.mirror && !this.flag.bedroom) {
-      this._toBedroom();
-    }
-    if (id === 'apt' && this.flag.bedroom && !this.flag.ended) {
-      const p = this.player.pos;
-      if (p.z > 3.5) this._ending();
-    }
+    this._checkBedroom();
   }
 
-  async _stairsBeat() {
-    await wait(4200);
-    if (this.w.currentRoom !== 'stairs') return;
-    this.stairGhost.visible = true;
-    this.audio.buzzBurst(1.2);
-    this.audio.sting();
-    this.player.shake = 0.02;
-    await wait(420);
-    this.stairGhost.visible = false;
-    this.audio.drip(0.8);
-    await wait(2600);
-    this.ui.subtitle('樓上有人。', 3600);
+  _stairsBeat() {
+    this.timeline.after(4200, () => {
+      if (this.w.currentRoom !== 'stairs' || this.flag.ended) return;
+      if (!this.gentle) {
+        this.stairGhost.visible = true;
+        this.audio.buzzBurst(1.2); this.audio.sting(); this.player.shake = 0.02;
+      }
+      this.timeline.after(420, () => {
+        this.stairGhost.visible = false; this.audio.drip(0.8);
+      });
+      this.timeline.after(3020, () => this.ui.subtitle('樓上有人。', 3600));
+    });
   }
 
   lightIncense() {
-    if (this.flag.incenseDone) {
-      this.ui.subtitle('香已經點晒。', 2200);
-      return;
-    }
+    if (this.paused || !this.started || this.flag.ended) return;
+    if (this.flag.incenseDone) { this.ui.subtitle('香已經點晒。', 2200); return; }
     this.flag.incense++;
     this.audio.matchStrike();
     const lines = ['第一炷，保平安。', '第二炷，保團圓。', '第三炷……保你返唔到去。'];
-    this.ui.subtitle(lines[Math.min(2, this.flag.incense - 1)], 3600);
+    this.ui.subtitle(lines[this.flag.incense - 1], 3600);
     if (this.flag.incense >= 3) {
       this.flag.incenseDone = true;
-      this._afterIncense();
+      this.timeline.after(2200, () => {
+        if (this.flag.mirror) return;
+        this.audio.whisper();
+        this.ui.objective('去浴室洗把面。');
+        this.ui.subtitle('廳嘅燈，忽然暗咗一半。', 4200);
+        if (!this.gentle) this.player.shake = 0.006;
+      });
+      this.timeline.after(4800, () => {
+        if (!this.flag.mirror) this.ui.subtitle('「唔好望塊鏡。」', 4200);
+      });
     }
-  }
-
-  async _afterIncense() {
-    await wait(2200);
-    this.audio.whisper();
-    this.ui.objective('去浴室洗把面。');
-    this.ui.subtitle('廳嘅燈，忽然暗咗一半。', 4200);
-    this.player.shake = 0.006;
-    await wait(2600);
-    this.ui.subtitle('「唔好望塊鏡。」', 4200);
   }
 
   useTap() {
-    if (this._tapOn) { this.audio.water(false); this._tapOn = false; return; }
-    this._tapOn = true;
-    this.audio.water(true);
-    this.ui.subtitle('水係暖嘅。', 2600);
-    setTimeout(() => {
-      if (this.w.currentRoom === 'bath' && !this.flag.mirror) {
-        this.audio.whisper();
-      }
-    }, 2400);
+    if (this.paused || !this.started || this.flag.ended) return;
+    const bath = this.w.bathRoom;
+    const on = !bath.tapOn;
+    bath.setTapOn(on);
+    this.ui.subtitle(on ? '水係暖嘅。' : '水喉關咗。', 2600);
+    if (on) this.timeline.after(2400, () => {
+      if (bath.tapOn && this.w.currentRoom === 'bath' && !this.flag.mirror) this.audio.whisper();
+    });
   }
 
   lookMirror() {
-    if (this.flag.mirror || this.busy) return;
-    this.flag.mirror = true;
-    this.busy = true;
+    if (this.paused || !this.started || this.flag.ended || this.flag.mirror || this.busy || this.w.currentRoom !== 'bath') return false;
+    if (!this.flag.incenseDone) { this.ui.subtitle('先去神檯，同阿婆講聲。', 2600); return false; }
+    this.flag.mirror = true; this.busy = true;
     const bath = this.w.bathRoom;
-    bath.ghost.visible = true;
-    this.audio.heartbeat(3);
+    bath.ghost.visible = !this.gentle;
+    if (!this.gentle) { this.audio.heartbeat(3); this.player.shake = 0.01; }
     this.ui.subtitle('鏡裡面……企咗個人。', 4200);
-    this.player.shake = 0.01;
-    setTimeout(() => {
-      this.audio.screech();
-      this.player.shake = 0.05;
-    }, 2600);
-    setTimeout(async () => {
-      bath.ghost.visible = false;
-      this.busy = false;
-      this.ui.objective('返出廳。');
-      this.ui.subtitle('水聲停咗。', 2600);
-      this.audio.water(false);
-    }, 5200);
+    this.timeline.after(2600, () => {
+      if (!this.gentle) { this.audio.screech(); this.player.shake = 0.05; }
+    });
+    this.timeline.after(5200, () => {
+      bath.ghost.visible = false; this.busy = false;
+      bath.setTapOn(false);
+      this.ui.objective('返出廳。'); this.ui.subtitle('水聲停咗。', 2600);
+      this._checkBedroom();
+    });
+    return true;
   }
 
-  async _toBedroom() {
+  _checkBedroom() {
+    const p = this.player.pos;
+    if (this.w.currentRoom !== 'apt' || this.busy || this.flag.ended) return;
+    // The bath opens onto the bedroom corridor: first return to the living room.
+    if (this.flag.mirror && !this.flag.bedroom && p.z < 3.0) this._toBedroom();
+    if (this.flag.bedroom && p.z > 3.55) this._ending();
+  }
+
+  _toBedroom() {
     this.flag.bedroom = true;
-    this.ui.objective('入房睇下。');
-    this.ui.subtitle('睡房門，自己開咗。', 4200);
+    this.w.aptRoom?.bedDoor?.setOpen(true, true);
+    this.ui.objective('入房睇下。'); this.ui.subtitle('睡房門，自己開咗。', 4200);
     this.audio.creak(0.6, 0.3);
-    this.bedGhost.visible = false;
-    await wait(600);
-    this.audio.heartbeat(2);
+    this.timeline.after(600, () => { if (!this.gentle) this.audio.heartbeat(2); });
   }
 
-  async _ending() {
+  _ending() {
     if (this.flag.ended) return;
-    this.flag.ended = true;
-    this.player.enabled = false;
+    this.flag.ended = true; this.player.enabled = false;
     this.ui.prompt(null);
-    this.bedGhost.visible = true;
-    this.audio.screech();
-    this.player.shake = 0.06;
-    await wait(900);
-    this.bedGhost.position.set(this.camera.position.x + Math.sin(this.player.yaw) * -0.8, 3.6, this.camera.position.z + Math.cos(this.player.yaw) * -0.8);
-    this.bedGhost.rotation.y = this.player.yaw + Math.PI;
-    this.audio.whisper();
-    this.player.shake = 0.03;
-    await wait(1500);
-    this.bedGhost.visible = false;
-    this.audio.sting();
-    await this.ui.fade(1, 900);
-    this.ui.hudOn(false);
-    await wait(700);
-    this.ui.endcardOn(true);
-    this.audio.setAmbience('bath', 3);
-    this.onEnd?.();
+    this.bedGhost.visible = !this.gentle;
+    if (!this.gentle) { this.audio.screech(); this.player.shake = 0.06; }
+    else this.w.aptRoom?.bedDoor?.setOpen(false, true);
+    this.timeline.after(900, () => {
+      if (!this.gentle) {
+        this.bedGhost.position.set(this.camera.position.x - Math.sin(this.player.yaw) * 0.8, 3.6, this.camera.position.z - Math.cos(this.player.yaw) * 0.8);
+        this.bedGhost.rotation.y = this.player.yaw + Math.PI;
+        this.audio.whisper(); this.player.shake = 0.03;
+      }
+    });
+    this.timeline.after(2400, () => {
+      this.bedGhost.visible = false;
+      if (!this.gentle) this.audio.sting();
+      this.ui.fade(1, 900);
+    });
+    this.timeline.after(4000, () => {
+      this.ui.hudOn(false); this.ui.endcardOn(true);
+      this.audio.setAmbience('bath', 3); this.onEnd?.();
+    });
   }
 
   update(dt) {
-    const inBath = this.w.currentRoom === 'bath';
-    if (inBath && this.flag.incenseDone && !this.flag.mirror) {
+    if (this.paused || !this.started) return;
+    this.timeline.update(dt);
+    if (this.w.currentRoom === 'bath' && this.flag.incenseDone && !this.flag.mirror) {
       const mesh = this.w.bathRoom?.mirror?.mesh;
       if (mesh) {
-        const wp = new THREE.Vector3();
-        mesh.getWorldPosition(wp);
+        const wp = new THREE.Vector3(); mesh.getWorldPosition(wp);
         const to = wp.clone().sub(this.camera.position);
-        const dist = to.length();
         const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-        if (dist < 2.7 && fwd.dot(to.normalize()) > 0.955) {
+        if (to.length() < 2.7 && fwd.dot(to.normalize()) > 0.955) {
           this._mirrorTimer += dt;
           if (this._mirrorTimer > 1.0) this.lookMirror();
-        } else {
-          this._mirrorTimer = Math.max(0, this._mirrorTimer - dt * 0.6);
-        }
+        } else this._mirrorTimer = Math.max(0, this._mirrorTimer - dt * 0.6);
       }
     }
-    if (this.flag.bedroom && !this.flag.ended && this.w.currentRoom === 'apt' && this.player.pos.z > 3.55) {
-      this._ending();
-    }
+    this._checkBedroom();
   }
 }

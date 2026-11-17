@@ -121,7 +121,7 @@ export function makeDoor(W, {
     },
   });
   W.doors[W.doors.length - 1] = obj;
-  W.animate((dt) => {
+  W.animate((_t, dt) => {
     if (Math.abs(anim - target) > 0.001) {
       anim += (target - anim) * (1 - Math.exp(-9 * dt));
       pivot.rotation.y = anim;

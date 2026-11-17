@@ -71,7 +71,6 @@ export function buildApartment(W) {
   const entry = makeDoor(W, {
     x: 1.05, y: y0, z: z0 + 0.04, width: 0.95, height: 2.18, ry: 0, hinge: 'left',
     label: '入屋', mat: M.doorEntrance, red: false, openAngle: -1.75,
-    onOpen: () => W.story?.onApartmentEntered?.(),
   });
   g.add(entry.root);
 
@@ -90,6 +89,7 @@ export function buildApartment(W) {
   W.colliders.push({ minX: x0, maxX: -0.6, minZ: 3.02, maxZ: 3.28, minY: y0, maxY: cy, enabled: true });
 
   // wall between living room and bedroom, with a cased doorway at world x 0.02..0.97
+  let bedDoor;
   {
     const bx0 = -0.6, bx1 = 1.75, wz = 3.12, th = 0.12;
     const dL = 0.62, dR = 1.57;                     // local opening
@@ -98,7 +98,7 @@ export function buildApartment(W) {
     g.add(box(wR, h, th, M.wallPeelWarm, bx0 + dR + wR / 2, y0 + h / 2, wz));            // right of door
     g.add(box(dR - dL, h - 2.15, th, M.wallPeelWarm, bx0 + (dL + dR) / 2, y0 + 2.15 + (h - 2.15) / 2, wz)); // header
     // a real door leaf (makeDoor brings its own casing, so no second frame here)
-    const bedDoor = makeDoor(W, {
+    bedDoor = makeDoor(W, {
       x: 0.495, y: y0, z: wz, width: 0.9, height: 2.12, ry: Math.PI, hinge: 'left',
       label: '睡房', mat: M.doorInner, knob: true, openAngle: 1.6,
     });
@@ -488,5 +488,5 @@ export function buildApartment(W) {
   W.room('apt', { x0, x1, z0, z1, y0 });
   W.onEnter('apt', () => W.audio?.setAmbience('apt'));
   W.onEnter('apt', () => W.hud.room('三樓 · 陳宅'));
-  return { altar, entry, tv, bathDoor };
+  return { altar, entry, tv, bathDoor, bedDoor };
 }

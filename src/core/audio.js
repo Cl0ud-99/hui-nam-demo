@@ -6,7 +6,8 @@ export class AudioEngine {
     this.ready = false;
     this.room = 'alley';
     this.muted = false;
-    this._timers = [];
+    this._randomTimer = null;
+    this._paused = false;
     this._water = null;
   }
 
@@ -155,9 +156,21 @@ export class AudioEngine {
     }
   }
 
+  setPaused(paused) {
+    this._paused = Boolean(paused);
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const operation = this._paused ? ctx.suspend() : ctx.resume();
+    operation.catch(() => {});
+  }
+
   _startRandomEvents() {
     const tick = () => {
       if (!this.ready) return;
+      if (this._paused) {
+        this._randomTimer = setTimeout(tick, 1000);
+        return;
+      }
       const r = this.room;
       if (r === 'bath' || r === 'stairs') {
         if (Math.random() < 0.55) this.drip(r === 'bath' ? 0.5 : 0.35);
@@ -168,7 +181,7 @@ export class AudioEngine {
       }
       if (r === 'alley' && Math.random() < 0.2) this.drip(0.2);
       if (r === 'shop' && Math.random() < 0.1) this.creak(0.15);
-      this._timers.push(setTimeout(tick, 900 + Math.random() * 2600));
+      this._randomTimer = setTimeout(tick, 900 + Math.random() * 2600);
     };
     tick();
   }

@@ -17,11 +17,85 @@ export class UI {
     this.letterbox = $('#letterbox');
     this.pvTitle = $('#pvtitle');
     this.endcard = $('#endcard');
-    this.perf = $('#perf');
+    this.perfEl = $('#perf');
     this.clickhint = $('#clickhint');
-    this._subTimer = null;
-    this._roomTimer = null;
-    this._objTimer = null;
+    this._paused = false;
+    this._timers = {
+      sub: { id: null, due: 0, remaining: 0, active: false, onExpire: null },
+      room: { id: null, due: 0, remaining: 0, active: false, onExpire: null },
+      obj: { id: null, due: 0, remaining: 0, active: false, onExpire: null },
+    };
+  }
+
+  _armTimer(timer) {
+    if (!timer.active) return;
+    timer.due = Date.now() + timer.remaining;
+    timer.id = setTimeout(() => {
+      timer.id = null;
+      timer.due = 0;
+      timer.remaining = 0;
+      timer.active = false;
+      const onExpire = timer.onExpire;
+      timer.onExpire = null;
+      onExpire?.();
+    }, timer.remaining);
+  }
+
+  _scheduleTimer(name, ms, onExpire) {
+    const timer = this._timers[name];
+    if (timer.id !== null) clearTimeout(timer.id);
+    timer.id = null;
+    timer.remaining = Math.max(0, Number(ms) || 0);
+    timer.onExpire = onExpire;
+    timer.active = true;
+    if (!this._paused) this._armTimer(timer);
+  }
+
+  _cancelTimer(name) {
+    const timer = this._timers[name];
+    if (timer.id !== null) clearTimeout(timer.id);
+    timer.id = null;
+    timer.due = 0;
+    timer.remaining = 0;
+    timer.active = false;
+    timer.onExpire = null;
+  }
+
+  _pauseTimer(timer) {
+    if (!timer.active) return;
+    if (timer.id !== null) {
+      clearTimeout(timer.id);
+      timer.id = null;
+      timer.remaining = Math.max(0, timer.due - Date.now());
+      timer.due = 0;
+    }
+  }
+
+  _resumeTimer(timer) {
+    if (!timer.active) return;
+    if (timer.remaining <= 0) {
+      const onExpire = timer.onExpire;
+      timer.remaining = 0;
+      timer.active = false;
+      timer.onExpire = null;
+      onExpire?.();
+      return;
+    }
+    this._armTimer(timer);
+  }
+
+  setPaused(v) {
+    const paused = Boolean(v);
+    if (paused === this._paused) {
+      this.pausedOn(paused);
+      return;
+    }
+    this._paused = paused;
+    for (const timer of Object.values(this._timers)) {
+      if (paused) this._pauseTimer(timer);
+      else this._resumeTimer(timer);
+    }
+    this.pausedOn(paused);
   }
 
   boot(p) { if (this.bootBar) this.bootBar.style.width = `${Math.round(p * 100)}%`; }
@@ -42,25 +116,29 @@ export class UI {
   }
 
   objective(text, hold = 0) {
-    if (!text) { this.objectiveEl.classList.remove('on'); return; }
+    if (!text) {
+      this._cancelTimer('obj');
+      this.objectiveEl.classList.remove('on');
+      return;
+    }
     this.objText.textContent = text;
     this.objectiveEl.classList.add('on');
-    clearTimeout(this._objTimer);
-    if (hold > 0) this._objTimer = setTimeout(() => this.objectiveEl.classList.remove('on'), hold);
+    this._cancelTimer('obj');
+    if (hold > 0) {
+      this._scheduleTimer('obj', hold, () => this.objectiveEl.classList.remove('on'));
+    }
   }
 
   subtitle(text, ms = 4200) {
     this.subtitleEl.textContent = text;
     this.subtitleEl.classList.add('on');
-    clearTimeout(this._subTimer);
-    this._subTimer = setTimeout(() => this.subtitleEl.classList.remove('on'), ms);
+    this._scheduleTimer('sub', ms, () => this.subtitleEl.classList.remove('on'));
   }
 
   room(name) {
     this.roomEl.textContent = name;
     this.roomEl.classList.add('on');
-    clearTimeout(this._roomTimer);
-    this._roomTimer = setTimeout(() => this.roomEl.classList.remove('on'), 4200);
+    this._scheduleTimer('room', 4200, () => this.roomEl.classList.remove('on'));
   }
 
   fade(to, ms = 800) {
@@ -85,6 +163,6 @@ export class UI {
   endcardOn(v) { this.endcard.classList.toggle('on', v); }
   pausedOn(v) { this.paused.classList.toggle('on', v); }
   clickHint(v) { this.clickhint.classList.toggle('on', v); }
-  perfOn(v) { this.perf.classList.toggle('on', v); }
-  perf(text) { this.perf.textContent = text; }
+  perfOn(v) { this.perfEl.classList.toggle('on', v); }
+  perf(text) { this.perfEl.textContent = text; }
 }
