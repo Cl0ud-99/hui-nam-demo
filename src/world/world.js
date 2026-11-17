@@ -29,6 +29,8 @@ export class World {
     this.rain = null;
     this.time = 0;
     this.qualityRefl = 1;
+    this.reduceMotion = false;
+    this.reduceFlashes = false;
     this.audio = null;
     this.hud = null;
     this.story = null;
@@ -407,7 +409,7 @@ export class World {
     this.time = t;
     for (const fn of this.animators) fn(t, dt);
     this._updateLights(t);
-    if (this.dust) this.dust.material.uniforms.uTime.value = t;
+    if (this.dust) this.dust.material.uniforms.uTime.value = this.reduceMotion ? 0 : t;
 
     // room detection
     const p = camera.position;
@@ -443,12 +445,12 @@ export class World {
     // puddles
     for (const p of this.puddles) {
       const nm = p.mat.normalMap;
-      if (nm) { nm.offset.x = Math.sin(t * 0.05 + p.phase) * 0.1; nm.offset.y = t * 0.02; }
+      if (nm && !this.reduceMotion) { nm.offset.x = Math.sin(t * 0.05 + p.phase) * 0.1; nm.offset.y = t * 0.02; }
     }
     // volumetric
     for (const v of this.volumes) { if (v.userData.mat) v.userData.mat.opacity = v.userData.baseOpacity * (0.85 + 0.15 * Math.sin(t * 0.7 + v.position.x)); }
     // steam
-    for (const e of this.steamEmitters) {
+    for (const e of this.reduceMotion ? [] : this.steamEmitters) {
       for (const s of e.sprites) {
         s.life += dt * 0.09;
         if (s.life > 1) s.life -= 1;
@@ -462,7 +464,7 @@ export class World {
     // rain
     if (this.rain) {
       this.rain.visible = this.currentRoom === 'alley';
-      this.rain.userData.mat.uniforms.uTime.value = t;
+      this.rain.userData.mat.uniforms.uTime.value = this.reduceMotion ? 0 : t;
       this.rain.position.set(camera.position.x, 0, camera.position.z);
     }
   }
@@ -472,6 +474,7 @@ export class World {
       for (const l of arr) {
         const f = l.userData.flicker;
         if (!f) continue;
+        if (this.reduceFlashes) { l.intensity = l.userData.base; continue; }
         let v = 1;
         const s = f.seed;
         if (f.pattern === 'tube') {

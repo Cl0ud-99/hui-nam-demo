@@ -526,7 +526,8 @@ export function tvSet() {
   // --- animated static: coarse grain, rolling band, occasional vertical hold slip
   let acc = 0, seed = 3;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed & 0x7fffffff) / 2147483647; };
-  g.userData.animate = (t, dt) => {
+  g.userData.animate = (t, dt, reduceFlashes = false) => {
+    if (reduceFlashes) { screenMat.emissiveIntensity = 1.08; return; }
     acc += dt;
     if (acc < 0.055) return; acc = 0;
     const w = 128, h = 96;

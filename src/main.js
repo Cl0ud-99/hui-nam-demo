@@ -15,13 +15,19 @@ import { UI } from './ui/ui.js';
 import { PV } from './pv.js';
 import { GameSession } from './core/session.js';
 import { initSceneTextures } from './core/warmup.js';
+import { Settings } from './core/settings.js';
+import { PointerControls } from './core/pointer-controls.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.get('shot');
+const stored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 
 async function boot() {
   const ui = new UI();
+  const settings = new Settings();
+  if (params.has('story')) settings.update({ gentle: params.get('story') === '1' });
   const audio = new AudioEngine();
   const engine = new Engine(document.getElementById('app'));
   window.__renderer = engine.renderer;
@@ -73,7 +79,7 @@ async function boot() {
   engine.renderer.shadowMap.needsUpdate = true;
 
   // quality
-  let qname = params.get('quality') || localStorage.getItem('huinam_quality') || 'high';
+  let qname = params.get('quality') || stored('huinam_quality') || 'high';
   if (!QUALITY[qname]) qname = 'high';
   const applyQuality = (q) => {
     const cfg = engine.setQuality(q);
@@ -85,7 +91,7 @@ async function boot() {
     world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
     for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
     document.getElementById('qlabel').textContent = cfg.label;
-    localStorage.setItem('huinam_quality', qname);
+    save('huinam_quality', qname);
   };
   applyQuality(qname);
   window.addEventListener('resize', () => {
@@ -146,7 +152,7 @@ async function boot() {
   }
   performance.mark?.('huinam:warm-ready');
   const story = new Story({ world, ui, audio, player, camera,
-    gentle: params.has('story') ? params.get('story') === '1' : localStorage.getItem('huinam_gentle') === '1',
+    gentle: settings.value.gentle,
   });
   world.story = story;
   story.onEnd = () => {
@@ -176,14 +182,34 @@ async function boot() {
 
   const pv = new PV({ engine, world, ui, audio, player });
   pv.onStop = () => { if (session.state === 'pv') session.setState('menu'); };
-  const showMode = () => { document.getElementById('modelabel').textContent = story.gentle ? '溫和' : '普通'; };
-  showMode();
-  if (params.get('grain') === '0') {
-    engine.grade.uniforms.uGrain.value = 0;
-    document.getElementById('grain').style.display = 'none';
-  }
-
   const session = new GameSession({ world, story, player, audio, ui });
+  const canvas = engine.renderer.domElement;
+  canvas.tabIndex = 0;
+  canvas.setAttribute?.('aria-label', '回南遊戲畫面');
+  player.pointerElement = canvas;
+  const controls = new PointerControls({ canvas, session, ui });
+  ui.onSettingsOpen = () => {
+    if (session.state === 'play' || controls.pending) controls.pause();
+    player.clearInput();
+  };
+  ui.bindSettings(settings);
+  const grain = engine.grade.uniforms.uGrain.value;
+  const applySettings = (value) => {
+    audio.setVolume(value.volume);
+    player.sensitivity = value.sensitivity; player.invertY = value.invertY;
+    player.reduceMotion = value.reduceMotion; player.reduceFlashes = value.reduceFlashes;
+    world.reduceFlashes = value.reduceFlashes; world.reduceMotion = value.reduceMotion; story.gentle = value.gentle;
+    if (value.gentle) {
+      story.stairGhost.visible = false; story.bedGhost.visible = false;
+      if (bath.ghost) bath.ghost.visible = false;
+      player.shake = 0;
+    }
+    engine.grade.uniforms.uGrain.value = params.get('grain') === '0' || value.reduceFlashes || value.reduceMotion ? 0 : grain;
+    document.getElementById('grain').style.display = params.get('grain') === '0' || value.reduceMotion || value.reduceFlashes ? 'none' : '';
+    world._updateLights(0);
+  };
+  settings.subscribe(applySettings);
+  applySettings(settings.value);
   const menuCam = { a: 0 };
   // the menu background IS the opening view: same eye height as the player (1.62),
   // and startGame() hands this exact pose over to the player so the cut is invisible
@@ -209,28 +235,7 @@ async function boot() {
     audio.setAmbience('alley', 2);
     world.setRoom('alley');
     session.start();
-    ui.clickHint(true);
-    setTimeout(() => { if (session.state === 'play') ui.clickHint(document.pointerLockElement == null); }, 1800);
-    const canvas = engine.renderer.domElement;
-    try {
-      // raw input: no OS pointer acceleration -> no overshoot when you flick the mouse
-      const pr = canvas.requestPointerLock?.({ unadjustedMovement: true });
-      pr?.catch?.(() => { try { canvas.requestPointerLock?.(); } catch (e) { } });
-    } catch (e) { try { canvas.requestPointerLock?.(); } catch (e2) { } }
-  }
-
-  function pause(v) {
-    if (session.state !== 'play' && session.state !== 'paused') return;
-    session.setState(v ? 'paused' : 'play');
-    ui.pausedOn(v);
-    if (v) document.exitPointerLock?.();
-    else {
-      try {
-        const el = engine.renderer.domElement;
-        const pr = el.requestPointerLock?.({ unadjustedMovement: true });
-        pr?.catch?.(() => { try { el.requestPointerLock?.(); } catch (e) { } });
-      } catch (e) { try { engine.renderer.domElement.requestPointerLock?.(); } catch (e2) { } }
-    }
+    void controls.resume();
   }
 
   document.querySelectorAll('[data-act]').forEach(btn => {
@@ -243,37 +248,23 @@ async function boot() {
         qname = order[(order.indexOf(qname) + 1) % order.length];
         applyQuality(qname);
       }
-      if (act === 'mode') {
-        story.gentle = !story.gentle;
-        localStorage.setItem('huinam_gentle', story.gentle ? '1' : '0');
-        showMode();
-      }
-      if (act === 'help') {
-        document.querySelector('.foot').style.color = '#d8cdbb';
-        setTimeout(() => document.querySelector('.foot').style.color = '', 1800);
-      }
-      if (act === 'resume') pause(false);
-      if (act === 'menu') { pause(false); location.reload(); }
+      if (act === 'mode') settings.update({ gentle: !settings.value.gentle });
+      if (act === 'resume') void controls.resume();
+      if (act === 'menu') location.reload();
     });
   });
 
-  engine.renderer.domElement.addEventListener('click', () => {
-    if (session.state === 'play' && document.pointerLockElement == null) engine.renderer.domElement.requestPointerLock?.();
-  });
-  document.addEventListener('pointerlockchange', () => {
-    if (session.state === 'play' && document.pointerLockElement == null) {
-      // Esc released the lock
-      setTimeout(() => { if (session.state === 'play') pause(true); }, 30);
-    }
-  });
   addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' && session.state === 'menu') { audio.init(); startGame(); }
+    if (document.getElementById('settings')?.open || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
+    if (e.code === 'Enter' && session.state === 'menu' && !e.target?.closest?.('button')) { e.preventDefault?.(); startGame(); }
     if (e.code === 'Escape') {
       if (session.state === 'pv') { pv.stop(); session.setState('menu'); }
-      else if (session.state === 'paused') pause(false);
-      else if (session.state === 'end') { location.reload(); }
+      else if (session.state === 'play') controls.pause();
+      else if (session.state === 'paused') void controls.resume({ fromEscape: true });
+      else if (session.state === 'end') location.reload();
     }
-    if (e.code === 'F3') { ui.perfOn(!document.getElementById('perf').classList.contains('on')); }
+    if (e.code === 'F3') { e.preventDefault?.(); ui.perfOn(!document.getElementById('perf').classList.contains('on')); }
   });
 
   let manualT = 0;
@@ -285,7 +276,7 @@ async function boot() {
       world.update(dt, manualT, camera);
       engine.render(dt);
     },
-    session, setState: (s) => session.setState(s),
+    settings, controls, session, setState: (s) => session.setState(s),
   };
 
   if (SHOT) {
@@ -312,9 +303,9 @@ async function boot() {
     if (session.state !== 'paused') t += dt;
 
     if (session.state === 'menu') {
-      menuCam.a += dt * 0.045;
-      camera.position.set(MENU_VIEW.x + Math.sin(menuCam.a) * 0.45, 1.62, MENU_VIEW.z - Math.cos(menuCam.a) * 0.35);
-      camera.lookAt(MENU_VIEW.tx + Math.sin(menuCam.a * 0.5) * 0.3, MENU_VIEW.ty, MENU_VIEW.tz);
+      if (!settings.value.reduceMotion) menuCam.a += dt * 0.045;
+      camera.position.set(MENU_VIEW.x + (settings.value.reduceMotion ? 0 : Math.sin(menuCam.a) * 0.45), 1.62, MENU_VIEW.z - (settings.value.reduceMotion ? 0 : Math.cos(menuCam.a) * 0.35));
+      camera.lookAt(MENU_VIEW.tx + (settings.value.reduceMotion ? 0 : Math.sin(menuCam.a * 0.5) * 0.3), MENU_VIEW.ty, MENU_VIEW.tz);
     } else if (session.state === 'pv') {
       pv.update(dt);
     } else if (session.state === 'play') {

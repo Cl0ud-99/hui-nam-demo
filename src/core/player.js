@@ -15,6 +15,11 @@ export class Player {
     this.speed = 2.5;
     this.runSpeed = 3.9;
     this.enabled = false;
+    this.sensitivity = 1;
+    this.invertY = false;
+    this.reduceMotion = false;
+    this.reduceFlashes = false;
+    this.pointerElement = null;
     this.keys = {};
     this.hover = null;
     this.bob = 0;
@@ -42,17 +47,32 @@ export class Player {
 
   _bind() {
     addEventListener('keydown', (e) => {
-      this.keys[e.code] = true;
-      if (e.code === 'KeyE') this.tryInteract();
-      if (e.code === 'KeyF' && this.enabled) this.toggleFlash();
+      if (!this.enabled || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.keyCode === 229) return;
+      for (let target = e.target; target; target = target.parentElement) {
+        if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/i.test(target.tagName || '')) return;
+      }
+      if (e.code === 'KeyE') {
+        if (!e.repeat) this.tryInteract();
+      } else if (e.code === 'KeyF') {
+        if (!e.repeat) this.toggleFlash();
+      } else if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) {
+        this.keys[e.code] = true;
+      }
     });
+    // Releases must still clear held keys after focus or session state changes.
     addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    addEventListener('blur', () => this.clearInput());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || document.visibilityState === 'hidden') this.clearInput();
+    });
     let lockAt = 0;
+    const hasPointerLock = () => document.pointerLockElement != null &&
+      (this.pointerElement == null || document.pointerLockElement === this.pointerElement);
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement != null) lockAt = performance.now();
+      if (hasPointerLock()) lockAt = performance.now();
     });
     addEventListener('mousemove', (e) => {
-      if (!this.enabled || document.pointerLockElement == null) return;
+      if (!this.enabled || !hasPointerLock()) return;
       // the first events right after acquiring the lock (and the odd OS-level spike)
       // carry huge movement deltas -> the view snaps around. ignore and clamp them.
       if (performance.now() - lockAt < 140) return;
@@ -60,14 +80,21 @@ export class Player {
       if (Math.abs(dx) > 240 || Math.abs(dy) > 240) return;
       dx = clamp(dx, -110, 110);
       dy = clamp(dy, -110, 110);
-      this.yaw -= dx * 0.0017;
-      this.pitch = clamp(this.pitch - dy * 0.0015, -1.25, 1.25);
+      this.yaw -= dx * 0.0017 * this.sensitivity;
+      this.pitch = clamp(this.pitch - dy * 0.0015 * this.sensitivity * (this.invertY ? -1 : 1), -1.25, 1.25);
     });
+  }
+
+  clearInput() {
+    this.keys = {};
+    this.vel.set(0, 0, 0);
+    this.hover = null;
+    this._lastInteract = 0;
   }
 
   toggleFlash() {
     this.flashOn = !this.flashOn;
-    this.flash.intensity = this.flashOn ? 22 : 0;
+    this.flash.intensity = this.flashOn ? (this.reduceFlashes ? 20 : 22) : 0;
     this.audio?.click(0.5);
   }
 
@@ -121,8 +148,16 @@ export class Player {
   }
 
   probe() {
+    if (!this.enabled) { this.hover = null; return; }
+    this.camera.updateWorldMatrix(true, false);
     this.ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
-    const meshes = this.world.interactables.map(i => i.mesh).filter(m => m.visible);
+    const meshes = this.world.interactables.filter(i => i.enabled).map(i => i.mesh).filter(mesh => {
+      for (let object = mesh; object; object = object.parent) {
+        if (!object.visible) return false;
+      }
+      mesh.updateWorldMatrix(true, false);
+      return true;
+    });
     const hits = this.ray.intersectObjects(meshes, false);
     let found = null;
     for (const h of hits) {
@@ -134,14 +169,16 @@ export class Player {
 
   tryInteract() {
     if (!this.enabled) return;
-    if (this.hover) {
+    this.probe();
+    const it = this.hover;
+    if (this.enabled && it?.enabled) {
       this.audio?.click(0.35);
-      this.hover.use();
+      it.use();
     }
   }
 
   applyCamera(dt, moving = 0, run = 0) {
-    const bobAmp = Math.min(0.028, moving * 0.012);
+    const bobAmp = this.reduceMotion ? 0 : Math.min(0.028, moving * 0.012);
     const bobY = Math.sin(this.bob * 2) * bobAmp * (run ? 1.25 : 1);
     const bobX = Math.cos(this.bob) * bobAmp * 0.6;
     const c = this.camera;
@@ -150,12 +187,12 @@ export class Player {
       this.pos.y + this.eye + bobY + this.eyeOffset,
       this.pos.z,
     );
-    const shakeX = this.shake ? (Math.random() - 0.5) * this.shake : 0;
-    const shakeY = this.shake ? (Math.random() - 0.5) * this.shake : 0;
+    const shakeX = !this.reduceMotion && this.shake ? (Math.random() - 0.5) * this.shake : 0;
+    const shakeY = !this.reduceMotion && this.shake ? (Math.random() - 0.5) * this.shake : 0;
     this.shake = damp(this.shake, 0, 8, dt || 0.016);
-    c.rotation.set(this.pitch + shakeY, this.yaw + shakeX, Math.sin(this.bob) * 0.006 * (moving > 0.1 ? 1 : 0), 'YXZ');
+    c.rotation.set(this.pitch + shakeY, this.yaw + shakeX, Math.sin(this.bob) * 0.006 * (!this.reduceMotion && moving > 0.1 ? 1 : 0), 'YXZ');
     if (this.flash) {
-      this.flash.intensity = this.flashOn ? 20 + Math.sin(performance.now() * 0.02) * 0.8 : 0;
+      this.flash.intensity = this.flashOn ? 20 + (this.reduceFlashes ? 0 : Math.sin(performance.now() * 0.02) * 0.8) : 0;
     }
   }
 }

@@ -13,7 +13,8 @@
     "check": "npm test && npm run build && node tools/manifest.mjs --check",
     "manifest": "node tools/manifest.mjs",
     "bench:webgl": "node tools/webgl-check.mjs",
-    "test:walk": "node tools/walk-check.mjs"
+    "test:walk": "node tools/walk-check.mjs",
+    "test:experience": "node tools/experience-check.mjs"
   },
   "dependencies": {
     "three": "^0.169.0"

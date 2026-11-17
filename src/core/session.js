@@ -15,7 +15,11 @@ export class GameSession {
     this.player.enabled = state === 'play' && !this.story.flag.ended;
     this.audio?.setPaused?.(state === 'paused');
     this.ui?.setPaused?.(state === 'paused');
-    if (state !== 'play') this.player.keys = {};
+    if (state !== 'play') {
+      if (this.player.clearInput) this.player.clearInput();
+      else this.player.keys = {};
+      this.ui?.prompt?.(null);
+    }
   }
 
   start() {

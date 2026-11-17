@@ -75,6 +75,7 @@ test('real boot connects controls, F3, adaptive presets and pause to the game se
   buttons.find(b=>b.dataset.act==='mode').click();
   assert.equal(W.story.gentle,true);assert.equal(node('#modelabel').textContent,'溫和');
   buttons.find(b=>b.dataset.act==='play').click();
+  await new Promise(setImmediate);
   assert.equal(W.session.state,'play');
   W.world.setRoom('shop');assert.equal(W.story.flag.shop,true);
   emit('keydown',{code:'F3'});advance(50);
@@ -88,7 +89,8 @@ test('real boot connects controls, F3, adaptive presets and pause to the game se
   const time=W.story.timeline.time;advance(100,50);
   assert.equal(W.story.timeline.time,time);
   assert.equal(node('#paused').classList.contains('on'),true);
-  emit('keydown',{code:'Escape'});
+  emit('keydown',{code:'Escape',target:{closest(selector){return selector.includes('button') ? buttons.find(b=>b.dataset.act==='resume') : null}}});
+  await new Promise(setImmediate);
   assert.equal(W.session.state,'play');
   assert.equal(node('#paused').classList.contains('on'),false);
   assert.deepEqual(errors,[]);

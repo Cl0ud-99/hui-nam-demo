@@ -111,7 +111,7 @@ export function buildAlley(W) {
   const ripple = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), rippleMat);
   ripple.rotation.x = -Math.PI / 2; ripple.position.set(0, 0.013, (z0 + z1) / 2);
   g.add(ripple);
-  W.animators.push((t) => { rippleMat.uniforms.uTime.value = t; });
+  W.animators.push((t) => { rippleMat.uniforms.uTime.value = W.reduceMotion ? 0 : t; });
 
   // drain + steam vent
   const grate = new THREE.Group(); grate.position.set(0.6, 0.01, 7.1); g.add(grate);

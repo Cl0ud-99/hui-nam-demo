@@ -35312,6 +35312,8 @@ void main() {
       this.rain = null;
       this.time = 0;
       this.qualityRefl = 1;
+      this.reduceMotion = false;
+      this.reduceFlashes = false;
       this.audio = null;
       this.hud = null;
       this.story = null;
@@ -35726,7 +35728,7 @@ void main() {
       this.time = t;
       for (const fn of this.animators) fn(t, dt);
       this._updateLights(t);
-      if (this.dust) this.dust.material.uniforms.uTime.value = t;
+      if (this.dust) this.dust.material.uniforms.uTime.value = this.reduceMotion ? 0 : t;
       const p = camera.position;
       let found = null, bestArea = Infinity;
       for (const [id, b] of Object.entries(this.rooms)) {
@@ -35756,7 +35758,7 @@ void main() {
       }
       for (const p2 of this.puddles) {
         const nm = p2.mat.normalMap;
-        if (nm) {
+        if (nm && !this.reduceMotion) {
           nm.offset.x = Math.sin(t * 0.05 + p2.phase) * 0.1;
           nm.offset.y = t * 0.02;
         }
@@ -35764,7 +35766,7 @@ void main() {
       for (const v of this.volumes) {
         if (v.userData.mat) v.userData.mat.opacity = v.userData.baseOpacity * (0.85 + 0.15 * Math.sin(t * 0.7 + v.position.x));
       }
-      for (const e of this.steamEmitters) {
+      for (const e of this.reduceMotion ? [] : this.steamEmitters) {
         for (const s of e.sprites) {
           s.life += dt * 0.09;
           if (s.life > 1) s.life -= 1;
@@ -35777,7 +35779,7 @@ void main() {
       }
       if (this.rain) {
         this.rain.visible = this.currentRoom === "alley";
-        this.rain.userData.mat.uniforms.uTime.value = t;
+        this.rain.userData.mat.uniforms.uTime.value = this.reduceMotion ? 0 : t;
         this.rain.position.set(camera.position.x, 0, camera.position.z);
       }
     }
@@ -35786,6 +35788,10 @@ void main() {
         for (const l of arr) {
           const f = l.userData.flicker;
           if (!f) continue;
+          if (this.reduceFlashes) {
+            l.intensity = l.userData.base;
+            continue;
+          }
           let v = 1;
           const s = f.seed;
           if (f.pattern === "tube") {
@@ -36685,7 +36691,11 @@ void main() {
       seed = seed * 16807 % 2147483647;
       return (seed & 2147483647) / 2147483647;
     };
-    g.userData.animate = (t, dt) => {
+    g.userData.animate = (t, dt, reduceFlashes = false) => {
+      if (reduceFlashes) {
+        screenMat.emissiveIntensity = 1.08;
+        return;
+      }
       acc += dt;
       if (acc < 0.055) return;
       acc = 0;
@@ -37115,7 +37125,7 @@ void main() {
     ripple.position.set(0, 0.013, (z0 + z1) / 2);
     g.add(ripple);
     W.animators.push((t) => {
-      rippleMat.uniforms.uTime.value = t;
+      rippleMat.uniforms.uTime.value = W.reduceMotion ? 0 : t;
     });
     const grate = new Group();
     grate.position.set(0.6, 0.01, 7.1);
@@ -37952,7 +37962,7 @@ void main() {
     const neonArm = box(1.6, 0.05, 0.05, M.metalRust, -6.9, 4.2, 6.05);
     g.add(neonArm);
     W.animators.push((t) => {
-      const f = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.82 ? 0.15 : 1;
+      const f = !W.reduceFlashes && Math.sin(t * 23) * Math.sin(t * 7.3) > 0.82 ? 0.15 : 1;
       neonMat.color.setRGB(1.25 * f, 1 * f, 1 * f);
     });
     W.addLight("alley", (() => {
@@ -38090,7 +38100,9 @@ void main() {
     fan.position.set(x1 - 0.32, 2.32, 1.55);
     fan.rotation.y = -Math.PI / 2;
     g.add(fan);
-    W.animators.push((t, dt) => fan.userData.animate?.(t, dt));
+    W.animators.push((t, dt) => {
+      if (!W.reduceMotion) fan.userData.animate?.(t, dt);
+    });
     const chart1 = poster("meridian", 0.52, 0.78);
     chart1.position.set(x1 - 0.02, 1.75, 4.35);
     chart1.rotation.y = -Math.PI / 2;
@@ -38501,8 +38513,9 @@ void main() {
     })());
     W.flicker(la, { min: 0.35, max: 1, speed: 2.2, pattern: "bulb" });
     W.animators.push((t) => {
-      lampA.rotation.z = Math.sin(t * 0.55) * 0.03;
-      lampA.position.x = -1.1 + Math.sin(t * 0.55) * 0.03;
+      const motion = W.reduceMotion ? 0 : Math.sin(t * 0.55);
+      lampA.rotation.z = motion * 0.03;
+      lampA.position.x = -1.1 + motion * 0.03;
     });
     const lampB = bulbLamp({ cord: 3.45, shade: false });
     lampB.position.set(0.85, 6.6, -5.55);
@@ -38794,7 +38807,7 @@ void main() {
       const c = candle(hh);
       c.position.set(dx, 0.83, dz);
       altar.add(c);
-      W.animators.push((t, dt) => c.userData.animate?.(t, dt));
+      W.animators.push((t, dt) => c.userData.animate?.(W.reduceFlashes || W.reduceMotion ? 0 : t, dt));
     }
     const burner = incenseBurner(0.1);
     burner.position.set(0, 0.83, 0.22);
@@ -38918,7 +38931,7 @@ void main() {
     const tvShadow = blobShadow(1.05, 2.1, 0.42);
     tvShadow.position.set(x0 + 0.3, y0 + 0.018, 2.55);
     g.add(tvShadow);
-    W.animators.push((t, dt) => tv.userData.animate?.(t, dt));
+    W.animators.push((t, dt) => tv.userData.animate?.(t, dt, W.reduceFlashes || W.reduceMotion));
     W.colliders.push({ minX: x0, maxX: x0 + 0.55, minZ: 2, maxZ: 3.1, minY: y0, maxY: y0 + 1.1, enabled: true });
     const kt = new Group();
     kt.position.set(x1 - 0.3, y0, -0.35);
@@ -39772,6 +39785,11 @@ void main() {
       this.speed = 2.5;
       this.runSpeed = 3.9;
       this.enabled = false;
+      this.sensitivity = 1;
+      this.invertY = false;
+      this.reduceMotion = false;
+      this.reduceFlashes = false;
+      this.pointerElement = null;
       this.keys = {};
       this.hover = null;
       this.bob = 0;
@@ -39796,31 +39814,50 @@ void main() {
     }
     _bind() {
       addEventListener("keydown", (e) => {
-        this.keys[e.code] = true;
-        if (e.code === "KeyE") this.tryInteract();
-        if (e.code === "KeyF" && this.enabled) this.toggleFlash();
+        if (!this.enabled || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.keyCode === 229) return;
+        for (let target = e.target; target; target = target.parentElement) {
+          if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/i.test(target.tagName || "")) return;
+        }
+        if (e.code === "KeyE") {
+          if (!e.repeat) this.tryInteract();
+        } else if (e.code === "KeyF") {
+          if (!e.repeat) this.toggleFlash();
+        } else if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) {
+          this.keys[e.code] = true;
+        }
       });
       addEventListener("keyup", (e) => {
         this.keys[e.code] = false;
       });
+      addEventListener("blur", () => this.clearInput());
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || document.visibilityState === "hidden") this.clearInput();
+      });
       let lockAt = 0;
+      const hasPointerLock = () => document.pointerLockElement != null && (this.pointerElement == null || document.pointerLockElement === this.pointerElement);
       document.addEventListener("pointerlockchange", () => {
-        if (document.pointerLockElement != null) lockAt = performance.now();
+        if (hasPointerLock()) lockAt = performance.now();
       });
       addEventListener("mousemove", (e) => {
-        if (!this.enabled || document.pointerLockElement == null) return;
+        if (!this.enabled || !hasPointerLock()) return;
         if (performance.now() - lockAt < 140) return;
         let dx = e.movementX || 0, dy = e.movementY || 0;
         if (Math.abs(dx) > 240 || Math.abs(dy) > 240) return;
         dx = clamp2(dx, -110, 110);
         dy = clamp2(dy, -110, 110);
-        this.yaw -= dx * 17e-4;
-        this.pitch = clamp2(this.pitch - dy * 15e-4, -1.25, 1.25);
+        this.yaw -= dx * 17e-4 * this.sensitivity;
+        this.pitch = clamp2(this.pitch - dy * 15e-4 * this.sensitivity * (this.invertY ? -1 : 1), -1.25, 1.25);
       });
+    }
+    clearInput() {
+      this.keys = {};
+      this.vel.set(0, 0, 0);
+      this.hover = null;
+      this._lastInteract = 0;
     }
     toggleFlash() {
       this.flashOn = !this.flashOn;
-      this.flash.intensity = this.flashOn ? 22 : 0;
+      this.flash.intensity = this.flashOn ? this.reduceFlashes ? 20 : 22 : 0;
       this.audio?.click(0.5);
     }
     setView(yaw, pitch) {
@@ -39874,8 +39911,19 @@ void main() {
       }
     }
     probe() {
+      if (!this.enabled) {
+        this.hover = null;
+        return;
+      }
+      this.camera.updateWorldMatrix(true, false);
       this.ray.setFromCamera(new Vector2(0, 0), this.camera);
-      const meshes = this.world.interactables.map((i) => i.mesh).filter((m) => m.visible);
+      const meshes = this.world.interactables.filter((i) => i.enabled).map((i) => i.mesh).filter((mesh2) => {
+        for (let object = mesh2; object; object = object.parent) {
+          if (!object.visible) return false;
+        }
+        mesh2.updateWorldMatrix(true, false);
+        return true;
+      });
       const hits = this.ray.intersectObjects(meshes, false);
       let found = null;
       for (const h of hits) {
@@ -39889,13 +39937,15 @@ void main() {
     }
     tryInteract() {
       if (!this.enabled) return;
-      if (this.hover) {
+      this.probe();
+      const it = this.hover;
+      if (this.enabled && it?.enabled) {
         this.audio?.click(0.35);
-        this.hover.use();
+        it.use();
       }
     }
     applyCamera(dt, moving = 0, run = 0) {
-      const bobAmp = Math.min(0.028, moving * 0.012);
+      const bobAmp = this.reduceMotion ? 0 : Math.min(0.028, moving * 0.012);
       const bobY = Math.sin(this.bob * 2) * bobAmp * (run ? 1.25 : 1);
       const bobX = Math.cos(this.bob) * bobAmp * 0.6;
       const c = this.camera;
@@ -39904,35 +39954,41 @@ void main() {
         this.pos.y + this.eye + bobY + this.eyeOffset,
         this.pos.z
       );
-      const shakeX = this.shake ? (Math.random() - 0.5) * this.shake : 0;
-      const shakeY = this.shake ? (Math.random() - 0.5) * this.shake : 0;
+      const shakeX = !this.reduceMotion && this.shake ? (Math.random() - 0.5) * this.shake : 0;
+      const shakeY = !this.reduceMotion && this.shake ? (Math.random() - 0.5) * this.shake : 0;
       this.shake = damp2(this.shake, 0, 8, dt || 0.016);
-      c.rotation.set(this.pitch + shakeY, this.yaw + shakeX, Math.sin(this.bob) * 6e-3 * (moving > 0.1 ? 1 : 0), "YXZ");
+      c.rotation.set(this.pitch + shakeY, this.yaw + shakeX, Math.sin(this.bob) * 6e-3 * (!this.reduceMotion && moving > 0.1 ? 1 : 0), "YXZ");
       if (this.flash) {
-        this.flash.intensity = this.flashOn ? 20 + Math.sin(performance.now() * 0.02) * 0.8 : 0;
+        this.flash.intensity = this.flashOn ? 20 + (this.reduceFlashes ? 0 : Math.sin(performance.now() * 0.02) * 0.8) : 0;
       }
     }
   };
 
   // src/core/audio.js
+  var clamp3 = (v, a, b) => Math.max(a, Math.min(b, v));
   var AudioEngine = class {
     constructor() {
       this.ctx = null;
       this.ready = false;
       this.room = "alley";
       this.muted = false;
+      this.volume = 0.85;
       this._randomTimer = null;
       this._paused = false;
       this._water = null;
     }
     init() {
-      if (this.ctx) return;
+      if (this.ctx) {
+        if (!this._paused) this.ctx.resume().catch(() => {
+        });
+        return;
+      }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ctx = new AC();
       this.ctx = ctx;
       const master = ctx.createGain();
-      master.gain.value = 0.85;
+      master.gain.value = this.volume;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -18;
       comp.knee.value = 22;
@@ -40120,6 +40176,11 @@ void main() {
         g.gain.setValueAtTime(Math.max(1e-4, g.gain.value), now2);
         g.gain.linearRampToValueAtTime(target, now2 + time);
       }
+    }
+    setVolume(volume) {
+      if (!Number.isFinite(volume)) return;
+      this.volume = clamp3(volume, 0, 1);
+      if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
     }
     setPaused(paused) {
       this._paused = Boolean(paused);
@@ -40448,6 +40509,8 @@ void main() {
       this.bootEl = $("#boot");
       this.bootBar = $("#boot .bar i");
       this.paused = $("#paused");
+      this.pauseHintEl = $("#pausehint");
+      this._promptText = null;
       this.letterbox = $("#letterbox");
       this.pvTitle = $("#pvtitle");
       this.endcard = $("#endcard");
@@ -40459,6 +40522,96 @@ void main() {
         room: { id: null, due: 0, remaining: 0, active: false, onExpire: null },
         obj: { id: null, due: 0, remaining: 0, active: false, onExpire: null }
       };
+    }
+    bindSettings(settings) {
+      this._settingsCleanup?.();
+      const dialog = $("#settings");
+      const controls = [...dialog?.querySelectorAll?.("[data-setting]") || []];
+      const outputs = [...dialog?.querySelectorAll?.("[data-setting-output]") || []];
+      const listeners = [];
+      const listen = (element, type, handler, options) => {
+        element?.addEventListener?.(type, handler, options);
+        listeners.push(() => element?.removeEventListener?.(type, handler, options));
+      };
+      const sync = (value) => {
+        for (const control of controls) {
+          const key = control.dataset.setting;
+          if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
+          if (control.type === "checkbox") control.checked = value[key];
+          else control.value = String(value[key]);
+          if (key === "volume") control.setAttribute?.("aria-valuetext", Math.round(value.volume * 100) + "%");
+          if (key === "sensitivity") control.setAttribute?.("aria-valuetext", value.sensitivity.toFixed(2) + " \u500D");
+        }
+        for (const output of outputs) {
+          if (output.dataset.settingOutput === "volume") output.textContent = Math.round(value.volume * 100) + "%";
+          if (output.dataset.settingOutput === "sensitivity") output.textContent = value.sensitivity.toFixed(2) + "\xD7";
+        }
+        document.documentElement?.style?.setProperty?.("--subtitlesize", String(value.subtitleScale));
+        document.documentElement?.classList?.toggle("reduce-motion", value.reduceMotion);
+        this.subtitleEl.hidden = !value.subtitles;
+        const mode = $("#modelabel");
+        if (mode) mode.textContent = value.gentle ? "\u6EAB\u548C" : "\u666E\u901A";
+      };
+      for (const control of controls) {
+        const update = () => {
+          const key = control.dataset.setting;
+          if (!Object.prototype.hasOwnProperty.call(settings.value, key)) return;
+          const value = control.type === "checkbox" ? control.checked : Number(control.value);
+          settings.update({ [key]: value });
+          sync(settings.value);
+        };
+        listen(control, "input", update);
+        listen(control, "change", update);
+      }
+      const restoreFocus = () => {
+        const trigger = this._settingsTrigger;
+        this._settingsTrigger = null;
+        if (trigger?.isConnected !== false) trigger?.focus?.({ preventScroll: true });
+      };
+      const open = (trigger, help = false) => {
+        if (!dialog || dialog.open || typeof dialog.showModal !== "function") return;
+        this._settingsTrigger = trigger;
+        this.onSettingsOpen?.();
+        dialog.showModal();
+        const scroll = dialog.querySelector(".settings-scroll");
+        if (scroll) scroll.scrollTop = 0;
+        if (help) {
+          const section = dialog.querySelector("#settings-controls");
+          section?.focus?.({ preventScroll: true });
+          section?.scrollIntoView?.({ block: "start" });
+        }
+      };
+      for (const button of document.querySelectorAll?.('[data-act="settings"], [data-act="help"]') || []) {
+        if (!["settings", "help"].includes(button.dataset.act)) continue;
+        listen(button, "click", (event) => {
+          event.stopImmediatePropagation?.();
+          open(button, button.dataset.act === "help");
+        }, true);
+      }
+      listen(dialog, "keydown", (event) => {
+        event.stopPropagation();
+        if (event.key !== "Tab") return;
+        const focusable = [...dialog.querySelectorAll("button,input,select,textarea,[tabindex]")].filter((el) => !el.disabled && !el.hidden && el.tabIndex >= 0 && el.getClientRects().length);
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }, true);
+      listen(dialog, "keyup", (event) => event.stopPropagation(), true);
+      listen(dialog, "close", restoreFocus);
+      const unsubscribe = settings.subscribe(sync);
+      sync(settings.value);
+      this._settingsCleanup = () => {
+        unsubscribe();
+        for (const remove of listeners) remove();
+        this._settingsCleanup = null;
+      };
+      return this._settingsCleanup;
     }
     _armTimer(timer) {
       if (!timer.active) return;
@@ -40534,6 +40687,7 @@ void main() {
     }
     menuShow(v) {
       this.menu.classList.toggle("hide", !v);
+      this.menu.inert = !v;
       if (v) {
         this.hud.classList.remove("on");
         this.endcard.classList.remove("on");
@@ -40544,11 +40698,20 @@ void main() {
     }
     prompt(text) {
       if (!text) {
+        this._promptText = null;
         this.promptEl.classList.remove("on");
         this.reticle.classList.remove("hot");
         return;
       }
-      this.promptEl.innerHTML = `<span class="key">E</span>${text}`;
+      const message = String(text);
+      if (message !== this._promptText) {
+        const key = document.createElement("span");
+        key.className = "key";
+        key.textContent = "E";
+        this.promptEl.textContent = message;
+        this.promptEl.prepend(key);
+        this._promptText = message;
+      }
       this.promptEl.classList.add("on");
       this.reticle.classList.add("hot");
     }
@@ -40601,8 +40764,12 @@ void main() {
     endcardOn(v) {
       this.endcard.classList.toggle("on", v);
     }
+    pauseHint(text) {
+      if (this.pauseHintEl) this.pauseHintEl.textContent = text ? String(text) : "";
+    }
     pausedOn(v) {
       this.paused.classList.toggle("on", v);
+      this.paused.inert = !v;
     }
     clickHint(v) {
       this.clickhint.classList.toggle("on", v);
@@ -40752,7 +40919,11 @@ void main() {
       this.player.enabled = state === "play" && !this.story.flag.ended;
       this.audio?.setPaused?.(state === "paused");
       this.ui?.setPaused?.(state === "paused");
-      if (state !== "play") this.player.keys = {};
+      if (state !== "play") {
+        if (this.player.clearInput) this.player.clearInput();
+        else this.player.keys = {};
+        this.ui?.prompt?.(null);
+      }
     }
     start() {
       if (this.story.flag.ended) {
@@ -40787,6 +40958,205 @@ void main() {
     for (const texture of textures) renderer.initTexture(texture);
     return textures.size;
   }
+
+  // src/core/settings.js
+  var SETTINGS_KEY = "huinam_settings";
+  var LEGACY_GENTLE_KEY = "huinam_gentle";
+  var DEFAULT_SETTINGS = Object.freeze({
+    volume: 0.85,
+    sensitivity: 1,
+    invertY: false,
+    subtitleScale: 1,
+    subtitles: true,
+    reduceMotion: false,
+    reduceFlashes: false,
+    gentle: false
+  });
+  var owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+  var record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  function normalizeSettings(input, previous = DEFAULT_SETTINGS) {
+    const source = record(input) ? input : {};
+    const result = { ...DEFAULT_SETTINGS };
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      const value = owns(source, key) ? source[key] : void 0;
+      const fallback = owns(previous, key) ? previous[key] : DEFAULT_SETTINGS[key];
+      if (key === "volume" || key === "sensitivity") {
+        const min = key === "volume" ? 0 : 0.25;
+        const max = key === "volume" ? 1 : 3;
+        result[key] = typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+      } else if (key === "subtitleScale") {
+        result[key] = [1, 1.25, 1.5].includes(value) ? value : fallback;
+      } else {
+        result[key] = typeof value === "boolean" ? value : fallback;
+      }
+    }
+    return Object.freeze(result);
+  }
+  function defaultStorage() {
+    try {
+      return globalThis.localStorage;
+    } catch {
+      return null;
+    }
+  }
+  var Settings = class {
+    constructor(storageOrOptions) {
+      this._storage = storageOrOptions === void 0 ? defaultStorage() : record(storageOrOptions) && owns(storageOrOptions, "storage") ? storageOrOptions.storage : storageOrOptions;
+      this._listeners = /* @__PURE__ */ new Set();
+      this._value = DEFAULT_SETTINGS;
+      this.load();
+    }
+    get value() {
+      return this._value;
+    }
+    load() {
+      let saved = null;
+      let legacy = null;
+      try {
+        saved = JSON.parse(this._storage?.getItem(SETTINGS_KEY) ?? "null");
+      } catch {
+      }
+      try {
+        legacy = this._storage?.getItem(LEGACY_GENTLE_KEY);
+      } catch {
+      }
+      const value = normalizeSettings(saved);
+      const migrate = (!record(saved) || !owns(saved, "gentle") || typeof saved.gentle !== "boolean") && ["1", "0", "true", "false"].includes(legacy);
+      this._replace(migrate ? normalizeSettings({ gentle: legacy === "1" || legacy === "true" }, value) : value);
+      if (migrate) this.persist();
+      return this._value;
+    }
+    persist() {
+      try {
+        if (!this._storage?.setItem) return false;
+        this._storage.setItem(SETTINGS_KEY, JSON.stringify(this._value));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    update(partial) {
+      const next = normalizeSettings(partial, this._value);
+      if (Object.keys(DEFAULT_SETTINGS).every((key) => next[key] === this._value[key])) return this._value;
+      this._value = next;
+      this.persist();
+      for (const listener of this._listeners) listener(this._value);
+      return this._value;
+    }
+    _replace(next) {
+      const changed = Object.keys(DEFAULT_SETTINGS).some((key) => next[key] !== this._value[key]);
+      this._value = next;
+      if (changed) for (const listener of this._listeners) listener(this._value);
+    }
+    subscribe(listener) {
+      if (typeof listener !== "function") throw new TypeError("Settings subscriber must be a function");
+      this._listeners.add(listener);
+      return () => this._listeners.delete(listener);
+    }
+  };
+
+  // src/core/pointer-controls.js
+  var PointerControls = class {
+    constructor({ canvas, session, ui, document: document2 = globalThis.document, window: window2 = globalThis.window, now: now2 = () => performance.now() }) {
+      this.canvas = canvas;
+      this.session = session;
+      this.ui = ui;
+      this.document = document2;
+      this.now = now2;
+      this.pending = false;
+      this.requestId = 0;
+      this.lastUnlock = -Infinity;
+      canvas.addEventListener("click", () => {
+        if (session.state === "play" && document2.pointerLockElement !== canvas) void this.resume();
+      });
+      document2.addEventListener("pointerlockchange", () => {
+        if (document2.pointerLockElement === canvas) {
+          if (this.pending && !document2.hidden && session.state === "paused") this._locked();
+          else if (session.state !== "play") document2.exitPointerLock?.();
+        } else {
+          this.lastUnlock = now2();
+          if (session.state === "play") this.pause("\u6ED1\u9F20\u5DF2\u91CB\u653E\u3002\u9EDE\u64CA\u7E7C\u7E8C\u8FD4\u56DE\u904A\u6232\u3002");
+        }
+      });
+      document2.addEventListener("pointerlockerror", () => {
+        if (this.pending && !this._promiseRequest) this._failed("\u672A\u80FD\u9396\u5B9A\u6ED1\u9F20\u3002\u8ACB\u9EDE\u64CA\u7E7C\u7E8C\u91CD\u8A66\u3002");
+      });
+      window2.addEventListener("blur", () => {
+        if (session.state === "play" || this.pending) this.pause("\u5DF2\u66AB\u505C\u3002\u8FD4\u56DE\u8996\u7A97\u5F8C\uFF0C\u9EDE\u64CA\u7E7C\u7E8C\u3002");
+      });
+      document2.addEventListener("visibilitychange", () => {
+        if (document2.hidden && (session.state === "play" || this.pending)) this.pause("\u5DF2\u66AB\u505C\u3002\u8FD4\u56DE\u8996\u7A97\u5F8C\uFF0C\u9EDE\u64CA\u7E7C\u7E8C\u3002");
+      });
+    }
+    pause(reason = "\u9EDE\u64CA\u7E7C\u7E8C\u8FD4\u56DE\u904A\u6232\u3002") {
+      if (!["play", "paused"].includes(this.session.state)) return;
+      this.pending = false;
+      this.requestId++;
+      this.session.setState("paused");
+      this.ui.clickHint?.(false);
+      this.ui.prompt?.(null);
+      this.ui.pauseHint?.(reason);
+      if (this.document.pointerLockElement === this.canvas) this.document.exitPointerLock?.();
+    }
+    _locked() {
+      this.pending = false;
+      this.session.setState("play");
+      this.ui.clickHint?.(false);
+      this.canvas.focus?.({ preventScroll: true });
+    }
+    _failed(reason) {
+      this.pending = false;
+      if (this.session.state === "paused") {
+        this.session.setState("paused");
+        this.ui.pauseHint?.(reason);
+      }
+    }
+    async resume({ fromEscape = false } = {}) {
+      if (this.pending || this.document.hidden || !["play", "paused"].includes(this.session.state)) return false;
+      if (fromEscape && this.now() - this.lastUnlock < 200) return false;
+      if (this.session.story.flag.ended) {
+        this.session.setState("play");
+        this.ui.clickHint?.(false);
+        this.ui.prompt?.(null);
+        return true;
+      }
+      if (this.document.pointerLockElement === this.canvas) {
+        this._locked();
+        return true;
+      }
+      const id = ++this.requestId;
+      this.pending = true;
+      this.session.setState("paused");
+      this.ui.pauseHint?.("\u6B63\u5728\u9396\u5B9A\u6ED1\u9F20\u2026\u2026");
+      const request = async (raw) => {
+        this._promiseRequest = true;
+        const result = raw ? this.canvas.requestPointerLock({ unadjustedMovement: true }) : this.canvas.requestPointerLock();
+        this._promiseRequest = Boolean(result?.then);
+        await result;
+      };
+      try {
+        if (typeof this.canvas.requestPointerLock !== "function") throw new Error("Pointer lock unavailable");
+        try {
+          await request(true);
+        } catch (error) {
+          if (error?.name !== "NotSupportedError" || id !== this.requestId) throw error;
+          await request(false);
+        }
+        if (id !== this.requestId || this.document.hidden) {
+          if (this.document.pointerLockElement === this.canvas) this.document.exitPointerLock?.();
+          return false;
+        }
+        if (this.document.pointerLockElement === this.canvas) {
+          this._locked();
+          return true;
+        }
+        return false;
+      } catch {
+        if (id === this.requestId) this._failed("\u672A\u80FD\u9396\u5B9A\u6ED1\u9F20\u3002\u8ACB\u9EDE\u64CA\u7E7C\u7E8C\u91CD\u8A66\uFF0C\u6216\u4F7F\u7528 Chrome\uFF0FEdge\u3002");
+        return false;
+      }
+    }
+  };
 
   // node_modules/three/examples/jsm/lights/RectAreaLightUniformsLib.js
   init_three_module();
@@ -40842,8 +41212,23 @@ void main() {
   // src/main.js
   var params = new URLSearchParams(location.search);
   var SHOT = params.get("shot");
+  var stored = (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  var save = (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+    }
+  };
   async function boot() {
     const ui = new UI();
+    const settings = new Settings();
+    if (params.has("story")) settings.update({ gentle: params.get("story") === "1" });
     const audio = new AudioEngine();
     const engine = new Engine(document.getElementById("app"));
     window.__renderer = engine.renderer;
@@ -40885,7 +41270,7 @@ void main() {
     world.normalizeLights();
     engine.renderer.shadowMap.autoUpdate = false;
     engine.renderer.shadowMap.needsUpdate = true;
-    let qname = params.get("quality") || localStorage.getItem("huinam_quality") || "high";
+    let qname = params.get("quality") || stored("huinam_quality") || "high";
     if (!QUALITY[qname]) qname = "high";
     const applyQuality = (q) => {
       const cfg = engine.setQuality(q);
@@ -40897,7 +41282,7 @@ void main() {
       world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
       for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
       document.getElementById("qlabel").textContent = cfg.label;
-      localStorage.setItem("huinam_quality", qname);
+      save("huinam_quality", qname);
     };
     applyQuality(qname);
     window.addEventListener("resize", () => {
@@ -40952,7 +41337,7 @@ void main() {
       audio,
       player,
       camera,
-      gentle: params.has("story") ? params.get("story") === "1" : localStorage.getItem("huinam_gentle") === "1"
+      gentle: settings.value.gentle
     });
     world.story = story;
     story.onEnd = () => {
@@ -40982,15 +41367,39 @@ void main() {
     pv.onStop = () => {
       if (session.state === "pv") session.setState("menu");
     };
-    const showMode = () => {
-      document.getElementById("modelabel").textContent = story.gentle ? "\u6EAB\u548C" : "\u666E\u901A";
-    };
-    showMode();
-    if (params.get("grain") === "0") {
-      engine.grade.uniforms.uGrain.value = 0;
-      document.getElementById("grain").style.display = "none";
-    }
     const session = new GameSession({ world, story, player, audio, ui });
+    const canvas = engine.renderer.domElement;
+    canvas.tabIndex = 0;
+    canvas.setAttribute?.("aria-label", "\u56DE\u5357\u904A\u6232\u756B\u9762");
+    player.pointerElement = canvas;
+    const controls = new PointerControls({ canvas, session, ui });
+    ui.onSettingsOpen = () => {
+      if (session.state === "play" || controls.pending) controls.pause();
+      player.clearInput();
+    };
+    ui.bindSettings(settings);
+    const grain = engine.grade.uniforms.uGrain.value;
+    const applySettings = (value) => {
+      audio.setVolume(value.volume);
+      player.sensitivity = value.sensitivity;
+      player.invertY = value.invertY;
+      player.reduceMotion = value.reduceMotion;
+      player.reduceFlashes = value.reduceFlashes;
+      world.reduceFlashes = value.reduceFlashes;
+      world.reduceMotion = value.reduceMotion;
+      story.gentle = value.gentle;
+      if (value.gentle) {
+        story.stairGhost.visible = false;
+        story.bedGhost.visible = false;
+        if (bath.ghost) bath.ghost.visible = false;
+        player.shake = 0;
+      }
+      engine.grade.uniforms.uGrain.value = params.get("grain") === "0" || value.reduceFlashes || value.reduceMotion ? 0 : grain;
+      document.getElementById("grain").style.display = params.get("grain") === "0" || value.reduceMotion || value.reduceFlashes ? "none" : "";
+      world._updateLights(0);
+    };
+    settings.subscribe(applySettings);
+    applySettings(settings.value);
     const menuCam = { a: 0 };
     const MENU_VIEW = { x: -3.4, z: 11.25, tx: 1.2, ty: 2.5, tz: 6.2 };
     camera.position.set(MENU_VIEW.x, 1.62, MENU_VIEW.z);
@@ -41015,48 +41424,7 @@ void main() {
       audio.setAmbience("alley", 2);
       world.setRoom("alley");
       session.start();
-      ui.clickHint(true);
-      setTimeout(() => {
-        if (session.state === "play") ui.clickHint(document.pointerLockElement == null);
-      }, 1800);
-      const canvas = engine.renderer.domElement;
-      try {
-        const pr = canvas.requestPointerLock?.({ unadjustedMovement: true });
-        pr?.catch?.(() => {
-          try {
-            canvas.requestPointerLock?.();
-          } catch (e) {
-          }
-        });
-      } catch (e) {
-        try {
-          canvas.requestPointerLock?.();
-        } catch (e2) {
-        }
-      }
-    }
-    function pause(v) {
-      if (session.state !== "play" && session.state !== "paused") return;
-      session.setState(v ? "paused" : "play");
-      ui.pausedOn(v);
-      if (v) document.exitPointerLock?.();
-      else {
-        try {
-          const el = engine.renderer.domElement;
-          const pr = el.requestPointerLock?.({ unadjustedMovement: true });
-          pr?.catch?.(() => {
-            try {
-              el.requestPointerLock?.();
-            } catch (e) {
-            }
-          });
-        } catch (e) {
-          try {
-            engine.renderer.domElement.requestPointerLock?.();
-          } catch (e2) {
-          }
-        }
-      }
+      void controls.resume();
     }
     document.querySelectorAll("[data-act]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -41075,47 +41443,28 @@ void main() {
           qname = order[(order.indexOf(qname) + 1) % order.length];
           applyQuality(qname);
         }
-        if (act === "mode") {
-          story.gentle = !story.gentle;
-          localStorage.setItem("huinam_gentle", story.gentle ? "1" : "0");
-          showMode();
-        }
-        if (act === "help") {
-          document.querySelector(".foot").style.color = "#d8cdbb";
-          setTimeout(() => document.querySelector(".foot").style.color = "", 1800);
-        }
-        if (act === "resume") pause(false);
-        if (act === "menu") {
-          pause(false);
-          location.reload();
-        }
+        if (act === "mode") settings.update({ gentle: !settings.value.gentle });
+        if (act === "resume") void controls.resume();
+        if (act === "menu") location.reload();
       });
     });
-    engine.renderer.domElement.addEventListener("click", () => {
-      if (session.state === "play" && document.pointerLockElement == null) engine.renderer.domElement.requestPointerLock?.();
-    });
-    document.addEventListener("pointerlockchange", () => {
-      if (session.state === "play" && document.pointerLockElement == null) {
-        setTimeout(() => {
-          if (session.state === "play") pause(true);
-        }, 30);
-      }
-    });
     addEventListener("keydown", (e) => {
-      if (e.code === "Enter" && session.state === "menu") {
-        audio.init();
+      if (document.getElementById("settings")?.open || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
+      if (e.code === "Enter" && session.state === "menu" && !e.target?.closest?.("button")) {
+        e.preventDefault?.();
         startGame();
       }
       if (e.code === "Escape") {
         if (session.state === "pv") {
           pv.stop();
           session.setState("menu");
-        } else if (session.state === "paused") pause(false);
-        else if (session.state === "end") {
-          location.reload();
-        }
+        } else if (session.state === "play") controls.pause();
+        else if (session.state === "paused") void controls.resume({ fromEscape: true });
+        else if (session.state === "end") location.reload();
       }
       if (e.code === "F3") {
+        e.preventDefault?.();
         ui.perfOn(!document.getElementById("perf").classList.contains("on"));
       }
     });
@@ -41140,6 +41489,8 @@ void main() {
         world.update(dt, manualT, camera);
         engine.render(dt);
       },
+      settings,
+      controls,
       session,
       setState: (s) => session.setState(s)
     };
@@ -41167,9 +41518,9 @@ void main() {
       const dt = Math.min(clock.getDelta(), 0.06);
       if (session.state !== "paused") t += dt;
       if (session.state === "menu") {
-        menuCam.a += dt * 0.045;
-        camera.position.set(MENU_VIEW.x + Math.sin(menuCam.a) * 0.45, 1.62, MENU_VIEW.z - Math.cos(menuCam.a) * 0.35);
-        camera.lookAt(MENU_VIEW.tx + Math.sin(menuCam.a * 0.5) * 0.3, MENU_VIEW.ty, MENU_VIEW.tz);
+        if (!settings.value.reduceMotion) menuCam.a += dt * 0.045;
+        camera.position.set(MENU_VIEW.x + (settings.value.reduceMotion ? 0 : Math.sin(menuCam.a) * 0.45), 1.62, MENU_VIEW.z - (settings.value.reduceMotion ? 0 : Math.cos(menuCam.a) * 0.35));
+        camera.lookAt(MENU_VIEW.tx + (settings.value.reduceMotion ? 0 : Math.sin(menuCam.a * 0.5) * 0.3), MENU_VIEW.ty, MENU_VIEW.tz);
       } else if (session.state === "pv") {
         pv.update(dt);
       } else if (session.state === "play") {

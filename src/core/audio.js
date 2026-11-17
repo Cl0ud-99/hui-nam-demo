@@ -6,18 +6,22 @@ export class AudioEngine {
     this.ready = false;
     this.room = 'alley';
     this.muted = false;
+    this.volume = 0.85;
     this._randomTimer = null;
     this._paused = false;
     this._water = null;
   }
 
   init() {
-    if (this.ctx) return;
+    if (this.ctx) {
+      if (!this._paused) this.ctx.resume().catch(() => {});
+      return;
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
-    const master = ctx.createGain(); master.gain.value = 0.85;
+    const master = ctx.createGain(); master.gain.value = this.volume;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -18; comp.knee.value = 22; comp.ratio.value = 3.4;
     comp.attack.value = 0.006; comp.release.value = 0.24;
@@ -154,6 +158,12 @@ export class AudioEngine {
       g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
       g.gain.linearRampToValueAtTime(target, now + time);
     }
+  }
+
+  setVolume(volume) {
+    if (!Number.isFinite(volume)) return;
+    this.volume = clamp(volume, 0, 1);
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
   }
 
   setPaused(paused) {

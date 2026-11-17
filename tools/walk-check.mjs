@@ -16,7 +16,7 @@ try{
  await cdp.send('Page.navigate',{url:server.url+'?quality='+report.quality+'&story='+(report.gentle?'1':'0')},sid);
  for(let i=0;i<240;i++){const ready=await cdp.evaluate(sid,'Boolean(window.__W)',120000);if(ready)break;await new Promise(r=>setTimeout(r,250));if(i===239)throw Error('boot timeout')}
  await cdp.evaluate(sid, "window.__manual=true;document.querySelector('[data-act=play]').click();window.__manual=true;__W.setState('play')");
- const probe=await cdp.evaluate(sid, '('+walkInPage.toString()+')()',120000);
+ const probe=await cdp.evaluate(sid, '('+walkInPage.toString()+')('+JSON.stringify(args.includes('--pause-ending'))+')',120000);
  report.walk=probe;
  const shot=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},sid);
  await fs.mkdir(path.dirname(output),{recursive:true});await fs.writeFile(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
@@ -30,7 +30,7 @@ try{
  await new Promise(r=>server.server.close(r));
 }
 
-async function walkInPage(){
+async function walkInPage(pauseEnding=false){
  const W=window.__W,{world,player,camera,engine,session,story}=W;
  const checkpoints=[],failures=[],interactions=[];let t=0,steps=0,maxRise=0;
  const log=(name)=>checkpoints.push({name,pos:player.pos.toArray(),room:world.currentRoom,flags:{...story.flag}});
@@ -68,6 +68,14 @@ async function walkInPage(){
  if(!interact(mirror)&&!story.flag.mirror)failures.push({label:'mirror raycast'});
  step(330);log('mirror done');
  for(const [x,z,label] of [[1.2,4.15,'leave bath'],[.5,4.15,'leave corridor'],[.5,2.5,'return living'],[.5,4,'enter ending']])if(!await move(x,z,label))break;
+ if(pauseEnding){
+  W.controls.pause('驗證結尾中斷');
+  const pausedTime=story.timeline.time;session.update(8);
+  if(story.timeline.time!==pausedTime)failures.push({label:'ending advanced while paused'});
+  if(!await W.controls.resume())failures.push({label:'ending resume rejected'});
+  if(player.enabled)failures.push({label:'ending resumed player movement'});
+  log('ending resumed after pause');
+ }
  key('KeyW',false);step(260);engine.render(0);log('ending');
  return {checkpoints,failures,interactions,ended:story.flag.ended,endcard:document.getElementById('endcard').classList.contains('on'),maxRise,steps};
 }

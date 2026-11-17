@@ -10,6 +10,7 @@
     --ink:#0a0908; --paper:#d8cfc0; --dim:#8a8175; --red:#8e1d17; --red-bright:#c8322a;
     --serif:"Songti SC","SimSun","Noto Serif SC",serif;
     --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    --subtitlesize:1;
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#000;color:var(--paper);font-family:var(--sans)}
@@ -32,7 +33,8 @@
     background:linear-gradient(90deg, rgba(4,4,4,.97) 0%, rgba(4,4,4,.86) 38%, rgba(4,4,4,.25) 70%, rgba(4,4,4,.55) 100%);
     transition:opacity .9s ease}
   #menu.hide{opacity:0;pointer-events:none}
-  #menu .left{width:min(560px,52vw);padding:9vh 0 7vh 7vw;display:flex;flex-direction:column;justify-content:space-between}
+  #menu .left{width:min(560px,52vw);padding:clamp(18px,5vh,44px) 0 clamp(18px,5vh,44px) 7vw;display:flex;flex-direction:column;justify-content:space-between;gap:18px;overflow-y:auto}
+  #menu .left>*{flex-shrink:0}
   .titlewrap{display:flex;gap:26px;align-items:flex-start}
   .vtitle{writing-mode:vertical-rl;font-family:var(--serif);font-weight:600;
     font-size:clamp(64px,8.6vw,132px);letter-spacing:.06em;line-height:1.02;color:#e8dfcf;
@@ -42,9 +44,9 @@
   .titlemeta .rule{width:34px;height:1px;background:#6c2b25;margin:12px 0 16px}
   .titlemeta .sub{font-family:var(--serif);font-size:15px;line-height:2;color:#8f8677;letter-spacing:.18em}
   .titlemeta .sub b{color:#b8443a;font-weight:400}
-  nav{display:flex;flex-direction:column;gap:2px;margin-top:4vh}
-  nav button{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:18px;padding:11px 0;
-    font-family:var(--serif);font-size:26px;letter-spacing:.3em;color:#9c9385;transition:color .25s, transform .25s}
+  nav{display:flex;flex-direction:column;gap:2px}
+  nav button{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:18px;padding:8px 0;
+    font-family:var(--serif);font-size:24px;line-height:1.25;letter-spacing:.3em;color:#9c9385;transition:color .25s, transform .25s}
   nav button .idx{font-family:var(--sans);font-size:10px;letter-spacing:.2em;color:#5e564c;width:26px}
   nav button:hover{color:#efe6d6;transform:translateX(6px)}
   nav button:hover .idx{color:var(--red-bright)}
@@ -75,9 +77,11 @@
       1px 0 2px rgba(0,0,0,.9),-1px 0 2px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.9),0 -1px 2px rgba(0,0,0,.9)}
   #objective.on{opacity:1}
   #objective .rule{display:block;width:26px;height:1px;background:#7d2a23;margin:9px 0 11px}
-  #subtitle{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);max-width:70vw;text-align:center;
-    font-family:var(--serif);font-size:17px;line-height:1.9;letter-spacing:.16em;color:#e2d8c6;
-    text-shadow:0 2px 14px #000,0 0 30px #000;opacity:0;transition:opacity .6s}
+  #subtitle{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);width:max-content;max-width:84vw;text-align:center;
+    font-family:var(--serif);font-size:calc(17px * var(--subtitlesize));line-height:1.8;letter-spacing:.12em;color:#f0e6d4;
+    padding:9px 18px;border-radius:3px;background:rgba(8,7,6,.82);overflow-wrap:anywhere;
+    text-shadow:0 1px 3px #000;opacity:0;transition:opacity .6s}
+  #subtitle[hidden]{display:none}
   #subtitle.on{opacity:1}
   #roomname{position:absolute;right:4.4vw;bottom:6vh;font-family:var(--serif);font-size:12px;letter-spacing:.42em;
     color:#8d8474;text-shadow:0 2px 10px #000;opacity:.0;transition:opacity 1.6s}
@@ -86,9 +90,59 @@
     align-items:center;justify-content:center;flex-direction:column;gap:26px;backdrop-filter:blur(3px)}
   #paused.on{display:flex}
   #paused h2{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:.5em;color:#d9cfbe;margin-left:.5em}
-  #paused .row{display:flex;gap:34px}
+  #pausehint{min-height:1.6em;font-size:13px;line-height:1.6;color:#b8a998;text-align:center}
+  #paused .row{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
   #paused button{all:unset;cursor:pointer;font-family:var(--serif);font-size:16px;letter-spacing:.3em;color:#968c7c;padding:8px 4px}
   #paused button:hover{color:#e9dfcd}
+
+  /* ---------- settings ---------- */
+  button:focus-visible,#paused button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid #d6ad77;outline-offset:4px;border-radius:2px}
+  nav button:focus-visible{color:#efe6d6}
+  #settings{position:fixed;inset:0;margin:auto;width:min(680px,calc(100vw - 32px));
+    max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
+    padding:0;overflow:hidden;color:var(--paper);background:#13110f;border:1px solid #665447;
+    box-shadow:0 18px 90px #000;font-family:var(--sans)}
+  #settings::backdrop{background:rgba(0,0,0,.8)}
+  #settings form{display:flex;flex-direction:column;max-height:calc(100vh - 34px);max-height:calc(100dvh - 34px)}
+  .settings-head,.settings-actions{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 26px;background:#191511}
+  .settings-head{border-bottom:1px solid #3b3028}
+  .settings-head h2{font:400 26px/1.3 var(--serif);letter-spacing:.3em}
+  .settings-head p{font-size:12px;line-height:1.8;color:#b0a292;margin-top:5px}
+  #settings button{font:14px/1.5 var(--sans);letter-spacing:.12em;cursor:pointer;color:#eee1cc;background:#2a211b;border:1px solid #8c6b53;border-radius:2px;padding:8px 17px}
+  #settings button:hover{background:#3d2e23}
+  #settings .settings-close{font-size:22px;line-height:1;padding:9px 12px}
+  .settings-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 26px 22px;scrollbar-color:#7c6653 #1a1511}
+  .settings-scroll fieldset{border:0;border-bottom:1px solid #3b3028;padding:17px 0 20px;min-width:0}
+  .settings-scroll legend,.settings-help h3{font:400 17px/1.5 var(--serif);letter-spacing:.16em;color:#e9d9c1}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:43px;margin-top:9px;font-size:14px;line-height:1.6}
+  .setting-row small{display:block;font-size:12px;color:#b0a292;line-height:1.6}
+  .setting-range{display:flex;align-items:center;gap:12px;flex-shrink:0;width:52%}
+  #settings input[type="range"]{min-width:0;width:100%;accent-color:#bc8c62}
+  #settings output{min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums;color:#e9d9c1;font-size:13px}
+  #settings input[type="checkbox"]{width:19px;height:19px;flex-shrink:0;accent-color:#aa704c}
+  #settings select{padding:7px 10px;min-width:112px;border:1px solid #80664f;border-radius:2px;color:#eee1cc;background:#211b16;font:14px var(--sans)}
+  .settings-help{padding-top:20px;scroll-margin-top:15px}
+  .settings-help dl{display:grid;grid-template-columns:145px 1fr;gap:8px 14px;margin-top:13px;font-size:13px;line-height:1.7}
+  .settings-help dt{color:#ebdac0}.settings-help dd{color:#c3b5a3}
+  .settings-help kbd{font:12px var(--sans)}
+  .settings-actions{border-top:1px solid #3b3028;justify-content:flex-end;padding-top:12px;padding-bottom:12px}
+  .reduce-motion #grain{animation:none}
+  .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{transition-duration:0s!important;animation-duration:0s!important}
+  @media(max-height:650px){
+    #menu .left{padding-top:18px;padding-bottom:18px;gap:10px}
+    .vtitle{font-size:min(11vh,64px)}
+    .titlemeta .en{font-size:10px;margin-bottom:8px}.titlemeta .rule{margin:8px 0}
+    .titlemeta .sub{font-size:12px;line-height:1.8}
+    nav button{font-size:20px;padding:5px 0}.foot{font-size:9px;line-height:1.8}
+    .settings-head{padding-top:12px;padding-bottom:12px}.settings-head h2{font-size:23px}
+  }
+  @media(max-width:600px){
+    #menu .left{width:100%;padding-right:7vw}.menuright{display:none}
+    .settings-head,.settings-actions{padding-left:18px;padding-right:18px}
+    .settings-scroll{padding-left:18px;padding-right:18px}.setting-row{gap:14px}
+    .setting-range{width:55%;gap:7px}.settings-help dl{grid-template-columns:118px 1fr}
+  }
 
   /* ---------- loading / cinematic ---------- */
   #boot{position:fixed;inset:0;z-index:40;background:#050505;display:flex;align-items:center;justify-content:center;
@@ -147,8 +201,9 @@
       <button data-act="play"><span class="idx">01</span>開始 <small>ENTER</small></button>
       <button data-act="pv"><span class="idx">02</span>宣傳片 <small>TRAILER</small></button>
       <button data-act="quality"><span class="idx">03</span>畫質 <small id="qlabel">高</small></button>
-      <button data-act="help"><span class="idx">04</span>操作 <small>CONTROLS</small></button>
+      <button data-act="help" aria-haspopup="dialog" aria-controls="settings"><span class="idx">04</span>操作 <small>CONTROLS</small></button>
       <button data-act="mode"><span class="idx">05</span>模式 <small id="modelabel">普通</small></button>
+      <button data-act="settings" aria-haspopup="dialog" aria-controls="settings"><span class="idx">06</span>設定 <small>SETTINGS</small></button>
     </nav>
     <div class="foot">
       <b>WASD</b> 移動 · <b>SHIFT</b> 快走 · <b>F</b> 電筒 · <b>E</b> 互動 · <b>ESC</b> 暫停<br>
@@ -160,13 +215,56 @@
   </div>
 </div>
 
-<div id="paused">
+<div id="paused" inert>
   <h2>暫停</h2>
+  <p id="pausehint" role="status"></p>
   <div class="row">
     <button data-act="resume">繼續</button>
+    <button data-act="settings" aria-haspopup="dialog" aria-controls="settings">設定</button>
     <button data-act="menu">返回主目錄</button>
   </div>
 </div>
+
+<dialog id="settings" aria-labelledby="settings-title" aria-describedby="settings-desc">
+  <form method="dialog">
+    <header class="settings-head">
+      <div><h2 id="settings-title">設定</h2><p id="settings-desc">隨時調整，即時生效。</p></div>
+      <button class="settings-close" type="submit" value="close" aria-label="關閉設定" autofocus>×</button>
+    </header>
+    <div class="settings-scroll">
+      <fieldset>
+        <legend>聲音與視角</legend>
+        <div class="setting-row"><label for="setting-volume">音量</label><div class="setting-range"><input id="setting-volume" data-setting="volume" type="range" min="0" max="1" step="0.01" value="0.85"><output for="setting-volume" data-setting-output="volume">85%</output></div></div>
+        <div class="setting-row"><label for="setting-sensitivity">滑鼠靈敏度</label><div class="setting-range"><input id="setting-sensitivity" data-setting="sensitivity" type="range" min="0.25" max="3" step="0.05" value="1"><output for="setting-sensitivity" data-setting-output="sensitivity">1.00×</output></div></div>
+        <label class="setting-row" for="setting-invertY"><span>反轉垂直視角</span><input id="setting-invertY" data-setting="invertY" type="checkbox"></label>
+      </fieldset>
+      <fieldset>
+        <legend>字幕</legend>
+        <label class="setting-row" for="setting-subtitles"><span>顯示字幕</span><input id="setting-subtitles" data-setting="subtitles" type="checkbox" checked></label>
+        <div class="setting-row"><label for="setting-subtitleScale">字幕大小</label><select id="setting-subtitleScale" data-setting="subtitleScale"><option value="1">標準</option><option value="1.25">較大 · 125%</option><option value="1.5">大 · 150%</option></select></div>
+      </fieldset>
+      <fieldset>
+        <legend>舒適體驗</legend>
+        <label class="setting-row" for="setting-reduceMotion"><span>減少動態效果<small>減輕鏡頭晃動與畫面移動。</small></span><input id="setting-reduceMotion" data-setting="reduceMotion" type="checkbox"></label>
+        <label class="setting-row" for="setting-reduceFlashes"><span>減少閃爍<small>減弱突然變化的光線。</small></span><input id="setting-reduceFlashes" data-setting="reduceFlashes" type="checkbox"></label>
+        <label class="setting-row" for="setting-gentle"><span>溫和模式<small>保留故事，減少驚嚇與突發聲響。</small></span><input id="setting-gentle" data-setting="gentle" type="checkbox"></label>
+      </fieldset>
+      <section id="settings-controls" class="settings-help" tabindex="-1" aria-labelledby="settings-controls-title">
+        <h3 id="settings-controls-title">操作</h3>
+        <dl>
+          <dt><kbd>W A S D</kbd> / 方向鍵</dt><dd>移動</dd>
+          <dt>滑鼠</dt><dd>環視；點擊畫面開始控制視角</dd>
+          <dt><kbd>Shift</kbd></dt><dd>快走</dd>
+          <dt><kbd>E</kbd></dt><dd>互動</dd>
+          <dt><kbd>F</kbd></dt><dd>開關電筒</dd>
+          <dt><kbd>Esc</kbd></dt><dd>暫停／返回；設定內按下可關閉</dd>
+          <dt><kbd>Tab</kbd> / <kbd>Shift + Tab</kbd></dt><dd>切換選項；方向鍵調整滑桿</dd>
+        </dl>
+      </section>
+    </div>
+    <footer class="settings-actions"><button type="submit" value="done">完成</button></footer>
+  </form>
+</dialog>
 
 <div id="letterbox"><div class="top"></div><div class="bot"></div></div>
 <div id="pvtitle"><div class="rule"></div><div class="zh"></div><div class="en"></div></div>

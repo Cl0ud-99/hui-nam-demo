@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {start} from '../server.js';
+import {launchBrowser,fixedSeed} from './browser-session.mjs';
+const args=process.argv.slice(2),ix=args.indexOf('--out');
+const out=path.resolve(ix<0?'../hui-nam-round3-evidence/experience.json':args[ix+1]);
+const report={checks:[],errors:[],consoleErrors:[]};
+const run=await start({port:0,open:false});let browser;
+try{
+ browser=await launchBrowser();const {cdp}=browser;
+ report.browser=await cdp.send('Browser.getVersion');
+ const {targetId}=await cdp.send('Target.createTarget',{url:'about:blank'});
+ const {sessionId:sid}=await cdp.send('Target.attachToTarget',{targetId,flatten:true});
+ await cdp.send('Page.enable',{},sid);await cdp.send('Runtime.enable',{},sid);
+ cdp.on('Runtime.exceptionThrown',(p,s)=>{if(s===sid)report.errors.push(p.exceptionDetails.exception?.description||p.exceptionDetails.text)});
+ cdp.on('Runtime.consoleAPICalled',(p,s)=>{if(s===sid&&p.type==='error')report.consoleErrors.push(p.args.map(a=>a.value||a.description).join(' '))});
+ const evaluate=s=>cdp.evaluate(sid,s,120000);
+ const waitFor=async(expr,label,ms=10000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await evaluate(expr))return;await new Promise(r=>setTimeout(r,50))}throw Error('timeout: '+label)};
+ const click=async(selector)=>{const p=await evaluate('(()=>{const e=document.querySelector('+JSON.stringify(selector)+');if(!e)throw Error("missing control");const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+  await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y},sid);
+  await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1},sid);
+  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.x,y:p.y,button:'left',clickCount:1},sid);
+ };
+ const key=async(code,keyName=code)=>{await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',code,key:keyName,windowsVirtualKeyCode:({Escape:27,KeyW:87,KeyF:70,Tab:9,ArrowRight:39,Enter:13})[code]||0},sid);await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',code,key:keyName,windowsVirtualKeyCode:({Escape:27,KeyW:87,KeyF:70,Tab:9,ArrowRight:39,Enter:13})[code]||0},sid)};
+ const screenshot=async(name)=>{await fs.mkdir(path.dirname(out),{recursive:true});const r=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},sid);await fs.writeFile(path.join(path.dirname(out),name+'.png'),Buffer.from(r.data,'base64'))};
+ await cdp.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false},sid);
+ await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:fixedSeed},sid);
+ await cdp.send('Page.navigate',{url:run.url+'?quality=medium'},sid);
+ await waitFor('Boolean(window.__W)&&document.getElementById("boot").style.display==="none"','game boot',120000);
+ await click('#menu [data-act=settings]');await waitFor('document.getElementById("settings").open','settings opens');
+ const bounds=async()=>evaluate('(()=>{const d=document.getElementById("settings"),r=d.getBoundingClientRect(),b=d.querySelector(".settings-actions button").getBoundingClientRect();return {viewport:[innerWidth,innerHeight],dialog:[r.x,r.y,r.width,r.height],done:[b.x,b.y,b.width,b.height],scroll:d.querySelector(".settings-scroll").scrollHeight}})()');
+ for(const [w,h] of [[1280,720],[960,540]]){
+  await cdp.send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false},sid);
+  const b=await bounds();assert.ok(b.dialog[1]>=0&&b.dialog[1]+b.dialog[3]<=h+1,'dialog fits');assert.ok(b.done[1]>=0&&b.done[1]+b.done[3]<=h,'done remains visible');
+  report.checks.push({name:'settings fits '+w+'x'+h,bounds:b});await screenshot('settings-'+w+'x'+h);
+ }
+ await evaluate('document.querySelector("[data-setting=sensitivity]").focus()');
+ await key('ArrowRight','ArrowRight');assert.equal(await evaluate('__W.settings.value.sensitivity'),1.05);
+ for(let i=0;i<16;i++){await key('Tab','Tab');assert.equal(await evaluate('document.getElementById("settings").contains(document.activeElement)'),true)}
+ report.checks.push({name:'native range arrow keys apply preferences and Tab stays in modal'});
+ const change=await evaluate('(()=>{const W=__W;for(const [name,value] of Object.entries({volume:0.25,sensitivity:1.8,invertY:true,subtitleScale:1.5,subtitles:false,reduceMotion:true,reduceFlashes:true,gentle:true})){const e=document.querySelector("[data-setting="+name+"]");if(e.type==="checkbox")e.checked=value;else e.value=String(value);e.dispatchEvent(new Event("input",{bubbles:true}));}return {settings:W.settings.value,volume:W.audio.volume,sensitivity:W.player.sensitivity,invertY:W.player.invertY,reduceFlashes:W.world.reduceFlashes,subtitleHidden:document.getElementById("subtitle").hidden}})()');
+ assert.equal(change.volume,.25);assert.equal(change.sensitivity,1.8);assert.equal(change.invertY,true);assert.equal(change.reduceFlashes,true);assert.equal(change.subtitleHidden,true);report.checks.push({name:'settings apply live',result:change});
+ await evaluate('const sc=document.querySelector(".settings-scroll");sc.scrollTop=sc.scrollHeight');await screenshot('settings-comfort-options');
+ await key('Escape','Escape');await waitFor('!document.getElementById("settings").open','Esc only closes settings');
+ assert.equal(await evaluate('__W.session.state'),'menu');report.checks.push({name:'Escape closes dialog without entering gameplay',focus:await evaluate('document.activeElement.dataset.act')});
+ await cdp.send('Page.reload',{},sid);await waitFor('Boolean(window.__W)&&document.getElementById("boot").style.display==="none"','reload',120000);
+ const restored=await evaluate('__W.settings.value');assert.equal(restored.volume,.25);assert.equal(restored.sensitivity,1.8);assert.equal(restored.reduceFlashes,true);report.checks.push({name:'settings persist on reload',settings:restored});
+ await cdp.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false},sid);
+ await click('#menu [data-act=play]');await waitFor('__W.session.state==="play"&&document.pointerLockElement===__W.engine.renderer.domElement','native pointer lock');
+ report.checks.push({name:'trusted start acquires native canvas pointer lock',audio:await evaluate('__W.audio.ctx?.state')});
+ await key('KeyW','w');
+ await evaluate('window.dispatchEvent(new Event("blur"))');await waitFor('__W.session.state==="paused"&&!document.pointerLockElement','blur pauses');
+ const paused=await evaluate('({t:__W.story.timeline.time,pos:__W.player.pos.toArray(),keys:__W.player.keys,vel:__W.player.vel.toArray()})');
+ await new Promise(r=>setTimeout(r,250));const frozen=await evaluate('__W.story.timeline.time');assert.equal(frozen,paused.t);assert.deepEqual(paused.vel,[0,0,0]);report.checks.push({name:'blur freezes simulation and clears input',paused});
+ await click('#paused [data-act=settings]');await waitFor('document.getElementById("settings").open','pause settings');
+ await evaluate('document.querySelector("[data-setting=sensitivity]").focus()');await key('KeyF','f');await key('KeyW','w');await key('Escape','Escape');
+ assert.equal(await evaluate('__W.session.state'),'paused');assert.equal(await evaluate('__W.player.flashOn'),false);report.checks.push({name:'settings keyboard events never drive game or resume'});
+ await new Promise(r=>setTimeout(r,250));await key('Escape','Escape');await waitFor('__W.session.state==="play"&&Boolean(document.pointerLockElement)','Esc from focused pause-settings button re-locks');
+ report.checks.push({name:'Escape after closing settings works from restored button focus'});
+ await key('Escape','Escape');await waitFor('__W.session.state==="paused"&&!document.pointerLockElement','Escape pauses');await new Promise(r=>setTimeout(r,250));assert.equal(await evaluate('__W.session.state'),'paused');
+ report.checks.push({name:'Escape releases lock and stays paused'});
+ await click('#paused [data-act=resume]');await waitFor('__W.session.state==="play"&&Boolean(document.pointerLockElement)','resume before tab switch');
+ const {targetId:otherTab}=await cdp.send('Target.createTarget',{url:'about:blank'});
+ await cdp.send('Target.activateTarget',{targetId:otherTab});
+ await waitFor('__W.session.state==="paused"&&!document.pointerLockElement','real tab switch pauses');
+ const away=await evaluate('({hidden:document.hidden,state:__W.session.state,time:__W.story.timeline.time})');
+ await cdp.send('Target.activateTarget',{targetId});await cdp.send('Target.closeTarget',{targetId:otherTab});
+ await new Promise(r=>setTimeout(r,250));assert.equal(await evaluate('__W.session.state'),'paused');
+ report.checks.push({name:'switching away from the real tab pauses and returning does not resume',away});
+ await evaluate('window.__nativeLock=__W.engine.renderer.domElement.requestPointerLock;__W.engine.renderer.domElement.requestPointerLock=()=>Promise.reject(new DOMException("denied by fixture","NotAllowedError"))');
+ await click('#paused [data-act=resume]');await waitFor('!__W.controls.pending','denial settles');assert.equal(await evaluate('__W.session.state'),'paused');assert.match(await evaluate('document.getElementById("pausehint").textContent'),/未能鎖定/);report.checks.push({name:'denied pointer lock remains paused with retry hint'});
+ await evaluate('__W.engine.renderer.domElement.requestPointerLock=window.__nativeLock');
+ await screenshot('pause-settings-result');
+ await click('#paused [data-act=settings]');await waitFor('document.getElementById("settings").open','settings preview');
+ await evaluate('const e=document.querySelector("[data-setting=subtitles]");e.checked=true;e.dispatchEvent(new Event("input",{bubbles:true}));');await key('Escape','Escape');
+ await evaluate('__W.ui.subtitle("雨落咗成晚，條巷好似比平日更長。",10000);__W.ui.pausedOn(false);__W.ui.hudOn(true)');await screenshot('subtitle-large');
+ assert.deepEqual(report.errors,[]);assert.deepEqual(report.consoleErrors,[]);
+ await cdp.send('Target.closeTarget',{targetId});console.log(JSON.stringify({out,checks:report.checks.length,errors:report.errors}));
+}catch(e){report.failure=e.stack;process.exitCode=1;console.error(e)}finally{
+ try{await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2))}catch(e){process.exitCode=1;console.error(e.message)}
+ if(browser){try{await browser.cdp.send('Browser.close',{},undefined,5000)}catch{}browser.cdp.close();await browser.cleanup()}
+ await new Promise(r=>run.server.close(r));
+}

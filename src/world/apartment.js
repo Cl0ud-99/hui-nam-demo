@@ -200,7 +200,7 @@ export function buildApartment(W) {
   // candles, incense, offerings
   for (const [dx, dz, hh] of [[-0.36, 0.08, 0.18], [0.36, 0.08, 0.16], [-0.22, 0.16, 0.1], [0.24, 0.17, 0.12]]) {
     const c = candle(hh); c.position.set(dx, 0.83, dz); altar.add(c);
-    W.animators.push((t, dt) => c.userData.animate?.(t, dt));
+    W.animators.push((t, dt) => c.userData.animate?.((W.reduceFlashes || W.reduceMotion) ? 0 : t, dt));
   }
   const burner = incenseBurner(0.1); burner.position.set(0, 0.83, 0.22); altar.add(burner);
   const oranges = new THREE.Group(); oranges.position.set(0.02, 0.83, 0.33); altar.add(oranges);
@@ -287,7 +287,7 @@ export function buildApartment(W) {
   const tv = tvSet(); tv.position.set(x0 + 0.3, y0 + 0.55, 2.55); tv.rotation.y = Math.PI / 2; g.add(tv);
   const tvShadow = blobShadow(1.05, 2.1, 0.42);
   tvShadow.position.set(x0 + 0.3, y0 + 0.018, 2.55); g.add(tvShadow);
-  W.animators.push((t, dt) => tv.userData.animate?.(t, dt));
+  W.animators.push((t, dt) => tv.userData.animate?.(t, dt, W.reduceFlashes || W.reduceMotion));
   W.colliders.push({ minX: x0, maxX: x0 + 0.55, minZ: 2.0, maxZ: 3.1, minY: y0, maxY: y0 + 1.1, enabled: true });
 
   // kitchen nook on the east wall

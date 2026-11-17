@@ -138,7 +138,7 @@ export function buildShop(W) {
   g.add(box(1.0, 0.5, 0.06, M.woodBlack, -6.2, 3.35, 6.24));
   const neonArm = box(1.6, 0.05, 0.05, M.metalRust, -6.9, 4.2, 6.05); g.add(neonArm);
   W.animators.push((t) => {
-    const f = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.82 ? 0.15 : 1;
+    const f = !W.reduceFlashes && Math.sin(t * 23) * Math.sin(t * 7.3) > 0.82 ? 0.15 : 1;
     neonMat.color.setRGB(1.25 * f, 1.0 * f, 1.0 * f);
   });
   W.addLight('alley', (() => {
@@ -252,7 +252,7 @@ export function buildShop(W) {
     }
   }
   const fan = wallFan(); fan.position.set(x1 - 0.32, 2.32, 1.55); fan.rotation.y = -Math.PI / 2;
-  g.add(fan); W.animators.push((t, dt) => fan.userData.animate?.(t, dt));
+  g.add(fan); W.animators.push((t, dt) => { if (!W.reduceMotion) fan.userData.animate?.(t, dt); });
 
   // anatomy charts by the counter
   const chart1 = poster('meridian', 0.52, 0.78); chart1.position.set(x1 - 0.02, 1.75, 4.35); chart1.rotation.y = -Math.PI / 2; g.add(chart1);

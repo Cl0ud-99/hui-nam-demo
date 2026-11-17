@@ -210,8 +210,9 @@ export function buildStairs(W) {
   })());
   W.flicker(la, { min: 0.35, max: 1, speed: 2.2, pattern: 'bulb' });
   W.animators.push((t) => {
-    lampA.rotation.z = Math.sin(t * 0.55) * 0.03;
-    lampA.position.x = -1.1 + Math.sin(t * 0.55) * 0.03;
+    const motion = W.reduceMotion ? 0 : Math.sin(t * 0.55);
+    lampA.rotation.z = motion * 0.03;
+    lampA.position.x = -1.1 + motion * 0.03;
   });
 
   const lampB = bulbLamp({ cord: 3.45, shade: false });
