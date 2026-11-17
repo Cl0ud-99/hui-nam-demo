@@ -99,7 +99,7 @@ export class Player {
     if (!this.world.blocked(nx, this.pos.z, this.radius, gy + 0.2)) this.pos.x = nx; else this.vel.x *= 0.2;
     if (!this.world.blocked(this.pos.x, nz, this.radius, gy + 0.2)) this.pos.z = nz; else this.vel.z *= 0.2;
 
-    const g = this.world.groundAt(this.pos.x, this.pos.z, this.pos.y + this.eye);
+    const g = this.world.groundAt(this.pos.x, this.pos.z, this.pos.y);
     this.groundY = damp(this.groundY, g, 18, dt);
     this.pos.y = this.groundY;
 

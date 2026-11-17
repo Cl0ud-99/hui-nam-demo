@@ -34680,8 +34680,6 @@ void main() {
     dirty_carpet: 0.6
   };
   var SETS = [
-    "old_mosaic_floor",
-    "checkered_pavement_tiles",
     "floor_tiles_06",
     "dirty_tiles",
     "blue_floor_tiles_01",
@@ -34733,7 +34731,7 @@ void main() {
       t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
       t.anisotropy = 8;
       res(t);
-    }, void 0, rej);
+    }, void 0, (event) => rej(new Error(`\u7121\u6CD5\u8F09\u5165\u5FC5\u8981\u8CBC\u5716\uFF1A${url}`, { cause: event })));
   });
   async function loadTextures(onProgress = () => {
   }) {
@@ -39858,7 +39856,7 @@ void main() {
       else this.vel.x *= 0.2;
       if (!this.world.blocked(this.pos.x, nz, this.radius, gy + 0.2)) this.pos.z = nz;
       else this.vel.z *= 0.2;
-      const g = this.world.groundAt(this.pos.x, this.pos.z, this.pos.y + this.eye);
+      const g = this.world.groundAt(this.pos.x, this.pos.z, this.pos.y);
       this.groundY = damp2(this.groundY, g, 18, dt);
       this.pos.y = this.groundY;
       const moving = Math.hypot(this.vel.x, this.vel.z);
@@ -40770,6 +40768,26 @@ void main() {
     }
   };
 
+  // src/core/warmup.js
+  function initSceneTextures(renderer, scene) {
+    const textures = /* @__PURE__ */ new Set();
+    const add = (value) => {
+      if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value);
+      else if (Array.isArray(value)) value.forEach(add);
+    };
+    add(scene.environment);
+    scene.traverse((object) => {
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        if (!material) continue;
+        for (const value of Object.values(material)) add(value);
+        for (const uniform of Object.values(material.uniforms || {})) add(uniform?.value);
+        for (const uniform of Object.values(material.userData?.wet || {})) add(uniform?.value);
+      }
+    });
+    for (const texture of textures) renderer.initTexture(texture);
+    return textures.size;
+  }
+
   // node_modules/three/examples/jsm/lights/RectAreaLightUniformsLib.js
   init_three_module();
 
@@ -40835,22 +40853,11 @@ void main() {
     RectAreaLightUniformsLib.init();
     scene.background = new Color(329482);
     scene.fog = new FogExp2(592654, 0.028);
+    performance.mark?.("huinam:load-start");
     ui.boot(0.03);
     await loadTextures((p) => ui.boot(0.03 + p * 0.72));
+    performance.mark?.("huinam:textures-ready");
     buildMaterials();
-    {
-      const initTex = (t2) => {
-        if (t2 && t2.isTexture) engine.renderer.initTexture(t2);
-      };
-      for (const set of Object.values(T.sets)) {
-        initTex(set.map);
-        initTex(set.normal);
-        initTex(set.rough);
-        initTex(set.ao);
-      }
-      for (const t2 of Object.values(T.art)) initTex(t2);
-      if (T.env) initTex(T.env);
-    }
     scene.environment = T.env;
     scene.environmentIntensity = 0.55;
     const world = new World(scene, engine);
@@ -40872,10 +40879,36 @@ void main() {
     world.aptRoom = apt;
     world.makeRain({});
     world.dust.position.set(0, 0, 0);
+    const player = new Player(camera, world, audio);
+    world.makePlayerProxy();
     if (!params.get("nomerge")) world.optimizeStatic();
     world.normalizeLights();
     engine.renderer.shadowMap.autoUpdate = false;
     engine.renderer.shadowMap.needsUpdate = true;
+    let qname = params.get("quality") || localStorage.getItem("huinam_quality") || "high";
+    if (!QUALITY[qname]) qname = "high";
+    const applyQuality = (q) => {
+      const cfg = engine.setQuality(q);
+      qname = engine.quality;
+      world.qualityRefl = cfg.refl > 0 ? 1 : 0;
+      const s = cfg.refl;
+      const w = window.innerWidth, h = window.innerHeight;
+      world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * s)), Math.max(160, Math.round(h * 0.5 * s)));
+      world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
+      for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
+      document.getElementById("qlabel").textContent = cfg.label;
+      localStorage.setItem("huinam_quality", qname);
+    };
+    applyQuality(qname);
+    window.addEventListener("resize", () => {
+      const cfg = QUALITY[qname];
+      const w = window.innerWidth, h = window.innerHeight;
+      world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * cfg.refl)), Math.max(160, Math.round(h * 0.5 * cfg.refl)));
+      world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * cfg.refl)), Math.max(160, Math.round(h * 0.4 * cfg.refl)));
+    });
+    performance.mark?.("huinam:scene-ready");
+    initSceneTextures(engine.renderer, scene);
+    performance.mark?.("huinam:upload-ready");
     {
       const ids = Object.keys(world.rooms);
       const prevRoom = world.currentRoom;
@@ -40890,9 +40923,7 @@ void main() {
           camera.position.set(cx0, cy0, cz0);
           camera.lookAt(tx, (b.y0 || 0) + 1.4, tz);
           camera.updateMatrixWorld();
-          engine.renderer.compile(scene, camera);
           engine.renderer.shadowMap.needsUpdate = true;
-          engine.renderer.render(scene, camera);
           engine.composer.render(0.016);
         }
         camera.position.set(cx0, cy0, cz0);
@@ -40901,10 +40932,9 @@ void main() {
         world.update(0.016, 0, camera);
         world.update(0.016, 0, camera);
         for (const m of world.mirrors) {
-          m.refl.enabled = true;
-          m.refl.update(camera);
+          m.refl.enabled = world.qualityRefl > 0 && m.room === ids[i];
+          if (m.refl.enabled) m.refl.update(camera);
         }
-        engine.composer.render(0.016);
         engine.renderer.shadowMap.needsUpdate = true;
         engine.composer.render(0.016);
         ui.boot(0.9 + 0.09 * ((i + 1) / ids.length));
@@ -40915,8 +40945,7 @@ void main() {
       world.updateRoomLights(camera);
       engine.renderer.shadowMap.needsUpdate = true;
     }
-    const player = new Player(camera, world, audio);
-    world.makePlayerProxy();
+    performance.mark?.("huinam:warm-ready");
     const story = new Story({
       world,
       ui,
@@ -40949,27 +40978,6 @@ void main() {
     ui.boot(0.94);
     await new Promise((r) => setTimeout(r, 60));
     ui.boot(1);
-    let qname = params.get("quality") || localStorage.getItem("huinam_quality") || "high";
-    if (!QUALITY[qname]) qname = "high";
-    const applyQuality = (q) => {
-      const cfg = engine.setQuality(q);
-      qname = engine.quality;
-      world.qualityRefl = cfg.refl > 0 ? 1 : 0;
-      const s = cfg.refl;
-      const w = window.innerWidth, h = window.innerHeight;
-      world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * s)), Math.max(160, Math.round(h * 0.5 * s)));
-      world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
-      for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
-      document.getElementById("qlabel").textContent = cfg.label;
-      localStorage.setItem("huinam_quality", qname);
-    };
-    applyQuality(qname);
-    window.addEventListener("resize", () => {
-      const cfg = QUALITY[qname];
-      const w = window.innerWidth, h = window.innerHeight;
-      world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * cfg.refl)), Math.max(160, Math.round(h * 0.5 * cfg.refl)));
-      world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * cfg.refl)), Math.max(160, Math.round(h * 0.4 * cfg.refl)));
-    });
     const pv = new PV({ engine, world, ui, audio, player });
     pv.onStop = () => {
       if (session.state === "pv") session.setState("menu");
@@ -41112,6 +41120,7 @@ void main() {
       }
     });
     let manualT = 0;
+    performance.mark?.("huinam:ready");
     window.__W = {
       THREE: three_module_exports,
       engine,

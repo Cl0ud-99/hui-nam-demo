@@ -23,7 +23,8 @@ export const TILE = {
   dirty_carpet: 0.6,
 };
 
-const SETS = ['old_mosaic_floor', 'checkered_pavement_tiles', 'floor_tiles_06', 'dirty_tiles',
+// Mosaic/checker materials are retired; avoid downloading/uploading unused scan sets.
+export const SETS = ['floor_tiles_06', 'dirty_tiles',
   'blue_floor_tiles_01', 'damaged_plaster', 'peeling_painted_wall', 'concrete_wall_007',
   'concrete_floor_damaged_01', 'worn_corrugated_iron', 'rusty_metal_02', 'dark_paneled_wood',
   'dark_wooden_planks', 'asphalt_05', 'painted_metal_shutter', 'ceiling_interior',
@@ -43,7 +44,7 @@ const loadOne = (url, srgb) => new Promise((res, rej) => {
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = 8;
     res(t);
-  }, undefined, rej);
+  }, undefined, (event) => rej(new Error(`無法載入必要貼圖：${url}`, { cause: event })));
 });
 
 export async function loadTextures(onProgress = () => {}) {

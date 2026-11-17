@@ -14,6 +14,7 @@ import { AudioEngine } from './core/audio.js';
 import { UI } from './ui/ui.js';
 import { PV } from './pv.js';
 import { GameSession } from './core/session.js';
+import { initSceneTextures } from './core/warmup.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 const params = new URLSearchParams(location.search);
@@ -32,16 +33,11 @@ async function boot() {
   scene.background = new THREE.Color(0x05070a);
   scene.fog = new THREE.FogExp2(0x090b0e, 0.028);
 
+  performance.mark?.('huinam:load-start');
   ui.boot(0.03);
   await loadTextures((p) => ui.boot(0.03 + p * 0.72));
+  performance.mark?.('huinam:textures-ready');
   buildMaterials();
-  // force every texture onto the GPU now instead of on first visibility
-  {
-    const initTex = (t) => { if (t && t.isTexture) engine.renderer.initTexture(t); };
-    for (const set of Object.values(T.sets)) { initTex(set.map); initTex(set.normal); initTex(set.rough); initTex(set.ao); }
-    for (const t of Object.values(T.art)) initTex(t);
-    if (T.env) initTex(T.env);
-  }
   scene.environment = T.env;
   scene.environmentIntensity = 0.55;
 
@@ -68,10 +64,41 @@ async function boot() {
   world.makeRain({});
   world.dust.position.set(0, 0, 0);
 
+  // Include the player spotlight/proxy in the same shader budget used during play.
+  const player = new Player(camera, world, audio);
+  world.makePlayerProxy();
   if (!params.get('nomerge')) world.optimizeStatic();
   world.normalizeLights();
   engine.renderer.shadowMap.autoUpdate = false;
   engine.renderer.shadowMap.needsUpdate = true;
+
+  // quality
+  let qname = params.get('quality') || localStorage.getItem('huinam_quality') || 'high';
+  if (!QUALITY[qname]) qname = 'high';
+  const applyQuality = (q) => {
+    const cfg = engine.setQuality(q);
+    qname = engine.quality;
+    world.qualityRefl = cfg.refl > 0 ? 1 : 0;
+    const s = cfg.refl;
+    const w = window.innerWidth, h = window.innerHeight;
+    world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * s)), Math.max(160, Math.round(h * 0.5 * s)));
+    world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
+    for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
+    document.getElementById('qlabel').textContent = cfg.label;
+    localStorage.setItem('huinam_quality', qname);
+  };
+  applyQuality(qname);
+  window.addEventListener('resize', () => {
+    const cfg = QUALITY[qname];
+    const w = window.innerWidth, h = window.innerHeight;
+    world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * cfg.refl)), Math.max(160, Math.round(h * 0.5 * cfg.refl)));
+    world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * cfg.refl)), Math.max(160, Math.round(h * 0.4 * cfg.refl)));
+  });
+
+
+  performance.mark?.('huinam:scene-ready');
+  initSceneTextures(engine.renderer, scene);
+  performance.mark?.('huinam:upload-ready');
 
   // pre-warm shaders + shadow maps for every room so switching rooms never recompiles mid-walk
   {
@@ -89,9 +116,7 @@ async function boot() {
         camera.position.set(cx0, cy0, cz0);
         camera.lookAt(tx, (b.y0 || 0) + 1.4, tz);
         camera.updateMatrixWorld();
-        engine.renderer.compile(scene, camera);
         engine.renderer.shadowMap.needsUpdate = true;
-        engine.renderer.render(scene, camera);
         // the full composer pass (AO + normal-depth) compiles its own variants; do it from
         // every viewpoint so nothing new appears the moment the player walks in
         engine.composer.render(0.016);
@@ -105,9 +130,11 @@ async function boot() {
       world.update(0.016, 0, camera);
       // force the planar mirrors through one pass here: they render into their own target and
       // the first real bathroom frame otherwise costs ~60 ms
-      for (const m of world.mirrors) { m.refl.enabled = true; m.refl.update(camera); }
+      for (const m of world.mirrors) {
+        m.refl.enabled = world.qualityRefl > 0 && m.room === ids[i];
+        if (m.refl.enabled) m.refl.update(camera);
+      }
       // the composer pass compiles the AO/normal-depth variants too
-      engine.composer.render(0.016);
       engine.renderer.shadowMap.needsUpdate = true;
       engine.composer.render(0.016);
       ui.boot(0.9 + 0.09 * ((i + 1) / ids.length));
@@ -117,8 +144,7 @@ async function boot() {
     world.updateRoomLights(camera);
     engine.renderer.shadowMap.needsUpdate = true;
   }
-  const player = new Player(camera, world, audio);
-  world.makePlayerProxy();
+  performance.mark?.('huinam:warm-ready');
   const story = new Story({ world, ui, audio, player, camera,
     gentle: params.has('story') ? params.get('story') === '1' : localStorage.getItem('huinam_gentle') === '1',
   });
@@ -147,28 +173,6 @@ async function boot() {
   await new Promise(r => setTimeout(r, 60));
   ui.boot(1);
 
-  // quality
-  let qname = params.get('quality') || localStorage.getItem('huinam_quality') || 'high';
-  if (!QUALITY[qname]) qname = 'high';
-  const applyQuality = (q) => {
-    const cfg = engine.setQuality(q);
-    qname = engine.quality;
-    world.qualityRefl = cfg.refl > 0 ? 1 : 0;
-    const s = cfg.refl;
-    const w = window.innerWidth, h = window.innerHeight;
-    world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * s)), Math.max(160, Math.round(h * 0.5 * s)));
-    world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * s)), Math.max(160, Math.round(h * 0.4 * s)));
-    for (const m of world.mirrors) m.refl.setSize(Math.round(512 * Math.max(0.5, s)), Math.round(512 * Math.max(0.5, s)));
-    document.getElementById('qlabel').textContent = cfg.label;
-    localStorage.setItem('huinam_quality', qname);
-  };
-  applyQuality(qname);
-  window.addEventListener('resize', () => {
-    const cfg = QUALITY[qname];
-    const w = window.innerWidth, h = window.innerHeight;
-    world.groundMirror.setSize(Math.max(256, Math.round(w * 0.5 * cfg.refl)), Math.max(160, Math.round(h * 0.5 * cfg.refl)));
-    world.upperMirror.setSize(Math.max(256, Math.round(w * 0.4 * cfg.refl)), Math.max(160, Math.round(h * 0.4 * cfg.refl)));
-  });
 
   const pv = new PV({ engine, world, ui, audio, player });
   pv.onStop = () => { if (session.state === 'pv') session.setState('menu'); };
@@ -273,6 +277,7 @@ async function boot() {
   });
 
   let manualT = 0;
+  performance.mark?.('huinam:ready');
   window.__W = { THREE, engine, scene, camera, world, player, story, pv, ui, audio, M, T,
     stepPV: (dt) => {
       manualT += dt;

@@ -22,7 +22,7 @@ const walk = (rel) => {
   }
 };
 roots.forEach(walk);
-for (const f of ['.gitattributes', 'index.html', 'package.json', 'package-lock.json', 'server.js', 'tools/manifest.mjs', 'tools/build.mjs', 'tools/capture.mjs', 'tools/shots.json', 'dist/bundle.js']) {
+for (const f of ['.gitattributes', 'index.html', 'package.json', 'package-lock.json', 'server.js', 'tools/manifest.mjs', 'tools/build.mjs', 'tools/capture.mjs', 'tools/browser-session.mjs', 'tools/webgl-check.mjs', 'tools/walk-check.mjs', 'tools/shots.json', 'dist/bundle.js']) {
   if (fs.existsSync(path.join(ROOT, f))) files.push(f);
 }
 
