@@ -1,6 +1,8 @@
 # 回南 HUI NAM — 进度日志（给新会话预读）
 
-> 第三轮当前入口：`npm run check`（自动回归与清单）、`npm run test:experience`（真实 Chrome 设置/指针锁/焦点）、`npm run test:walk -- --story 0 --pause-ending`（包含结尾中断恢复的真实场景通关）。下文早期目录与一次性脚本记录作为历史保留。
+> 第四轮已完成：`npm run check` 57 项通过；真实 Chrome 设置/指针锁与普通/温和通关完成。报告、项目包和 1–4 轮补丁见工作区根目录。
+
+第三轮当前入口：`npm run check`（自动回归与清单）、`npm run test:experience`（真实 Chrome 设置/指针锁/焦点）、`npm run test:walk -- --story 0 --pause-ending`（包含结尾中断恢复的真实场景通关）。下文早期目录与一次性脚本记录作为历史保留。
 
 本轮修复了房间事件接线、可暂停剧情计时、照镜前置、温和模式、水龙头统一状态、F3 与画质切换、全局灯筛选、Node 服务和截图工具错误状态。新增 `src/core/session.js`、`src/core/timeline.js` 和 `test/` 回归；测试替换渲染/资源边界，不代替实机 WebGL 通关与帧时间评估。
 
