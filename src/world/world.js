@@ -227,25 +227,37 @@ export class World {
   // so this silhouette appears in mirrors and never in the first-person view.
   makePlayerProxy() {
     const g = new THREE.Group();
-    // Mirror-only shadow: one matte near-black material removes the rough cloth/skin contrast
-    // while keeping a readable human outline. It stays on reflection layer 2 only.
-    const shadow = new THREE.MeshBasicMaterial({ color: 0x010205, transparent: true, opacity: 0.96, depthWrite: false, toneMapped: false });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.92, 4, 8), shadow);
-    body.position.y = 0.98; g.add(body);
-    const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.23, 0.30, 4, 6), shadow);
-    shoulders.rotation.z = Math.PI / 2; shoulders.position.y = 1.34; g.add(shoulders);
-    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.27, 0.78, 8, 1), shadow);
-    coat.position.y = 0.62; g.add(coat);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), shadow);
-    head.position.y = 1.70; head.scale.set(0.92, 1.12, 0.86); g.add(head);
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.135, 8, 5), shadow);
-    hood.position.set(0, 1.73, -0.015); hood.scale.set(1.0, 1.15, 0.9); g.add(hood);
-    const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.68, 3, 6), shadow);
-    armL.position.set(-0.25, 1.05, 0); armL.rotation.z = 0.08; g.add(armL);
-    const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.68, 3, 6), shadow);
-    armR.position.set(0.25, 1.05, 0); armR.rotation.z = -0.08; g.add(armR);
-    g.traverse(o => o.layers.set(2));
-    g.visible = true;
+    // Build one reflection-only black shell so the human silhouette has no visible part seams.
+    const parts = [];
+    const addPart = (geometry, position, rotation = [0, 0, 0], scale = [1, 1, 1]) => {
+      const transform = new THREE.Object3D();
+      transform.position.set(...position); transform.rotation.set(...rotation); transform.scale.set(...scale); transform.updateMatrix();
+      geometry.applyMatrix4(transform.matrix);
+      if (geometry.index) { const flat = geometry.toNonIndexed(); geometry.dispose(); geometry = flat; }
+      parts.push(geometry);
+    };
+    addPart(new THREE.CapsuleGeometry(0.19, 0.92, 4, 8), [0, 0.98, 0]);
+    addPart(new THREE.CapsuleGeometry(0.23, 0.30, 4, 6), [0, 1.34, 0], [0, 0, Math.PI / 2]);
+    addPart(new THREE.CylinderGeometry(0.18, 0.27, 0.78, 8, 1), [0, 0.62, 0]);
+    addPart(new THREE.SphereGeometry(0.12, 8, 6), [0, 1.70, 0], [0, 0, 0], [0.92, 1.12, 0.86]);
+    addPart(new THREE.SphereGeometry(0.135, 8, 5), [0, 1.73, -0.015], [0, 0, 0], [1.0, 1.15, 0.9]);
+    addPart(new THREE.CapsuleGeometry(0.052, 0.68, 3, 6), [-0.25, 1.05, 0], [0, 0, 0.08]);
+    addPart(new THREE.CapsuleGeometry(0.052, 0.68, 3, 6), [0.25, 1.05, 0], [0, 0, -0.08]);
+    const geometry = mergeGeometries(parts, false);
+    for (const part of parts) part.dispose();
+    if (!geometry) throw new Error('Could not merge mirror shadow geometry');
+    const position = geometry.attributes.position, shadowHeight = new Float32Array(position.count);
+    for (let i = 0; i < position.count; i++) shadowHeight[i] = position.getY(i);
+    geometry.setAttribute('aShadowHeight', new THREE.BufferAttribute(shadowHeight, 1));
+    geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+    const shadow = new THREE.ShaderMaterial({
+      uniforms: { uShadowColor: { value: new THREE.Color(0.006, 0.008, 0.012) }, uOpacity: { value: 0.94 } },
+      vertexShader: "attribute float aShadowHeight; varying vec3 vViewNormal; varying vec3 vViewPosition; varying float vHeight; void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vViewNormal=normalize(normalMatrix*normal);vViewPosition=-mvPosition.xyz;vHeight=aShadowHeight;gl_Position=projectionMatrix*mvPosition;}",
+      fragmentShader: "uniform vec3 uShadowColor;uniform float uOpacity;varying vec3 vViewNormal;varying vec3 vViewPosition;varying float vHeight;void main(){float facing=abs(dot(normalize(vViewNormal),normalize(vViewPosition)));float edgeFade=smoothstep(0.04,0.90,facing);float footFade=smoothstep(0.02,0.36,vHeight);float crownFade=1.0-smoothstep(1.72,2.02,vHeight);float alpha=uOpacity*edgeFade*footFade*crownFade;gl_FragColor=vec4(uShadowColor,alpha);}",
+      transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false,
+    });
+    const silhouette = new THREE.Mesh(geometry, shadow); silhouette.layers.set(2); g.add(silhouette);
+    g.layers.set(2); g.visible = true;
     g.userData.dynamic = true; g.userData.mirrorSilhouette = true;
     this.root.add(g);
     this.playerProxy = g;

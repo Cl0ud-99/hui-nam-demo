@@ -35648,34 +35648,49 @@ void main() {
     // so this silhouette appears in mirrors and never in the first-person view.
     makePlayerProxy() {
       const g = new Group();
-      const shadow = new MeshBasicMaterial({ color: 66053, transparent: true, opacity: 0.96, depthWrite: false, toneMapped: false });
-      const body = new Mesh(new CapsuleGeometry(0.19, 0.92, 4, 8), shadow);
-      body.position.y = 0.98;
-      g.add(body);
-      const shoulders = new Mesh(new CapsuleGeometry(0.23, 0.3, 4, 6), shadow);
-      shoulders.rotation.z = Math.PI / 2;
-      shoulders.position.y = 1.34;
-      g.add(shoulders);
-      const coat = new Mesh(new CylinderGeometry(0.18, 0.27, 0.78, 8, 1), shadow);
-      coat.position.y = 0.62;
-      g.add(coat);
-      const head = new Mesh(new SphereGeometry(0.12, 8, 6), shadow);
-      head.position.y = 1.7;
-      head.scale.set(0.92, 1.12, 0.86);
-      g.add(head);
-      const hood = new Mesh(new SphereGeometry(0.135, 8, 5), shadow);
-      hood.position.set(0, 1.73, -0.015);
-      hood.scale.set(1, 1.15, 0.9);
-      g.add(hood);
-      const armL = new Mesh(new CapsuleGeometry(0.052, 0.68, 3, 6), shadow);
-      armL.position.set(-0.25, 1.05, 0);
-      armL.rotation.z = 0.08;
-      g.add(armL);
-      const armR = new Mesh(new CapsuleGeometry(0.052, 0.68, 3, 6), shadow);
-      armR.position.set(0.25, 1.05, 0);
-      armR.rotation.z = -0.08;
-      g.add(armR);
-      g.traverse((o) => o.layers.set(2));
+      const parts = [];
+      const addPart = (geometry2, position2, rotation = [0, 0, 0], scale = [1, 1, 1]) => {
+        const transform = new Object3D();
+        transform.position.set(...position2);
+        transform.rotation.set(...rotation);
+        transform.scale.set(...scale);
+        transform.updateMatrix();
+        geometry2.applyMatrix4(transform.matrix);
+        if (geometry2.index) {
+          const flat = geometry2.toNonIndexed();
+          geometry2.dispose();
+          geometry2 = flat;
+        }
+        parts.push(geometry2);
+      };
+      addPart(new CapsuleGeometry(0.19, 0.92, 4, 8), [0, 0.98, 0]);
+      addPart(new CapsuleGeometry(0.23, 0.3, 4, 6), [0, 1.34, 0], [0, 0, Math.PI / 2]);
+      addPart(new CylinderGeometry(0.18, 0.27, 0.78, 8, 1), [0, 0.62, 0]);
+      addPart(new SphereGeometry(0.12, 8, 6), [0, 1.7, 0], [0, 0, 0], [0.92, 1.12, 0.86]);
+      addPart(new SphereGeometry(0.135, 8, 5), [0, 1.73, -0.015], [0, 0, 0], [1, 1.15, 0.9]);
+      addPart(new CapsuleGeometry(0.052, 0.68, 3, 6), [-0.25, 1.05, 0], [0, 0, 0.08]);
+      addPart(new CapsuleGeometry(0.052, 0.68, 3, 6), [0.25, 1.05, 0], [0, 0, -0.08]);
+      const geometry = mergeGeometries(parts, false);
+      for (const part of parts) part.dispose();
+      if (!geometry) throw new Error("Could not merge mirror shadow geometry");
+      const position = geometry.attributes.position, shadowHeight = new Float32Array(position.count);
+      for (let i = 0; i < position.count; i++) shadowHeight[i] = position.getY(i);
+      geometry.setAttribute("aShadowHeight", new BufferAttribute(shadowHeight, 1));
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+      const shadow = new ShaderMaterial({
+        uniforms: { uShadowColor: { value: new Color(6e-3, 8e-3, 0.012) }, uOpacity: { value: 0.94 } },
+        vertexShader: "attribute float aShadowHeight; varying vec3 vViewNormal; varying vec3 vViewPosition; varying float vHeight; void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vViewNormal=normalize(normalMatrix*normal);vViewPosition=-mvPosition.xyz;vHeight=aShadowHeight;gl_Position=projectionMatrix*mvPosition;}",
+        fragmentShader: "uniform vec3 uShadowColor;uniform float uOpacity;varying vec3 vViewNormal;varying vec3 vViewPosition;varying float vHeight;void main(){float facing=abs(dot(normalize(vViewNormal),normalize(vViewPosition)));float edgeFade=smoothstep(0.04,0.90,facing);float footFade=smoothstep(0.02,0.36,vHeight);float crownFade=1.0-smoothstep(1.72,2.02,vHeight);float alpha=uOpacity*edgeFade*footFade*crownFade;gl_FragColor=vec4(uShadowColor,alpha);}",
+        transparent: true,
+        depthWrite: true,
+        side: DoubleSide,
+        toneMapped: false
+      });
+      const silhouette = new Mesh(geometry, shadow);
+      silhouette.layers.set(2);
+      g.add(silhouette);
+      g.layers.set(2);
       g.visible = true;
       g.userData.dynamic = true;
       g.userData.mirrorSilhouette = true;

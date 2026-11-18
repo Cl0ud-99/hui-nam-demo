@@ -24,11 +24,12 @@ test('player reflection proxy is a single matte layer-two silhouette', () => {
   const proxy = world.makePlayerProxy(); const meshes = [];
   proxy.traverse(o => { if (o.isMesh) meshes.push(o); });
   assert.equal(proxy.userData.mirrorSilhouette, true); assert.equal(proxy.layers.mask, 4);
-  assert.ok(meshes.length >= 6); assert.ok(meshes.every(m => m.layers.mask === 4));
-  assert.ok(meshes.every(m => m.material.type === 'MeshBasicMaterial'));
-  assert.ok(meshes.every(m => m.material.color.getHex() <= 0x020205));
-  assert.ok(meshes.every(m => m.material.toneMapped === false));
-  assert.equal(new Set(meshes.map(m => m.material)).size, 1);
+  assert.equal(meshes.length, 1); assert.ok(meshes.every(m => m.layers.mask === 4));
+  assert.equal(meshes[0].material.type, 'ShaderMaterial');
+  assert.match(meshes[0].material.fragmentShader, /edgeFade/);
+  assert.match(meshes[0].material.fragmentShader, /footFade/);
+  assert.equal(meshes[0].material.toneMapped, false);
+  assert.equal(meshes[0].geometry.attributes.aShadowHeight.count, meshes[0].geometry.attributes.position.count);
   const playerCamera = new THREE.PerspectiveCamera();
   const mirrorCamera = new THREE.PerspectiveCamera(); mirrorCamera.layers.mask = playerCamera.layers.mask; mirrorCamera.layers.enable(2);
   assert.equal(playerCamera.layers.test(proxy.layers), false);
