@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { M, posterMat, decalMat } from '../core/materials.js';
 import { T } from '../core/textures.js';
 import { box, cyl, mesh, planeGeo, rand, scaleUV } from '../core/util.js';
+import { beveledBox } from '../core/geometry.js';
 import { wallGroup } from './buildutil.js';
 import { makeDoor, makeWindow } from './fixtures.js';
 import {
@@ -118,7 +119,24 @@ export function buildShop(W) {
   sf.add(box(1.0, 0.2, 0.22, wfMat, 1.15, 2.95, -0.012));
   sf.add(box(0.96, 0.06, 0.24, wfMat, 1.15, 2.86, -0.012));
   sf.add(box(1.0, 0.14, 0.2, plaster, 1.15, 3.02, -0.012));
-  // (the rusty shutter housing sat inside the head beam and read as a doubled plank)
+  // The jamb returns align with the collider edges, with a drip cap lapped over the head.
+  const entranceDetails = [
+    [0.728, 1.425, 0, 0.044, 2.85, 0.25], [1.525, 1.425, 0, 0.05, 2.85, 0.25],
+    [1.125, 2.82, 0, 0.80, 0.04, 0.25], [1.125, 2.93, 0.13, 1.04, 0.023, 0.14],
+    [1.125, 2.915, 0.196, 1.04, 0.022, 0.008],
+  ];
+  const entranceReturns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.metalGalv, entranceDetails.length);
+  const returnDummy = new THREE.Object3D();
+  for (const [i, [x, y, z, sx, sy, sz]] of entranceDetails.entries()) {
+    returnDummy.position.set(x, y, z);
+    returnDummy.scale.set(sx, sy, sz);
+    returnDummy.updateMatrix();
+    entranceReturns.setMatrixAt(i, returnDummy.matrix);
+  }
+  entranceReturns.instanceMatrix.needsUpdate = true;
+  entranceReturns.receiveShadow = true; sf.add(entranceReturns);
+  const threshold = beveledBox(0.75, 0.029, 0.26, M.concreteDark, { bevel: 0.006, bevelSegments: 2 });
+  threshold.position.set(1.125, 0.0225, 0); sf.add(threshold);
   // outside sign
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.79), new THREE.MeshStandardMaterial({
     map: T.art.shop_sign, roughness: 0.6, emissive: 0xffffff, emissiveMap: T.art.shop_sign, emissiveIntensity: 0.10,

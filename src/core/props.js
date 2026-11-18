@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { M, posterMat, decalMat } from './materials.js';
 import { T } from './textures.js';
 import { box, boxGeo, cyl, mesh, planeGeo, rand, rng, clamp } from './util.js';
+import { beveledBox } from './geometry.js';
 
 // ---------------------------------------------------------------- primitives
 export function tube(points, radius = 0.01, material = M.rubber, radial = 6) {
@@ -131,21 +132,40 @@ export function ceilingFan() {
 // ---------------------------------------------------------------- shop fittings
 export function apothecary(w = 2.4, h = 2.1, d = 0.34, cols = 5, rows = 6) {
   const g = new THREE.Group();
-  g.add(box(w, h, d, M.cabRosewood, 0, h / 2, 0));
-  const cw = w / cols, ch = h / rows;
-  let idx = 0;
+  // The carcase sits behind the fronts so the gaps between drawers have real depth.
+  g.add(box(w, h, d - 0.016, M.cabRosewood, 0, h / 2, -0.008));
+  const cw = w / cols, ch = h / rows, count = cols * rows;
+  const handles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6), M.brass, count);
+  const accents = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.brassDull, count * 5);
+  accents.castShadow = accents.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  let idx = 0, accentIdx = 0;
+  const placeAccent = (x, y, z, sx, sy, sz) => {
+    dummy.position.set(x, y, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
+    accents.setMatrixAt(accentIdx++, dummy.matrix);
+  };
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const fw = cw - 0.03, fh = ch - 0.03;
-    const front = box(fw, fh, 0.02, M.cabDrawer, -w / 2 + cw * (c + 0.5), ch * (r + 0.5), d / 2 + 0.005);
+    const x = -w / 2 + cw * (c + 0.5), y = ch * (r + 0.5);
+    const front = box(fw, fh, 0.038, M.cabDrawer, x, y, d / 2 - 0.004);
     g.add(front);
-    const lab = labelPlane(Math.min(0.205, fw * 0.64), 0.068, idx++);
-    lab.position.set(-w / 2 + cw * (c + 0.5), ch * (r + 0.5) + 0.01, d / 2 + 0.018);
+    const labelW = Math.min(0.205, fw * 0.64), labelH = 0.068, labelY = y + 0.01;
+    const lab = labelPlane(labelW, labelH, idx++);
+    lab.position.set(x, labelY, d / 2 + 0.018);
     g.add(lab);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6), M.brass);
-    handle.rotation.z = Math.PI / 2;
-    handle.position.set(-w / 2 + cw * (c + 0.5), ch * (r + 0.5) - 0.055, d / 2 + 0.035);
-    g.add(handle);
+
+    dummy.position.set(x, y - 0.055, d / 2 + 0.035);
+    dummy.rotation.set(0, 0, Math.PI / 2); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    handles.setMatrixAt(r * cols + c, dummy.matrix);
+    placeAccent(x, y - 0.055, d / 2 + 0.0215, 0.088, 0.028, 0.015);
+    const lipZ = d / 2 + 0.0175, edge = 0.004;
+    placeAccent(x, labelY - labelH / 2, lipZ, labelW + edge, edge, 0.006);
+    placeAccent(x, labelY + labelH / 2, lipZ, labelW + edge, edge, 0.006);
+    placeAccent(x - labelW / 2, labelY, lipZ, edge, labelH - edge, 0.006);
+    placeAccent(x + labelW / 2, labelY, lipZ, edge, labelH - edge, 0.006);
   }
+  handles.instanceMatrix.needsUpdate = true; accents.instanceMatrix.needsUpdate = true;
+  g.add(handles, accents);
   const cornice = box(w + 0.08, 0.07, d + 0.06, M.cabDrawer, 0, h + 0.02, 0);
   g.add(cornice);
   return g;
@@ -153,11 +173,30 @@ export function apothecary(w = 2.4, h = 2.1, d = 0.34, cols = 5, rows = 6) {
 
 export function shopCounter(w = 1.9, d = 0.62, h = 1.02) {
   const g = new THREE.Group();
-  g.add(box(w, h - 0.06, d, M.counterBody, 0, (h - 0.06) / 2, 0));
-  const top = box(w + 0.1, 0.06, d + 0.08, M.counterTop, 0, h - 0.03, 0);
-  g.add(top);
+  const plinthH = 0.11, topH = 0.10, caseH = h - topH - plinthH;
+  g.add(box(w, caseH, d - 0.06, M.counterBody, 0, plinthH + caseH / 2, 0.03));
+  const top = beveledBox(w + 0.1, topH, d + 0.08, M.counterTop, { bevel: 0.014, bevelSegments: 2 });
+  top.position.y = h - topH / 2; g.add(top);
   // brass nosing on the front edge: gives the counter a readable silhouette on a dark floor
   g.add(box(w + 0.1, 0.012, 0.022, M.brassDull, 0, h - 0.002, d / 2 + 0.045));
+  // recessed toe-kick and the framed service-side back panel
+  g.add(box(w - 0.16, plinthH, d - 0.16, M.woodBlack, 0, plinthH / 2, 0));
+  g.add(box(w - 0.13, caseH, 0.022, M.counterBody, 0, plinthH + caseH / 2, -d / 2 + 0.053));
+  const backFrame = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.woodDark, 4);
+  const frameDummy = new THREE.Object3D(), backZ = -d / 2 + 0.027;
+  const stileW = 0.055, railH = 0.045, midY = plinthH + caseH / 2;
+  const rails = [
+    [-w / 2 + stileW / 2, midY, stileW, caseH],
+    [ w / 2 - stileW / 2, midY, stileW, caseH],
+    [0, plinthH + railH / 2, w - 2 * stileW, railH],
+    [0, h - topH - railH / 2, w - 2 * stileW, railH],
+  ];
+  for (let i = 0; i < rails.length; i++) {
+    const [x, y, sx, sy] = rails[i];
+    frameDummy.position.set(x, y, backZ); frameDummy.scale.set(sx, sy, 0.068); frameDummy.updateMatrix();
+    backFrame.setMatrixAt(i, frameDummy.matrix);
+  }
+  backFrame.instanceMatrix.needsUpdate = true; backFrame.castShadow = backFrame.receiveShadow = true; g.add(backFrame);
   // front panels
   for (let i = 0; i < 3; i++) {
     const pw = (w - 0.16) / 3;

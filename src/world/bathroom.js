@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { M, posterMat, decalMat } from '../core/materials.js';
 import { T } from '../core/textures.js';
 import { box, cyl, mesh, planeGeo, rand } from '../core/util.js';
+import { beveledBox } from '../core/geometry.js';
 import { wallGroup } from './buildutil.js';
 import { sticker, blobShadow } from '../core/props.js';
 import { APT, BATH } from './apartment.js';
@@ -99,33 +100,56 @@ export function buildBathroom(W) {
   const sink = new THREE.Group(); sink.position.set(2.45, y0, z0 + 0.3); g.add(sink);
   const pedestalShadow = blobShadow(0.72, 0.72, 0.55);
   pedestalShadow.position.set(2.45, y0 + 0.024, z0 + 0.28); g.add(pedestalShadow);
-  // pedestal (slim, tapered — was a fat pipe that read as a stick)
-  // pedestal: open cone that tucks under the bowl (its closed top cap was the flat disc seen inside the basin)
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.105, 0.655, 20, 1, true), M.porcelain);
+  // The rear cutaway in the pedestal leaves room to see the waste trap from the side.
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.105, 0.655, 18, 1, true, -2 * Math.PI / 3, 4 * Math.PI / 3), M.porcelain);
   pedestal.position.set(0, 0.3275, -0.02); sink.add(pedestal);
-  // basin: tapered bowl + closing bottom
-  const basinMat = M.porcelain.clone(); basinMat.side = THREE.DoubleSide; basinMat.color = new THREE.Color(0xcfc9b8);
-  // one lathe profile = one continuous ceramic bowl (cylinder + cone gave a hard crease across the basin)
-  const bowlPts = [
-    new THREE.Vector2(0.028, 0.6575),
-    new THREE.Vector2(0.058, 0.6605),
-    new THREE.Vector2(0.092, 0.6680),
-    new THREE.Vector2(0.122, 0.6800),
-    new THREE.Vector2(0.148, 0.7005),
-    new THREE.Vector2(0.170, 0.7340),
-    new THREE.Vector2(0.194, 0.7820),
-    new THREE.Vector2(0.215, 0.8220),
-    new THREE.Vector2(0.2305, 0.8550),
-    new THREE.Vector2(0.2350, 0.8670),
+  // One continuous porcelain shell: outside wall, rolled lip, tap deck, basin and waste throat.
+  // The inner rings sit forward of the outside rings to leave a wider deck behind the bowl.
+  const drainZ = 0.035;
+  const profile = [
+    // radius, height, depth scale, z offset
+    [0.026, 0.650, 1.0, drainZ], [0.092, 0.650, 0.83, 0.022],
+    [0.139, 0.674, 0.86, 0.005], [0.179, 0.724, 0.95, -0.004],
+    [0.221, 0.798, 1.025, -0.020], [0.243, 0.841, 1.035, -0.032],
+    [0.252, 0.860, 1.025, -0.035], [0.250, 0.872, 1.025, -0.035],
+    [0.242, 0.878, 1.02, -0.034], [0.230, 0.874, 1.01, -0.029],
+    [0.202, 0.867, 0.955, -0.010], [0.184, 0.865, 0.88, 0.027],
+    [0.175, 0.856, 0.88, 0.034], [0.160, 0.821, 0.87, 0.036],
+    [0.139, 0.766, 0.85, 0.036], [0.111, 0.717, 0.84, drainZ],
+    [0.078, 0.687, 0.88, drainZ], [0.051, 0.673, 0.94, drainZ],
+    [0.024, 0.666, 1.0, drainZ], [0.024, 0.651, 1.0, drainZ],
+    [0.026, 0.650, 1.0, drainZ],
   ];
-  const basin = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 48), basinMat);
-  basin.scale.x = 1.18; sink.add(basin);
-  // rim
-  const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.013, 8, 32), M.porcelain);
-  rimT.rotation.x = Math.PI / 2; rimT.scale.x = 1.18; rimT.position.y = 0.867; sink.add(rimT);
-  // drain
-  const drain = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.006, 12), M.metalDark);
-  drain.position.set(0, 0.666, 0.02); sink.add(drain);
+  const basinMat = M.porcelain.clone(); basinMat.color.setHex(0xcfc9b8);
+  const basinGeo = new THREE.LatheGeometry(profile.map(([radius, height]) => new THREE.Vector2(radius, height)), 40);
+  const basinVertices = basinGeo.attributes.position;
+  for (let i = 0; i < basinVertices.count; i++) {
+    const [, , depthScale, offset] = profile[i % profile.length];
+    basinVertices.setZ(i, basinVertices.getZ(i) * depthScale + offset);
+  }
+  basinGeo.computeVertexNormals();
+  // A lathe duplicates the seam for its UVs. Average the normals there after shaping the deck.
+  const normals = basinGeo.attributes.normal, seam = basinVertices.count - profile.length;
+  const normal = new THREE.Vector3(), opposite = new THREE.Vector3();
+  for (let i = 0; i < profile.length; i++) {
+    normal.fromBufferAttribute(normals, i).add(opposite.fromBufferAttribute(normals, seam + i)).normalize();
+    normals.setXYZ(i, normal.x, normal.y, normal.z);
+    normals.setXYZ(seam + i, normal.x, normal.y, normal.z);
+  }
+  const basin = new THREE.Mesh(basinGeo, basinMat);
+  basin.scale.x = 1.18; basin.receiveShadow = true; sink.add(basin);
+  // Perforated waste strainer with a dark seat beneath the holes.
+  const grateShape = new THREE.Shape();
+  grateShape.absarc(0, 0, 0.031, 0, Math.PI * 2, false);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, hole = new THREE.Path();
+    hole.absarc(Math.cos(a) * 0.014, Math.sin(a) * 0.014, 0.0028, 0, Math.PI * 2, true);
+    grateShape.holes.push(hole);
+  }
+  const drain = new THREE.Mesh(new THREE.ShapeGeometry(grateShape, 8), M.metalGalv);
+  drain.rotation.x = -Math.PI / 2; drain.position.set(0, 0.668, drainZ); sink.add(drain);
+  const drainSeat = cyl(0.031, 0.027, 0.019, M.metalDark, 16);
+  drainSeat.position.set(0, 0.653, drainZ); sink.add(drainSeat);
   // --- basin mixer tap, modelled on a real single-lever monobloc ---
   // escutcheon -> straight body -> swept gooseneck -> nozzle/aerator, with one lever on top
   const tap = new THREE.Group(); tap.position.set(0.02, 0.866, -0.176); tap.rotation.y = 0.12; sink.add(tap);
@@ -166,15 +190,65 @@ export function buildBathroom(W) {
       W.story?.useTap();
     },
   });
-  // plumbing below
-  sink.add(cyl(0.026, 0.026, 0.22, M.metalRust, 8).translateY(0.16).translateZ(-0.1));
-  sink.add(cyl(0.026, 0.026, 0.2, M.metalRust, 8).rotateX(Math.PI / 2).translateY(0.1).translateZ(-0.02));
+  // The waste descends through the pedestal's rear cutaway and rises before entering the wall.
+  const wasteCurve = new THREE.CatmullRomCurve3([
+    [0, 0.649, drainZ], [0, 0.53, drainZ], [0.019, 0.47, -0.066],
+    [0.10, 0.435, -0.15], [0.151, 0.34, -0.153], [0.15, 0.275, -0.165],
+    [0.133, 0.263, -0.205], [0.115, 0.325, -0.252], [0.115, 0.33, -0.299],
+  ].map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  sink.add(new THREE.Mesh(new THREE.TubeGeometry(wasteCurve, 28, 0.017, 8, false), M.metalRust));
+  const wasteEscutcheon = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.004, 6, 16), M.metalGalv);
+  wasteEscutcheon.position.set(0.115, 0.33, -0.284); sink.add(wasteEscutcheon);
+  const mountParts = [];
+  for (const x of [-0.145, 0.145]) {
+    mountParts.push(
+      [x, 0.773, -0.282, 0.060, 0.126, 0.018], // plate reaches back to the tile
+      [x, 0.795, -0.229, 0.039, 0.025, 0.105], // bracket arm tucks under the ceramic
+      [x, 0.729, -0.270, 0.010, 0.010, 0.008], [x, 0.823, -0.270, 0.010, 0.010, 0.008],
+    );
+  }
+  const sinkMounts = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.metalGalv, mountParts.length);
+  const mountDummy = new THREE.Object3D();
+  for (const [i, [x, y, z, sx, sy, sz]] of mountParts.entries()) {
+    mountDummy.position.set(x, y, z);
+    mountDummy.scale.set(sx, sy, sz);
+    mountDummy.updateMatrix();
+    sinkMounts.setMatrixAt(i, mountDummy.matrix);
+  }
+  sinkMounts.instanceMatrix.needsUpdate = true;
+  sinkMounts.receiveShadow = true; sink.add(sinkMounts);
   W.colliders.push({ minX: 2.1, maxX: 2.8, minZ: z0, maxZ: z0 + 0.5, minY: y0, maxY: y0 + 1.0, enabled: true });
 
   W.colliders.push({ minX: 2.12, maxX: 2.78, minZ: z0 + 0.02, maxZ: z0 + 0.68, minY: y0, maxY: y0 + 1.0, enabled: true }); // vanity
 
   // mirror above sink (real planar reflection)
   const mirror = W.makeMirror({ width: 0.66, height: 0.88, x: 2.45, y: y0 + 1.32, z: z0 + 0.045, ry: 0, room: 'bath' });
+  const mirrorBack = beveledBox(0.76, 0.97, 0.035, M.metalGalv, { bevel: 0.007, bevelSegments: 2 });
+  mirrorBack.position.z = -0.037; mirror.group.add(mirrorBack);
+  const mirrorClips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.metalGalv, 4);
+  const clipDummy = new THREE.Object3D();
+  clipDummy.scale.set(0.058, 0.042, 0.016);
+  for (let i = 0; i < 4; i++) {
+    const x = (i % 2 ? 1 : -1) * 0.23, y = (i < 2 ? -1 : 1) * 0.441;
+    clipDummy.position.set(x, y, 0.017);
+    clipDummy.updateMatrix();
+    mirrorClips.setMatrixAt(i, clipDummy.matrix);
+  }
+  mirrorClips.instanceMatrix.needsUpdate = true; mirror.group.add(mirrorClips);
+  // Irregular desilvered patches grow inward from the glass perimeter.
+  const chips = [
+    [[-0.33, 0.440], [-0.265, 0.440], [-0.270, 0.434], [-0.288, 0.433], [-0.291, 0.423], [-0.301, 0.425], [-0.307, 0.411], [-0.322, 0.415], [-0.321, 0.385], [-0.33, 0.381]],
+    [[0.33, -0.440], [0.33, -0.352], [0.322, -0.359], [0.325, -0.381], [0.309, -0.390], [0.312, -0.407], [0.293, -0.418], [0.289, -0.432], [0.254, -0.440]],
+    [[-0.33, -0.144], [-0.318, -0.134], [-0.322, -0.124], [-0.313, -0.106], [-0.325, -0.108], [-0.33, -0.091]],
+  ].map(([start, ...outline]) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(...start);
+    for (const point of outline) shape.lineTo(...point);
+    shape.closePath();
+    return shape;
+  });
+  const silveringWear = new THREE.Mesh(new THREE.ShapeGeometry(chips), M.metalDark);
+  silveringWear.position.z = 0.002; mirror.group.add(silveringWear);
   // mirror light (a small warm tube above the glass)
   g.add(box(0.8, 0.05, 0.08, M.metalGalv, 2.45, y0 + 1.82, z0 + 0.1));
   const mTube = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.7, 10), M.tube);
@@ -241,18 +315,48 @@ export function buildBathroom(W) {
   const whMat = new THREE.MeshStandardMaterial({ color: 0xdcd5c6, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.26 });
   const wh = new THREE.Group(); wh.position.set(x1 - 0.076, y0 + 1.62, 3.4); wh.rotation.y = -Math.PI / 2; g.add(wh);
   wh.add(box(0.42, 0.52, 0.15, whMat, 0, 0, 0));
-  wh.add(box(0.385, 0.475, 0.02, whMat, 0, 0, 0.082));
+  const heaterCover = beveledBox(0.385, 0.475, 0.02, whMat, { bevel: 0.003, bevelSegments: 2 });
+  heaterCover.position.set(0, 0, 0.082); wh.add(heaterCover);
+  const heaterBack = beveledBox(0.46, 0.58, 0.028, M.metalGalv, { bevel: 0.004, bevelSegments: 2 });
+  heaterBack.position.z = -0.071; wh.add(heaterBack);
+  const mounts = [];
+  for (const sign of [-1, 1]) {
+    mounts.push(
+      [sign * 0.213, -0.012, -0.010, 0.021, 0.486, 0.102],
+      [sign * 0.177, -0.263, -0.010, 0.048, 0.025, 0.121],
+      [sign * 0.210, 0.272, -0.053, 0.013, 0.013, 0.011],
+      [sign * 0.211, -0.281, -0.053, 0.013, 0.013, 0.011],
+    );
+  }
+  const bracket = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.metalGalv, mounts.length);
+  const mount = new THREE.Object3D();
+  for (const [i, [x, y, z, sx, sy, sz]] of mounts.entries()) {
+    mount.position.set(x, y, z);
+    mount.scale.set(sx, sy, sz);
+    mount.updateMatrix();
+    bracket.setMatrixAt(i, mount.matrix);
+  }
+  bracket.instanceMatrix.needsUpdate = true;
+  bracket.receiveShadow = true; wh.add(bracket);
   wh.add(box(0.385, 0.008, 0.008, M.metalGalv, 0, 0.178, 0.093));
   const dial = cyl(0.021, 0.021, 0.014, M.blackMetal, 14); dial.rotation.x = Math.PI / 2;
   dial.position.set(0.112, -0.132, 0.095); wh.add(dial);
   wh.add(box(0.115, 0.045, 0.008, M.blackMetal, 0.055, 0.17, 0.093));
-  // pipes run all the way down the wall instead of stopping in mid air
+  // Hex unions seat the inlet and outlet on the bottom of the tank.
+  const unions = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 6), M.brassDull, 6);
+  const collar = [[-0.269, 0.032, 0.018], [-0.286, 0.041, 0.017], [-0.308, 0.028, 0.028]];
+  let unionIdx = 0;
   for (const px of [-0.062, 0.062]) {
     wh.add(cyl(0.010, 0.010, 1.33, M.metalGalv, 6).translateX(px).translateY(-0.925));
-    wh.add(box(0.036, 0.026, 0.036, M.metalGalv, px, -0.268, 0.0));
     wh.add(box(0.05, 0.012, 0.012, M.metalRust, px, -1.20, 0.014));
+    for (const [y, diameter, length] of collar) {
+      mount.position.set(px, y, 0);
+      mount.scale.set(diameter, length, diameter);
+      mount.updateMatrix();
+      unions.setMatrixAt(unionIdx++, mount.matrix);
+    }
   }
-  wh.add(box(0.34, 0.010, 0.10, M.metalGalv, 0, -0.30, 0.03));
+  unions.instanceMatrix.needsUpdate = true; wh.add(unions);
   const ledG = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), M.bulbRed);
   ledG.position.set(-0.062, 0.17, 0.095); wh.add(ledG);
   // no extra PointLight here on purpose: the bath room already runs the full 14-light budget

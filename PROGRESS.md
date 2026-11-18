@@ -1,6 +1,8 @@
 # 回南 HUI NAM — 进度日志（给新会话预读）
 
-> 第四轮已完成：`npm run check` 57 项通过；真实 Chrome 设置/指针锁与普通/温和通关完成。报告、项目包和 1–4 轮补丁见工作区根目录。
+> 第五轮已完成：楼梯共享 `StairSpec`、浴室/药行近景建模、倒角和药屉 InstancedMesh 均已实现；74 项自动测试、真实通关与 Chrome 近景性能检查通过。报告、项目包和五轮补丁在工作区根目录。
+
+第四轮已完成：`npm run check` 57 项通过；真实 Chrome 设置/指针锁与普通/温和通关完成。报告、项目包和 1–4 轮补丁见工作区根目录。
 
 第三轮当前入口：`npm run check`（自动回归与清单）、`npm run test:experience`（真实 Chrome 设置/指针锁/焦点）、`npm run test:walk -- --story 0 --pause-ending`（包含结尾中断恢复的真实场景通关）。下文早期目录与一次性脚本记录作为历史保留。
 

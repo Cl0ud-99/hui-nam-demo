@@ -4,6 +4,7 @@ import { T } from '../core/textures.js';
 import { wetify, PlanarReflector } from '../core/reflector.js';
 import { clamp, damp, rand } from '../core/util.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { StairSpec } from './stair-spec.js';
 
 export class World {
   constructor(scene, engine) {
@@ -539,13 +540,18 @@ export class World {
   groundAt(x, z, yHint = 99) {
     const cands = [];
     if (z > 6) cands.push(0);
-    if (x > -4.2 && x < 4.2 && z > -1.2 && z < 6.2) { cands.push(0); cands.push(3.6); }
-    const S = this.stairs;
-    if (S.active) {
-      if (x > -1.75 && x < 1.75 && z <= -1.5 && z >= -4.6) cands.push(clamp((-1.5 - z) / 3.0, 0, 1) * 1.8);
-      if (z <= -4.5 && z > -6.55) cands.push(1.8);
-      if (x > 0.34 && x < 1.75 && z <= -3.45 && z >= -6.5) cands.push(1.8 + clamp((z + 6.5) / 3.05, 0, 1) * 1.8);
-      if (x > 0.3 && z > -3.6 && z < -0.95) cands.push(3.6);
+    if (x > -4.2 && x < 4.2 && z > -1.2 && z < 6.2) { cands.push(StairSpec.bottom); cands.push(StairSpec.top); }
+    if (this.stairs.active) {
+      for (const { support, bottom, top } of StairSpec.flights) {
+        if (x > support.x0 && x < support.x1 && z >= support.z0 && z <= support.z1) {
+          const t = clamp((z - support.startZ) / (support.endZ - support.startZ), 0, 1);
+          cands.push(bottom.y + t * (top.y - bottom.y));
+        }
+      }
+      const { landing, topLanding } = StairSpec;
+      const l = landing.support, u = topLanding.support;
+      if (x > l.x0 && x < l.x1 && z > l.z0 && z <= l.z1) cands.push(landing.y);
+      if (x > u.x0 && x < u.x1 && z > u.z0 && z < u.z1) cands.push(topLanding.y);
     }
     let best = 0;
     for (const c of cands) if (c <= yHint + 0.35 && c > best) best = c;
