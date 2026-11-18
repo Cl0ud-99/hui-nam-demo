@@ -74,6 +74,9 @@ test('real boot connects controls, F3, adaptive presets and pause to the game se
   }};
   buttons.find(b=>b.dataset.act==='mode').click();
   assert.equal(W.story.gentle,true);assert.equal(node('#modelabel').textContent,'溫和');
+  assert.equal(W.world.playerProxy.visible,false,'gentle mode hides the mirror silhouette');
+  W.settings.update({gentle:false});assert.equal(W.world.playerProxy.visible,true,'normal mode restores the reflection silhouette');
+  W.settings.update({gentle:true});assert.equal(W.world.playerProxy.visible,false);
   buttons.find(b=>b.dataset.act==='play').click();
   await new Promise(setImmediate);
   assert.equal(W.session.state,'play');
