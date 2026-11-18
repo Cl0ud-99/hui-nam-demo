@@ -46,10 +46,10 @@ try{
  assert.equal(await evaluate('__W.session.state'),'menu');report.checks.push({name:'Escape closes dialog without entering gameplay',focus:await evaluate('document.activeElement.dataset.act')});
  await cdp.send('Page.reload',{},sid);await waitFor('Boolean(window.__W)&&document.getElementById("boot").style.display==="none"','reload',120000);
  const restored=await evaluate('__W.settings.value');assert.equal(restored.volume,.25);assert.equal(restored.sensitivity,1.8);assert.equal(restored.reduceFlashes,true);assert.equal(restored.gentle,true);
- assert.equal(await evaluate('__W.world.playerProxy.visible'),false,'gentle mode hides the mirror silhouette');
- await evaluate('__W.settings.update({gentle:false})');assert.equal(await evaluate('__W.world.playerProxy.visible'),true,'normal mode restores the mirror silhouette');
+ assert.equal(await evaluate('__W.world.playerProxy.visible'),false,'no player is reflected in gentle mode');
+ await evaluate('__W.settings.update({gentle:false})');assert.equal(await evaluate('__W.world.playerProxy.visible'),false,'no player is reflected in normal mode either');
  await evaluate('__W.settings.update({gentle:true})');assert.equal(await evaluate('__W.world.playerProxy.visible'),false);
- report.checks.push({name:'mirror silhouette respects live gentle-mode setting',settings:restored});
+ report.checks.push({name:'mirror remains empty regardless of gentle-mode setting',settings:restored});
  report.checks.push({name:'settings persist on reload',settings:restored});
  await cdp.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false},sid);
  await click('#menu [data-act=play]');await waitFor('__W.session.state==="play"&&document.pointerLockElement===__W.engine.renderer.domElement','native pointer lock');

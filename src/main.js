@@ -199,7 +199,7 @@ async function boot() {
     player.sensitivity = value.sensitivity; player.invertY = value.invertY;
     player.reduceMotion = value.reduceMotion; player.reduceFlashes = value.reduceFlashes;
     world.reduceFlashes = value.reduceFlashes; world.reduceMotion = value.reduceMotion; story.gentle = value.gentle;
-    if (world.playerProxy) world.playerProxy.visible = !value.gentle;
+    if (world.playerProxy) world.playerProxy.visible = false;
     if (value.gentle) {
       story.stairGhost.visible = false; story.bedGhost.visible = false;
       if (bath.ghost) bath.ghost.visible = false;

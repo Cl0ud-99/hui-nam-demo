@@ -222,52 +222,19 @@ export class World {
     return material;
   }
 
-  // Reflection-only body: the player has no visible mesh, so mirrors used to show an empty
-  // room. Layer 2 is enabled on the reflector cameras only (same trick as the bath ghost),
-  // so this silhouette appears in mirrors and never in the first-person view.
+  // Empty reflection proxy kept for callers; player geometry is deliberately not rendered by mirrors.
   makePlayerProxy() {
+    // Retain the mirror-proxy contract for callers, but deliberately add no person mesh.
+    // The reflective mirror now shows only the room, never the player.
     const g = new THREE.Group();
-    // Build one reflection-only black shell so the human silhouette has no visible part seams.
-    const parts = [];
-    const addPart = (geometry, position, rotation = [0, 0, 0], scale = [1, 1, 1]) => {
-      const transform = new THREE.Object3D();
-      transform.position.set(...position); transform.rotation.set(...rotation); transform.scale.set(...scale); transform.updateMatrix();
-      geometry.applyMatrix4(transform.matrix);
-      if (geometry.index) { const flat = geometry.toNonIndexed(); geometry.dispose(); geometry = flat; }
-      parts.push(geometry);
-    };
-    addPart(new THREE.CapsuleGeometry(0.19, 0.92, 4, 8), [0, 0.98, 0]);
-    addPart(new THREE.CapsuleGeometry(0.23, 0.30, 4, 6), [0, 1.34, 0], [0, 0, Math.PI / 2]);
-    addPart(new THREE.CylinderGeometry(0.18, 0.27, 0.78, 8, 1), [0, 0.62, 0]);
-    addPart(new THREE.SphereGeometry(0.12, 8, 6), [0, 1.70, 0], [0, 0, 0], [0.92, 1.12, 0.86]);
-    addPart(new THREE.SphereGeometry(0.135, 8, 5), [0, 1.73, -0.015], [0, 0, 0], [1.0, 1.15, 0.9]);
-    addPart(new THREE.CapsuleGeometry(0.052, 0.68, 3, 6), [-0.25, 1.05, 0], [0, 0, 0.08]);
-    addPart(new THREE.CapsuleGeometry(0.052, 0.68, 3, 6), [0.25, 1.05, 0], [0, 0, -0.08]);
-    const geometry = mergeGeometries(parts, false);
-    for (const part of parts) part.dispose();
-    if (!geometry) throw new Error('Could not merge mirror shadow geometry');
-    const position = geometry.attributes.position, shadowHeight = new Float32Array(position.count);
-    for (let i = 0; i < position.count; i++) shadowHeight[i] = position.getY(i);
-    geometry.setAttribute('aShadowHeight', new THREE.BufferAttribute(shadowHeight, 1));
-    geometry.computeVertexNormals(); geometry.computeBoundingSphere();
-    const shadow = new THREE.ShaderMaterial({
-      uniforms: { uShadowColor: { value: new THREE.Color(0.006, 0.008, 0.012) }, uOpacity: { value: 0.94 } },
-      vertexShader: "attribute float aShadowHeight; varying vec3 vViewNormal; varying vec3 vViewPosition; varying float vHeight; void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vViewNormal=normalize(normalMatrix*normal);vViewPosition=-mvPosition.xyz;vHeight=aShadowHeight;gl_Position=projectionMatrix*mvPosition;}",
-      fragmentShader: "uniform vec3 uShadowColor;uniform float uOpacity;varying vec3 vViewNormal;varying vec3 vViewPosition;varying float vHeight;void main(){float facing=abs(dot(normalize(vViewNormal),normalize(vViewPosition)));float edgeFade=smoothstep(0.04,0.90,facing);float footFade=smoothstep(0.02,0.36,vHeight);float crownFade=1.0-smoothstep(1.72,2.02,vHeight);float alpha=uOpacity*edgeFade*footFade*crownFade;gl_FragColor=vec4(uShadowColor,alpha);}",
-      transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false,
-    });
-    const silhouette = new THREE.Mesh(geometry, shadow); silhouette.layers.set(2); g.add(silhouette);
-    g.layers.set(2); g.visible = true;
-    g.userData.dynamic = true; g.userData.mirrorSilhouette = true;
+    g.layers.set(2); g.visible = false;
+    g.userData.dynamic = true; g.userData.mirrorSilhouette = true; g.userData.mirrorPersonHidden = true;
     this.root.add(g);
     this.playerProxy = g;
     return g;
   }
-
-  updatePlayerProxy(p) {
-    if (!this.playerProxy || !p) return;
-    this.playerProxy.position.set(p.pos.x, p.pos.y, p.pos.z);
-    this.playerProxy.rotation.y = p.yaw;
+  updatePlayerProxy() {
+    // Keep the caller contract for main.js; no player body is rendered into mirrors.
   }
 
   makeMirror({ width, height, x, y, z, ry = 0, room = 'bath' }) {
