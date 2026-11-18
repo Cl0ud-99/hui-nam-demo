@@ -35648,25 +35648,37 @@ void main() {
     // so this silhouette appears in mirrors and never in the first-person view.
     makePlayerProxy() {
       const g = new Group();
-      const coat = new MeshStandardMaterial({ color: 2764856, roughness: 0.86, metalness: 0 });
-      const skin = new MeshStandardMaterial({ color: 4865846, roughness: 0.78, metalness: 0 });
-      const body = new Mesh(new CapsuleGeometry(0.17, 0.88, 6, 12), coat);
+      const shadow = new MeshBasicMaterial({ color: 66053, transparent: true, opacity: 0.96, depthWrite: false, toneMapped: false });
+      const body = new Mesh(new CapsuleGeometry(0.19, 0.92, 4, 8), shadow);
       body.position.y = 0.98;
       g.add(body);
-      const shoulders = new Mesh(new CapsuleGeometry(0.19, 0.28, 6, 10), coat);
+      const shoulders = new Mesh(new CapsuleGeometry(0.23, 0.3, 4, 6), shadow);
       shoulders.rotation.z = Math.PI / 2;
-      shoulders.position.y = 1.35;
+      shoulders.position.y = 1.34;
       g.add(shoulders);
-      const neck = new Mesh(new CylinderGeometry(0.052, 0.058, 0.16, 10), skin);
-      neck.position.y = 1.56;
-      g.add(neck);
-      const hair = new MeshStandardMaterial({ color: 3815996, roughness: 0.38, metalness: 0 });
-      const head = new Mesh(new SphereGeometry(0.1, 16, 12), hair);
+      const coat = new Mesh(new CylinderGeometry(0.18, 0.27, 0.78, 8, 1), shadow);
+      coat.position.y = 0.62;
+      g.add(coat);
+      const head = new Mesh(new SphereGeometry(0.12, 8, 6), shadow);
       head.position.y = 1.7;
+      head.scale.set(0.92, 1.12, 0.86);
       g.add(head);
+      const hood = new Mesh(new SphereGeometry(0.135, 8, 5), shadow);
+      hood.position.set(0, 1.73, -0.015);
+      hood.scale.set(1, 1.15, 0.9);
+      g.add(hood);
+      const armL = new Mesh(new CapsuleGeometry(0.052, 0.68, 3, 6), shadow);
+      armL.position.set(-0.25, 1.05, 0);
+      armL.rotation.z = 0.08;
+      g.add(armL);
+      const armR = new Mesh(new CapsuleGeometry(0.052, 0.68, 3, 6), shadow);
+      armR.position.set(0.25, 1.05, 0);
+      armR.rotation.z = -0.08;
+      g.add(armR);
       g.traverse((o) => o.layers.set(2));
       g.visible = true;
       g.userData.dynamic = true;
+      g.userData.mirrorSilhouette = true;
       this.root.add(g);
       this.playerProxy = g;
       return g;
@@ -41749,6 +41761,7 @@ void main() {
       world.reduceFlashes = value.reduceFlashes;
       world.reduceMotion = value.reduceMotion;
       story.gentle = value.gentle;
+      if (world.playerProxy) world.playerProxy.visible = !value.gentle;
       if (value.gentle) {
         story.stairGhost.visible = false;
         story.bedGhost.visible = false;

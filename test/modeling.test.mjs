@@ -19,6 +19,23 @@ buildMaterials();
 
 const closeTo = (actual, expected, epsilon = 1e-4) => assert.ok(Math.abs(actual - expected) <= epsilon, `${actual} != ${expected}`);
 
+test('player reflection proxy is a single matte layer-two silhouette', () => {
+  const world = Object.create(World.prototype); world.root = new THREE.Group();
+  const proxy = world.makePlayerProxy(); const meshes = [];
+  proxy.traverse(o => { if (o.isMesh) meshes.push(o); });
+  assert.equal(proxy.userData.mirrorSilhouette, true); assert.equal(proxy.layers.mask, 4);
+  assert.ok(meshes.length >= 6); assert.ok(meshes.every(m => m.layers.mask === 4));
+  assert.ok(meshes.every(m => m.material.type === 'MeshBasicMaterial'));
+  assert.ok(meshes.every(m => m.material.color.getHex() <= 0x020205));
+  assert.ok(meshes.every(m => m.material.toneMapped === false));
+  assert.equal(new Set(meshes.map(m => m.material)).size, 1);
+  const playerCamera = new THREE.PerspectiveCamera();
+  const mirrorCamera = new THREE.PerspectiveCamera(); mirrorCamera.layers.mask = playerCamera.layers.mask; mirrorCamera.layers.enable(2);
+  assert.equal(playerCamera.layers.test(proxy.layers), false);
+  assert.equal(mirrorCamera.layers.test(proxy.layers), true);
+  assert.equal(proxy.userData.animate, undefined, 'the reflection is static relative to the player');
+});
+
 test('beveledBox keeps its requested outer dimensions', () => {
   const hero = beveledBox(0.4, 0.2, 0.06, M.metalGalv, { bevel: 0.01, bevelSegments: 2 });
   hero.geometry.computeBoundingBox();

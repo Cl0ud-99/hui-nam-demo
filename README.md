@@ -213,6 +213,11 @@ npm run test:walk -- --story 0 --pause-ending --out ../bench/walk-normal.json
 
 ## 更新日誌
 
+### 镜中人物黑影
+- 镜中玩家倒影改为单材质近黑人形剪影，仅存在反射层，第一人称视角不可见
+- 温和模式关闭剪影并可实时恢复；不影响浴室剧情 ghost 和碰撞
+- 新增黑影材质/图层合同测试与真实 Chrome 镜面机位验证
+
 ### 第六輪（建模性能回收）
 - 復用浴室擴散材質並移除非必要近景裝飾陰影 caster，shader programs 54→49
 - 保留樓梯、浴室、藥行近景輪廓；固定機位 draw-call/帧時間重新測量
