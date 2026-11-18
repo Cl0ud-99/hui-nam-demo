@@ -38166,6 +38166,7 @@ void main() {
     sf.add(entranceReturns);
     const threshold = beveledBox(0.75, 0.029, 0.26, M.concreteDark, { bevel: 6e-3, bevelSegments: 2 });
     threshold.position.set(1.125, 0.0225, 0);
+    threshold.castShadow = false;
     sf.add(threshold);
     const sign2 = new Mesh(new PlaneGeometry(2.9, 0.79), new MeshStandardMaterial({
       map: T.art.shop_sign,
@@ -39606,6 +39607,7 @@ void main() {
     const mirror = W.makeMirror({ width: 0.66, height: 0.88, x: 2.45, y: y0 + 1.32, z: z0 + 0.045, ry: 0, room: "bath" });
     const mirrorBack = beveledBox(0.76, 0.97, 0.035, M.metalGalv, { bevel: 7e-3, bevelSegments: 2 });
     mirrorBack.position.z = -0.037;
+    mirrorBack.castShadow = false;
     mirror.group.add(mirrorBack);
     const mirrorClips = new InstancedMesh(new BoxGeometry(1, 1, 1), M.metalGalv, 4);
     const clipDummy = new Object3D();
@@ -39639,7 +39641,7 @@ void main() {
     g.add(mTube);
     const diffuser = new Mesh(
       new CylinderGeometry(0.026, 0.026, 0.74, 12, 1, true),
-      new MeshStandardMaterial({ color: 15921122, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false })
+      M.tubeDiffuser
     );
     diffuser.rotation.z = Math.PI / 2;
     diffuser.position.set(2.45, y0 + 1.79, z0 + 0.12);
@@ -39718,9 +39720,11 @@ void main() {
     wh.add(box(0.42, 0.52, 0.15, whMat, 0, 0, 0));
     const heaterCover = beveledBox(0.385, 0.475, 0.02, whMat, { bevel: 3e-3, bevelSegments: 2 });
     heaterCover.position.set(0, 0, 0.082);
+    heaterCover.castShadow = false;
     wh.add(heaterCover);
     const heaterBack = beveledBox(0.46, 0.58, 0.028, M.metalGalv, { bevel: 4e-3, bevelSegments: 2 });
     heaterBack.position.z = -0.071;
+    heaterBack.castShadow = false;
     wh.add(heaterBack);
     const mounts = [];
     for (const sign2 of [-1, 1]) {

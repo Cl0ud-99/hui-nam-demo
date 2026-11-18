@@ -224,7 +224,7 @@ export function buildBathroom(W) {
   // mirror above sink (real planar reflection)
   const mirror = W.makeMirror({ width: 0.66, height: 0.88, x: 2.45, y: y0 + 1.32, z: z0 + 0.045, ry: 0, room: 'bath' });
   const mirrorBack = beveledBox(0.76, 0.97, 0.035, M.metalGalv, { bevel: 0.007, bevelSegments: 2 });
-  mirrorBack.position.z = -0.037; mirror.group.add(mirrorBack);
+  mirrorBack.position.z = -0.037; mirrorBack.castShadow = false; mirror.group.add(mirrorBack);
   const mirrorClips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.metalGalv, 4);
   const clipDummy = new THREE.Object3D();
   clipDummy.scale.set(0.058, 0.042, 0.016);
@@ -256,7 +256,7 @@ export function buildBathroom(W) {
   // frosted cover: softens the hard white bar and kills the green rim
   const diffuser = new THREE.Mesh(
     new THREE.CylinderGeometry(0.026, 0.026, 0.74, 12, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0xf2efe2, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false })
+    M.tubeDiffuser
   );
   diffuser.rotation.z = Math.PI / 2; diffuser.position.set(2.45, y0 + 1.79, z0 + 0.12); g.add(diffuser);
   W.addLight('bath', (() => {
@@ -316,9 +316,9 @@ export function buildBathroom(W) {
   const wh = new THREE.Group(); wh.position.set(x1 - 0.076, y0 + 1.62, 3.4); wh.rotation.y = -Math.PI / 2; g.add(wh);
   wh.add(box(0.42, 0.52, 0.15, whMat, 0, 0, 0));
   const heaterCover = beveledBox(0.385, 0.475, 0.02, whMat, { bevel: 0.003, bevelSegments: 2 });
-  heaterCover.position.set(0, 0, 0.082); wh.add(heaterCover);
+  heaterCover.position.set(0, 0, 0.082); heaterCover.castShadow = false; wh.add(heaterCover);
   const heaterBack = beveledBox(0.46, 0.58, 0.028, M.metalGalv, { bevel: 0.004, bevelSegments: 2 });
-  heaterBack.position.z = -0.071; wh.add(heaterBack);
+  heaterBack.position.z = -0.071; heaterBack.castShadow = false; wh.add(heaterBack);
   const mounts = [];
   for (const sign of [-1, 1]) {
     mounts.push(

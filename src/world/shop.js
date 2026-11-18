@@ -136,7 +136,7 @@ export function buildShop(W) {
   entranceReturns.instanceMatrix.needsUpdate = true;
   entranceReturns.receiveShadow = true; sf.add(entranceReturns);
   const threshold = beveledBox(0.75, 0.029, 0.26, M.concreteDark, { bevel: 0.006, bevelSegments: 2 });
-  threshold.position.set(1.125, 0.0225, 0); sf.add(threshold);
+  threshold.position.set(1.125, 0.0225, 0); threshold.castShadow = false; sf.add(threshold);
   // outside sign
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.79), new THREE.MeshStandardMaterial({
     map: T.art.shop_sign, roughness: 0.6, emissive: 0xffffff, emissiveMap: T.art.shop_sign, emissiveIntensity: 0.10,
