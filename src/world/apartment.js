@@ -116,9 +116,10 @@ export function buildApartment(W) {
     W.colliders.push({ minX: wx - 0.12, maxX: wx, minZ: BATH.z1, maxZ: 6.0, minY: y0, maxY: cy, enabled: true });
   }
 
+  // Swing the leaf toward the south jamb so it clears the view from the entrance to the mirror.
   const bathDoor = makeDoor(W, {
-    x: BATH.x0 - 0.055, y: y0, z: 4.275, width: 0.9, height: 2.08, ry: Math.PI / 2, hinge: 'left',
-    label: '浴室', mat: M.doorBath, knob: true, openAngle: 1.9,
+    x: BATH.x0 - 0.055, y: y0, z: 4.275, width: 0.9, height: 2.08, ry: Math.PI / 2, hinge: 'right',
+    label: '浴室', mat: M.doorBath, knob: true, openAngle: Math.PI / 2,
   });
   g.add(bathDoor.root);
 

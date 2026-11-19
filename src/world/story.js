@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Timeline } from '../core/timeline.js';
 
+const INCENSE_LINES = ['第一炷，保平安。', '第二炷，保團圓。', '第三炷……保你返唔到去。'];
+
 const initialFlags = () => ({ shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false });
 
 export class Story {
@@ -63,6 +65,8 @@ export class Story {
 
   onRoom(id) {
     if (this.paused || !this.started || this.flag.ended) return;
+    const mirrorInteraction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
+    if (mirrorInteraction) mirrorInteraction.enabled = id === 'bath' && !this.flag.mirror;
     if (id === 'shop' && !this.flag.shop) {
       this.flag.shop = true;
       this.ui.objective('穿過藥行，行後樓梯。');
@@ -77,13 +81,18 @@ export class Story {
     }
     if (id === 'apt' && !this.flag.apt) {
       this.flag.apt = true;
-      this.ui.objective('點三炷香，同阿婆講聲。');
+      if (!this.flag.incenseDone) this.ui.objective(`去神檯點香（${this.flag.incense}/${INCENSE_LINES.length}）。`);
       this.timeline.after(1400, () => this.ui.subtitle('阿婆，我返嚟喇。', 5200));
       this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
     }
-    if (id === 'bath' && !this.flag.bathroom) {
-      this.flag.bathroom = true;
-      this.timeline.after(1200, () => this.ui.subtitle('水喉一直滴。屋企冇人，邊個開過？', 5200));
+    if (id === 'bath') {
+      if (this.flag.incenseDone && !this.flag.mirror) this.ui.objective('行到洗手盆前，對住塊鏡撳 E。');
+      if (!this.flag.bathroom) {
+        this.flag.bathroom = true;
+        this.timeline.after(1200, () => {
+          if (this.w.currentRoom === 'bath' && !this.flag.mirror) this.ui.subtitle('水喉一直滴。屋企冇人，邊個開過？', 5200);
+        });
+      }
     }
     this._checkBedroom();
   }
@@ -105,16 +114,16 @@ export class Story {
   lightIncense() {
     if (this.paused || !this.started || this.flag.ended) return;
     if (this.flag.incenseDone) { this.ui.subtitle('香已經點晒。', 2200); return; }
-    this.flag.incense++;
+    const count = ++this.flag.incense;
+    const progress = `${count}/${INCENSE_LINES.length}`;
+    this.flag.incenseDone = count === INCENSE_LINES.length;
+    this.ui.objective(this.flag.incenseDone ? `香已點晒（${progress}）。去浴室望鏡。` : `點香（${progress}）。`);
     this.audio.matchStrike();
-    const lines = ['第一炷，保平安。', '第二炷，保團圓。', '第三炷……保你返唔到去。'];
-    this.ui.subtitle(lines[this.flag.incense - 1], 3600);
-    if (this.flag.incense >= 3) {
-      this.flag.incenseDone = true;
+    this.ui.subtitle(INCENSE_LINES[count - 1], 3600);
+    if (this.flag.incenseDone) {
       this.timeline.after(2200, () => {
         if (this.flag.mirror) return;
         this.audio.whisper();
-        this.ui.objective('去浴室洗把面。');
         this.ui.subtitle('廳嘅燈，忽然暗咗一半。', 4200);
         if (!this.gentle) this.player.shake = 0.006;
       });
@@ -140,9 +149,12 @@ export class Story {
     if (!this.flag.incenseDone) { this.ui.subtitle('先去神檯，同阿婆講聲。', 2600); return false; }
     this.flag.mirror = true; this.busy = true;
     const bath = this.w.bathRoom;
+    const interaction = bath.mirror?.mesh?.userData.interact;
+    if (interaction) interaction.enabled = false;
+    this.ui.objective(null);
     bath.ghost.visible = !this.gentle;
     if (!this.gentle) { this.audio.heartbeat(3); this.player.shake = 0.01; }
-    this.ui.subtitle('鏡裡面……企咗個人。', 4200);
+    this.ui.subtitle(this.gentle ? '我個倒影呢？' : '鏡裡面……企咗個人。', 4200);
     this.timeline.after(2600, () => {
       if (!this.gentle) { this.audio.screech(); this.player.shake = 0.05; }
     });

@@ -38898,11 +38898,11 @@ void main() {
       width: 0.9,
       height: 2.08,
       ry: Math.PI / 2,
-      hinge: "left",
+      hinge: "right",
       label: "\u6D74\u5BA4",
       mat: M.doorBath,
       knob: true,
-      openAngle: 1.9
+      openAngle: Math.PI / 2
     });
     g.add(bathDoor.root);
     const rugTex = (() => {
@@ -39867,6 +39867,7 @@ void main() {
   };
 
   // src/world/story.js
+  var INCENSE_LINES = ["\u7B2C\u4E00\u70B7\uFF0C\u4FDD\u5E73\u5B89\u3002", "\u7B2C\u4E8C\u70B7\uFF0C\u4FDD\u5718\u5713\u3002", "\u7B2C\u4E09\u70B7\u2026\u2026\u4FDD\u4F60\u8FD4\u5514\u5230\u53BB\u3002"];
   var initialFlags = () => ({ shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false });
   var Story = class {
     constructor({ world, ui, audio, player, camera, gentle = false }) {
@@ -39940,6 +39941,8 @@ void main() {
     }
     onRoom(id) {
       if (this.paused || !this.started || this.flag.ended) return;
+      const mirrorInteraction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
+      if (mirrorInteraction) mirrorInteraction.enabled = id === "bath" && !this.flag.mirror;
       if (id === "shop" && !this.flag.shop) {
         this.flag.shop = true;
         this.ui.objective("\u7A7F\u904E\u85E5\u884C\uFF0C\u884C\u5F8C\u6A13\u68AF\u3002");
@@ -39954,13 +39957,18 @@ void main() {
       }
       if (id === "apt" && !this.flag.apt) {
         this.flag.apt = true;
-        this.ui.objective("\u9EDE\u4E09\u70B7\u9999\uFF0C\u540C\u963F\u5A46\u8B1B\u8072\u3002");
+        if (!this.flag.incenseDone) this.ui.objective(`\u53BB\u795E\u6AAF\u9EDE\u9999\uFF08${this.flag.incense}/${INCENSE_LINES.length}\uFF09\u3002`);
         this.timeline.after(1400, () => this.ui.subtitle("\u963F\u5A46\uFF0C\u6211\u8FD4\u569F\u5587\u3002", 5200));
         this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
       }
-      if (id === "bath" && !this.flag.bathroom) {
-        this.flag.bathroom = true;
-        this.timeline.after(1200, () => this.ui.subtitle("\u6C34\u5589\u4E00\u76F4\u6EF4\u3002\u5C4B\u4F01\u5187\u4EBA\uFF0C\u908A\u500B\u958B\u904E\uFF1F", 5200));
+      if (id === "bath") {
+        if (this.flag.incenseDone && !this.flag.mirror) this.ui.objective("\u884C\u5230\u6D17\u624B\u76C6\u524D\uFF0C\u5C0D\u4F4F\u584A\u93E1\u64B3 E\u3002");
+        if (!this.flag.bathroom) {
+          this.flag.bathroom = true;
+          this.timeline.after(1200, () => {
+            if (this.w.currentRoom === "bath" && !this.flag.mirror) this.ui.subtitle("\u6C34\u5589\u4E00\u76F4\u6EF4\u3002\u5C4B\u4F01\u5187\u4EBA\uFF0C\u908A\u500B\u958B\u904E\uFF1F", 5200);
+          });
+        }
       }
       this._checkBedroom();
     }
@@ -39986,16 +39994,16 @@ void main() {
         this.ui.subtitle("\u9999\u5DF2\u7D93\u9EDE\u6652\u3002", 2200);
         return;
       }
-      this.flag.incense++;
+      const count2 = ++this.flag.incense;
+      const progress = `${count2}/${INCENSE_LINES.length}`;
+      this.flag.incenseDone = count2 === INCENSE_LINES.length;
+      this.ui.objective(this.flag.incenseDone ? `\u9999\u5DF2\u9EDE\u6652\uFF08${progress}\uFF09\u3002\u53BB\u6D74\u5BA4\u671B\u93E1\u3002` : `\u9EDE\u9999\uFF08${progress}\uFF09\u3002`);
       this.audio.matchStrike();
-      const lines = ["\u7B2C\u4E00\u70B7\uFF0C\u4FDD\u5E73\u5B89\u3002", "\u7B2C\u4E8C\u70B7\uFF0C\u4FDD\u5718\u5713\u3002", "\u7B2C\u4E09\u70B7\u2026\u2026\u4FDD\u4F60\u8FD4\u5514\u5230\u53BB\u3002"];
-      this.ui.subtitle(lines[this.flag.incense - 1], 3600);
-      if (this.flag.incense >= 3) {
-        this.flag.incenseDone = true;
+      this.ui.subtitle(INCENSE_LINES[count2 - 1], 3600);
+      if (this.flag.incenseDone) {
         this.timeline.after(2200, () => {
           if (this.flag.mirror) return;
           this.audio.whisper();
-          this.ui.objective("\u53BB\u6D74\u5BA4\u6D17\u628A\u9762\u3002");
           this.ui.subtitle("\u5EF3\u5605\u71C8\uFF0C\u5FFD\u7136\u6697\u5497\u4E00\u534A\u3002", 4200);
           if (!this.gentle) this.player.shake = 6e-3;
         });
@@ -40023,12 +40031,15 @@ void main() {
       this.flag.mirror = true;
       this.busy = true;
       const bath = this.w.bathRoom;
+      const interaction = bath.mirror?.mesh?.userData.interact;
+      if (interaction) interaction.enabled = false;
+      this.ui.objective(null);
       bath.ghost.visible = !this.gentle;
       if (!this.gentle) {
         this.audio.heartbeat(3);
         this.player.shake = 0.01;
       }
-      this.ui.subtitle("\u93E1\u88E1\u9762\u2026\u2026\u4F01\u5497\u500B\u4EBA\u3002", 4200);
+      this.ui.subtitle(this.gentle ? "\u6211\u500B\u5012\u5F71\u5462\uFF1F" : "\u93E1\u88E1\u9762\u2026\u2026\u4F01\u5497\u500B\u4EBA\u3002", 4200);
       this.timeline.after(2600, () => {
         if (!this.gentle) {
           this.audio.screech();
@@ -41700,7 +41711,8 @@ void main() {
     } });
     world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: "\u7747\u8CEC\u7C3F", use: () => ui.subtitle("\u6700\u5F8C\u4E00\u9801\uFF1A\u5341\u6708\u5EFF\u4E09\uFF0C\u6674\u3002\u6B20\u9673\u592A \u4E09\u767E\u516D\u5341\u5143\u3002", 4600) });
     world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: "\u4E0A\u9999", use: () => story.lightIncense() });
-    world.hotspot({ x: 2.45, y: 4.95, z: 3.25, w: 0.6, h: 0.7, d: 0.2, prompt: "\u671B\u93E1", use: () => story.lookMirror() });
+    const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: "\u671B\u93E1", range: 2.1, use: () => story.lookMirror() });
+    mirrorInteraction.enabled = false;
     world.hotspot({ x: 0.35, y: 5.15, z: 5.86, w: 1.7, h: 1.3, d: 0.3, prompt: "\u671B\u51FA\u7A97\u5916", use: () => ui.subtitle("\u6A13\u4E0B\u5605\u5DF7\uFF0C\u6709\u4EBA\u4F01\u55BA\u96E8\u5165\u9762\uFF0C\u62AC\u982D\u671B\u4F4F\u4F60\u3002", 5200) });
     ui.boot(0.94);
     await new Promise((r) => setTimeout(r, 60));

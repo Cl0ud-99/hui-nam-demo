@@ -61,10 +61,12 @@ async function walkInPage(pauseEnding=false){
  if(!incense)throw Error('incense hotspot missing');
  for(let i=0;i<3;i++)if(!interact(incense)){failures.push({label:'incense raycast'});break}
  key('KeyW',false);step(300);log('incense done');
- for(const [x,z,label] of [[0,1.5,'living'],[.5,2.5,'bedroom door'],[.5,4.15,'bedroom corridor'],[1.3,4.15,'bath door'],[2.5,4.4,'bath inside']])if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
- // Close the physical bath door before aiming past its open leaf at the mirror.
- if(world.aptRoom.bathDoor.isOpen())interact(world.aptRoom.bathDoor.panel.userData.interact);
+ for(const [x,z,label] of [[0,1.5,'living'],[.5,2.5,'bedroom door'],[.5,4.15,'bedroom corridor'],[1.9,4.15,'bath doorway']])if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
  const mirror=world.interactables.find(i=>i.prompt==='望鏡');
+ const checkMirrorPrompt=(label)=>{const pos=mirror.mesh.getWorldPosition(new W.THREE.Vector3()),d=pos.clone().sub(camera.position);player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();const hit=player.hover===mirror;checkpoints.push({name:label,pos:player.pos.toArray(),room:world.currentRoom,prompt:hit?'E 望鏡':null,hover:typeof player.hover?.prompt==='function'?player.hover.prompt():player.hover?.prompt||null,bathDoorOpen:world.aptRoom.bathDoor.isOpen()});if(!hit)failures.push({label:label+' cannot see mirror'});return hit;};
+ const doorwayMirrorPrompt=checkMirrorPrompt('bath doorway line of sight to mirror');
+ if(!await move(2.5,4.4,'bath sink approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+ checkMirrorPrompt('sink approach line of sight to mirror');
  if(!interact(mirror)&&!story.flag.mirror)failures.push({label:'mirror raycast'});
  step(330);log('mirror done');
  for(const [x,z,label] of [[1.2,4.15,'leave bath'],[.5,4.15,'leave corridor'],[.5,2.5,'return living'],[.5,4,'enter ending']])if(!await move(x,z,label))break;

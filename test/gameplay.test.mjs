@@ -11,9 +11,10 @@ function game(gentle = false) {
   const world = new World(new THREE.Scene(), { renderer: { shadowMap: {} } });
   let tapOn = false;
   const water = { visible: false };
+  const mirrorMesh = new THREE.Object3D(); mirrorMesh.userData.interact = { enabled: false };
   world.bathRoom = {
     ghost: { visible: false }, water,
-    mirror: { mesh: new THREE.Object3D() },
+    mirror: { mesh: mirrorMesh },
     get tapOn() { return tapOn; },
     setTapOn(on) { tapOn = on; water.visible = on; record.water(on); },
   };
@@ -86,6 +87,30 @@ test('pause freezes mirror gaze and scheduled scare, then resumes remaining time
   assert.equal(g.events.filter(e => e.name === 'screech').length, 0);
   g.session.setState('play'); g.session.update(0.7);
   assert.equal(g.events.filter(e => e.name === 'screech').length, 1);
+});
+
+test('incense prompts expose count and the bathroom objective gives the mirror action', () => {
+  const g=game();g.session.start();
+  for(const room of ['shop','stairs','apt'])g.world.setRoom(room);
+  const objective=()=>g.events.filter(e=>e.name==='objective').at(-1)?.args[0];
+  assert.match(objective(),/0\/3/);
+  assert.equal(g.world.bathRoom.mirror.mesh.userData.interact.enabled,false);
+  g.story.lightIncense();assert.match(objective(),/1\/3/);
+  g.story.lightIncense();assert.match(objective(),/2\/3/);
+  g.story.lightIncense();assert.match(objective(),/3\/3/);
+  g.world.setRoom('bath');assert.match(objective(),/洗手盆/);
+  assert.match(objective(),/撳 E/);
+  assert.equal(g.world.bathRoom.mirror.mesh.userData.interact.enabled,true);
+  assert.equal(g.story.lookMirror(),true);
+  assert.equal(g.world.bathRoom.mirror.mesh.userData.interact.enabled,false);
+  const tap=g.events.filter(e=>e.name==='subtitle').at(-1);assert.ok(tap);
+});
+
+test('gentle mirror encounter describes the empty reflection without changing scare behavior', () => {
+  const g=game(true);reachMirror(g);
+  const mirrorLine=g.events.filter(e=>e.name==='subtitle').at(-1)?.args[0];
+  assert.equal(mirrorLine,'我個倒影呢？');
+  assert.equal(g.world.bathRoom.ghost.visible,false);
 });
 
 test('mirror interaction and gaze share incense prerequisites', () => {
