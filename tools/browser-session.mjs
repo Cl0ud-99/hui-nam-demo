@@ -38,14 +38,15 @@ export class CDP {
   close() { this.cancel(); this.socket.close(); }
 }
 
-export async function launchBrowser() {
+export async function launchBrowser({ hideScrollbars = true } = {}) {
   const choices = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean);
   let executable;
   for (const file of choices) { try { await fs.access(file); executable = file; break; } catch {} }
   if (!executable) throw Error('Chrome not found; set CHROME_PATH');
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'huinam-webgl-'));
   const proc = spawn(executable, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile,
-    '--window-size=1280,720', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars',
+    '--window-size=1280,720', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+    ...(hideScrollbars ? ['--hide-scrollbars'] : []),
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     '--force-device-scale-factor=1', '--use-angle=d3d11', 'about:blank'], { stdio: 'ignore' });
   let spawnError; proc.on('error', e => { spawnError = e; });

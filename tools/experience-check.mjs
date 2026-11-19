@@ -8,7 +8,7 @@ const out=path.resolve(ix<0?'../hui-nam-round3-evidence/experience.json':args[ix
 const report={checks:[],errors:[],consoleErrors:[]};
 const run=await start({port:0,open:false});let browser;
 try{
- browser=await launchBrowser();const {cdp}=browser;
+ browser=await launchBrowser({hideScrollbars:false});const {cdp}=browser;
  report.browser=await cdp.send('Browser.getVersion');
  const {targetId}=await cdp.send('Target.createTarget',{url:'about:blank'});
  const {sessionId:sid}=await cdp.send('Target.attachToTarget',{targetId,flatten:true});
@@ -28,10 +28,49 @@ try{
  await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:fixedSeed},sid);
  await cdp.send('Page.navigate',{url:run.url+'?quality=medium'},sid);
  await waitFor('Boolean(window.__W)&&document.getElementById("boot").style.display==="none"','game boot',120000);
- await cdp.send('Emulation.setDeviceMetricsOverride',{width:901,height:102,deviceScaleFactor:1,mobile:false},sid);
- const homeLayout=await evaluate('({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,menuWidth:document.querySelector("#menu .left").clientWidth,menuScrollWidth:document.querySelector("#menu .left").scrollWidth})');
- assert.equal(homeLayout.documentWidth,homeLayout.viewport,'document should not scroll horizontally');assert.equal(homeLayout.bodyWidth,homeLayout.viewport,'body should not scroll horizontally');assert.equal(homeLayout.menuScrollWidth,homeLayout.menuWidth,'menu should not show a horizontal scrollbar');
- report.checks.push({name:'home has no horizontal scrollbar at 901px',layout:homeLayout});await screenshot('home-901px-no-horizontal-scroll');
+ const readHomeLayout=()=>evaluate(`(() => {
+  const panel = document.querySelector('#menu .left');
+  return {
+   viewport: [innerWidth, innerHeight],
+   documentWidth: document.documentElement.scrollWidth,
+   bodyWidth: document.body.scrollWidth,
+   menuWidth: panel.clientWidth,
+   menuScrollWidth: panel.scrollWidth,
+   menuScrollTop: panel.scrollTop,
+   scrollbarHeight: panel.offsetHeight - panel.clientHeight,
+  };
+ })()`);
+ const assertHomeFits=(layout,label)=>{
+  assert.equal(layout.documentWidth,layout.viewport[0],label+' document width');
+  assert.equal(layout.bodyWidth,layout.viewport[0],label+' body width');
+  assert.equal(layout.menuScrollWidth,layout.menuWidth,label+' menu width');
+  assert.equal(layout.scrollbarHeight,0,label+' horizontal scrollbar height');
+ };
+ const homeViews=[];
+ for(const [width,height] of [[1280,720],[960,540],[600,800],[901,102]]){
+  await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false},sid);
+  const layout=await readHomeLayout();
+  assert.deepEqual(layout.viewport,[width,height]);
+  assertHomeFits(layout,width+'x'+height);
+  homeViews.push(layout);
+ }
+ const hoverPoint=await evaluate(`(() => {
+  const button = document.querySelector('#menu [data-act=settings]');
+  button.scrollIntoView({ block: 'center', inline: 'nearest' });
+  const rect = button.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+ })()`);
+ await cdp.send('Input.dispatchMouseEvent',{type:'mouseMoved',...hoverPoint},sid);
+ await waitFor(`(() => {
+  const button = document.querySelector('#menu [data-act=settings]');
+  return button.matches(':hover') && button.getAnimations().length === 0;
+ })()`,'hover the last home menu button');
+ const hoveredHome=await readHomeLayout();
+ assertHomeFits(hoveredHome,'901x102 hovered menu');
+ assert.ok(hoveredHome.menuScrollTop>0,'short home menu can scroll down to Settings');
+ report.checks.push({name:'home fits four viewports and keeps vertical scrolling on hover',homeViews,hoveredHome});
+ await screenshot('home-901px-no-horizontal-scroll');
+ await evaluate('document.querySelector("#menu .left").scrollTop=0');
  await cdp.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false},sid);
  await click('#menu [data-act=settings]');await waitFor('document.getElementById("settings").open','settings opens');
  const bounds=async()=>evaluate('(()=>{const d=document.getElementById("settings"),r=d.getBoundingClientRect(),b=d.querySelector(".settings-actions button").getBoundingClientRect();return {viewport:[innerWidth,innerHeight],dialog:[r.x,r.y,r.width,r.height],done:[b.x,b.y,b.width,b.height],scroll:d.querySelector(".settings-scroll").scrollHeight}})()');

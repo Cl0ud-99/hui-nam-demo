@@ -44,11 +44,12 @@
   .titlemeta .rule{width:34px;height:1px;background:#6c2b25;margin:12px 0 16px}
   .titlemeta .sub{font-family:var(--serif);font-size:15px;line-height:2;color:#8f8677;letter-spacing:.18em}
   .titlemeta .sub b{color:#b8443a;font-weight:400}
-  nav{display:flex;flex-direction:column;gap:2px}
+  /* Keep room for the button hover motion and its keyboard focus outline. */
+  nav{--hover-shift:6px;display:flex;flex-direction:column;gap:2px;padding-inline-end:calc(var(--hover-shift) + 6px)}
   nav button{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:18px;padding:8px 0;
     font-family:var(--serif);font-size:24px;line-height:1.25;letter-spacing:.3em;color:#9c9385;transition:color .25s, transform .25s}
   nav button .idx{font-family:var(--sans);font-size:10px;letter-spacing:.2em;color:#5e564c;width:26px}
-  nav button:hover{color:#efe6d6;transform:translateX(6px)}
+  nav button:hover{color:#efe6d6;transform:translateX(var(--hover-shift))}
   nav button:hover .idx{color:var(--red-bright)}
   nav button small{font-family:var(--sans);font-size:10px;letter-spacing:.24em;color:#5f574d}
   .foot{font-family:var(--sans);font-size:10.5px;letter-spacing:.2em;color:#5c544a;line-height:2.1}
