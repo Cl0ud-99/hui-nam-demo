@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M, posterMat, decalMat } from '../core/materials.js';
 import { T } from '../core/textures.js';
-import { box, cyl, mesh, planeGeo, rand, clamp } from '../core/util.js';
+import { box, cyl, mesh, planeGeo, rand, clamp, damp } from '../core/util.js';
 import { wallGroup } from './buildutil.js';
 import { makeDoor } from './fixtures.js';
 import {
@@ -122,6 +122,31 @@ export function buildApartment(W) {
     label: '浴室', mat: M.doorBath, knob: true, openAngle: Math.PI / 2,
   });
   g.add(bathDoor.root);
+
+  // A warm spill from the bottom of the door, without adding a room light or shadows.
+  const spillLength = 1.24;
+  const spillGeo = new THREE.PlaneGeometry(spillLength, 0.86, 10, 8);
+  const uv = spillGeo.getAttribute('uv');
+  const colors = [];
+  for (let i = 0; i < uv.count; i++) {
+    const edge = Math.abs(uv.getY(i) * 2 - 1);
+    colors.push(1, 1, 1, uv.getX(i) ** 2.8 * (1 - edge ** 6));
+  }
+  spillGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  const spillMat = new THREE.MeshBasicMaterial({ color: 0xffc28d, vertexColors: true,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
+  const bathDoorGlow = new THREE.Mesh(spillGeo, spillMat);
+  bathDoorGlow.rotation.x = -Math.PI / 2;
+  bathDoorGlow.position.set(bathDoor.root.position.x - 0.022 - spillLength / 2, y0 + 0.024, bathDoor.root.position.z);
+  bathDoorGlow.userData.dynamic = true;
+  g.add(bathDoorGlow);
+  let bathDoorCue = false;
+  const setBathDoorCue = (on) => { bathDoorCue = Boolean(on); };
+  W.animate((_t, dt) => {
+    const target = bathDoorCue ? (bathDoor.isOpen() ? 0.32 : 0.64) : 0;
+    const next = damp(spillMat.opacity, target, 4.5, dt);
+    spillMat.opacity = Math.abs(next - target) < 0.001 ? target : next;
+  });
 
   // ---------------------------------------------------------------- rug
   // painted here instead of reusing dirty_carpet: that scan sits at 0.20 luminance, so any tint
@@ -489,5 +514,5 @@ export function buildApartment(W) {
   W.room('apt', { x0, x1, z0, z1, y0 });
   W.onEnter('apt', () => W.audio?.setAmbience('apt'));
   W.onEnter('apt', () => W.hud.room('三樓 · 陳宅'));
-  return { altar, entry, tv, bathDoor, bedDoor };
+  return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue };
 }

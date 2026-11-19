@@ -61,7 +61,7 @@ async function boot() {
 
   ui.boot(0.8);
   buildAlley(world);
-  buildShop(world);
+  world.shopRoom = buildShop(world);
   buildStairs(world);
   const apt = buildApartment(world);
   const bath = buildBathroom(world);
@@ -169,11 +169,10 @@ async function boot() {
   };
 
   // hotspots for story props
-  world.hotspot({ x: -1.35, y: 1.12, z: 2.62, w: 0.3, h: 0.2, d: 0.2, prompt: '開收音機', use: () => { audio._burst({ freq: 900, q: 0.6, dur: 0.5, gain: 0.05 }); ui.subtitle('沙沙……「……返到嚟，就唔好走。」', 4200); } });
   world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: '睇賬簿', use: () => ui.subtitle('最後一頁：十月廿三，晴。欠陳太 三百六十元。', 4600) });
   world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: '上香', use: () => story.lightIncense() });
   const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: '望鏡', range: 2.1, use: () => story.lookMirror() });
-  mirrorInteraction.enabled = false; // The story enables it when the player enters the bathroom.
+  mirrorInteraction.enabled = false; // The story enables it in the bathroom after three sticks.
   world.hotspot({ x: 0.35, y: 5.15, z: 5.86, w: 1.7, h: 1.3, d: 0.3, prompt: '望出窗外', use: () => ui.subtitle('樓下嘅巷，有人企喺雨入面，抬頭望住你。', 5200) });
 
   ui.boot(0.94);
@@ -314,7 +313,7 @@ async function boot() {
       player.update(dt);
       world.updatePlayerProxy(player);
       session.update(dt);
-      const hov = player.enabled ? player.hover : null;
+      const hov = player.enabled && player.hover?.enabled ? player.hover : null;
       ui.prompt(hov ? (typeof hov.prompt === 'function' ? hov.prompt() : hov.prompt) : null);
     }
 

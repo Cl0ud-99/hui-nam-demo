@@ -38239,6 +38239,11 @@ void main() {
     radioLed.visible = false;
     rd.add(radioLed);
     let radioOn = false;
+    const setRadioOn = (on) => {
+      radioOn = Boolean(on);
+      radioLed.visible = radioOn;
+      W.audio?.radioStatic(radioOn);
+    };
     W.hotspot({
       x: -1.35,
       y: 1.16,
@@ -38248,12 +38253,7 @@ void main() {
       d: 0.4,
       prompt: () => radioOn ? "\u95DC\u6536\u97F3\u6A5F" : "\u958B\u6536\u97F3\u6A5F",
       range: 2,
-      use: () => {
-        radioOn = !radioOn;
-        radioLed.visible = radioOn;
-        W.audio?.radioStatic(radioOn);
-        W.hud?.subtitle?.(radioOn ? "\u6C99\u6C99\u2026\u2026\u6709\u4EBA\u55BA\u5EA6\u8B1B\u5622\u3002" : "\u6536\u97F3\u6A5F\u7184\u5497\u3002", 2600);
-      }
+      use: () => W.story?.useRadio()
     });
     const led = new Mesh(new PlaneGeometry(0.28, 0.2), new MeshStandardMaterial({
       map: T.art.newspaper,
@@ -38517,7 +38517,9 @@ void main() {
     W.room("shop", { x0, x1, z0, z1, y0: 0 });
     W.onEnter("shop", () => W.audio?.setAmbience("shop"));
     W.onEnter("shop", () => W.hud.room("\u798F\u5B89\u5802 \xB7 \u85E5\u884C"));
-    return { door, backDoor };
+    return { door, backDoor, get radioOn() {
+      return radioOn;
+    }, setRadioOn };
   }
 
   // src/world/stairs.js
@@ -38905,6 +38907,37 @@ void main() {
       openAngle: Math.PI / 2
     });
     g.add(bathDoor.root);
+    const spillLength = 1.24;
+    const spillGeo = new PlaneGeometry(spillLength, 0.86, 10, 8);
+    const uv = spillGeo.getAttribute("uv");
+    const colors = [];
+    for (let i = 0; i < uv.count; i++) {
+      const edge = Math.abs(uv.getY(i) * 2 - 1);
+      colors.push(1, 1, 1, uv.getX(i) ** 2.8 * (1 - edge ** 6));
+    }
+    spillGeo.setAttribute("color", new Float32BufferAttribute(colors, 4));
+    const spillMat = new MeshBasicMaterial({
+      color: 16761485,
+      vertexColors: true,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      opacity: 0
+    });
+    const bathDoorGlow = new Mesh(spillGeo, spillMat);
+    bathDoorGlow.rotation.x = -Math.PI / 2;
+    bathDoorGlow.position.set(bathDoor.root.position.x - 0.022 - spillLength / 2, y0 + 0.024, bathDoor.root.position.z);
+    bathDoorGlow.userData.dynamic = true;
+    g.add(bathDoorGlow);
+    let bathDoorCue = false;
+    const setBathDoorCue = (on) => {
+      bathDoorCue = Boolean(on);
+    };
+    W.animate((_t, dt) => {
+      const target = bathDoorCue ? bathDoor.isOpen() ? 0.32 : 0.64 : 0;
+      const next = damp2(spillMat.opacity, target, 4.5, dt);
+      spillMat.opacity = Math.abs(next - target) < 1e-3 ? target : next;
+    });
     const rugTex = (() => {
       const c = document.createElement("canvas");
       c.width = 512;
@@ -39342,7 +39375,7 @@ void main() {
     W.room("apt", { x0, x1, z0, z1, y0 });
     W.onEnter("apt", () => W.audio?.setAmbience("apt"));
     W.onEnter("apt", () => W.hud.room("\u4E09\u6A13 \xB7 \u9673\u5B85"));
-    return { altar, entry, tv, bathDoor, bedDoor };
+    return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue };
   }
 
   // src/world/bathroom.js
@@ -39868,6 +39901,8 @@ void main() {
 
   // src/world/story.js
   var INCENSE_LINES = ["\u7B2C\u4E00\u70B7\uFF0C\u4FDD\u5E73\u5B89\u3002", "\u7B2C\u4E8C\u70B7\uFF0C\u4FDD\u5718\u5713\u3002", "\u7B2C\u4E09\u70B7\u2026\u2026\u4FDD\u4F60\u8FD4\u5514\u5230\u53BB\u3002"];
+  var DRIP_OFFSETS_MS = [0, 220, 770];
+  var DRIP_CYCLE_MS = 1800;
   var initialFlags = () => ({ shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false });
   var Story = class {
     constructor({ world, ui, audio, player, camera, gentle = false }) {
@@ -39882,7 +39917,8 @@ void main() {
       this.busy = false;
       this.paused = true;
       this.started = false;
-      this._mirrorTimer = 0;
+      this._radioCueId = 0;
+      this._resetMirrorCue();
       this._makeGhosts();
     }
     _makeGhosts() {
@@ -39924,7 +39960,10 @@ void main() {
       this.flag = initialFlags();
       this.busy = false;
       this.started = false;
-      this._mirrorTimer = 0;
+      this._resetMirrorCue();
+      this._syncMirrorInteraction();
+      this._setRadio(false);
+      this.w.aptRoom?.setBathDoorCue?.(false);
       this.stairGhost.visible = false;
       this.bedGhost.visible = false;
       this.bedGhost.position.set(0.4, 3.6, 5.55);
@@ -39941,8 +39980,9 @@ void main() {
     }
     onRoom(id) {
       if (this.paused || !this.started || this.flag.ended) return;
-      const mirrorInteraction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
-      if (mirrorInteraction) mirrorInteraction.enabled = id === "bath" && !this.flag.mirror;
+      this._syncMirrorInteraction();
+      if (id !== "bath") this._resetMirrorCue();
+      if (id !== "shop" && this.w.shopRoom?.radioOn) this._setRadio(false);
       if (id === "shop" && !this.flag.shop) {
         this.flag.shop = true;
         this.ui.objective("\u7A7F\u904E\u85E5\u884C\uFF0C\u884C\u5F8C\u6A13\u68AF\u3002");
@@ -39988,6 +40028,38 @@ void main() {
         this.timeline.after(3020, () => this.ui.subtitle("\u6A13\u4E0A\u6709\u4EBA\u3002", 3600));
       });
     }
+    _setRadio(on) {
+      this._radioCueId++;
+      this.w.shopRoom?.setRadioOn?.(on);
+    }
+    useRadio() {
+      const shop = this.w.shopRoom;
+      if (this.paused || !this.started || this.flag.ended || this.w.currentRoom !== "shop" || !shop) return;
+      this._setRadio(!shop.radioOn);
+      if (!shop.radioOn) {
+        this.ui.subtitle("\u6536\u97F3\u6A5F\u7184\u5497\u3002", 2600);
+        return;
+      }
+      this.ui.subtitle("\u6C99\u6C99\u2026\u2026\u6EF4\u3001\u6EF4\u2026\u2026\u6EF4\u3002\u4F3C\u4FC2\u6C34\u8072\u3002", 3600);
+      const cueId = this._radioCueId;
+      this._playDripCue("radio", 300, () => this.w.currentRoom === "shop" && this._radioCueId === cueId);
+    }
+    _playDripCue(source, delay, isCurrent) {
+      DRIP_OFFSETS_MS.forEach((offset, beat) => this.timeline.after(delay + offset, () => {
+        if (!isCurrent()) return;
+        const hall = source === "hall";
+        this.audio.clueDrip(beat, { source, level: hall ? 0.62 : 0.77, pan: hall ? this._bathDoorPan() : 0 });
+      }));
+    }
+    _bathDoorPan() {
+      const door = this.w.aptRoom?.bathDoor?.root;
+      if (!door) return 0;
+      const toward = door.getWorldPosition(new Vector3()).sub(this.camera.position);
+      const forward = this.camera.getWorldDirection(new Vector3());
+      toward.y = 0;
+      const right = new Vector3(-forward.z, 0, forward.x).normalize();
+      return toward.normalize().dot(right) * 0.8;
+    }
     lightIncense() {
       if (this.paused || !this.started || this.flag.ended) return;
       if (this.flag.incenseDone) {
@@ -40000,11 +40072,21 @@ void main() {
       this.ui.objective(this.flag.incenseDone ? `\u9999\u5DF2\u9EDE\u6652\uFF08${progress}\uFF09\u3002\u53BB\u6D74\u5BA4\u671B\u93E1\u3002` : `\u9EDE\u9999\uFF08${progress}\uFF09\u3002`);
       this.audio.matchStrike();
       this.ui.subtitle(INCENSE_LINES[count2 - 1], 3600);
+      if (count2 === 2) {
+        const inHall = () => this.w.currentRoom === "apt" && !this.flag.mirror;
+        this._playDripCue("hall", 560, inHall);
+        this.timeline.after(1350, () => {
+          if (inHall() && this.flag.incense === 2) this.ui.subtitle("\u8D70\u5ECA\u55F0\u908A\u2026\u2026\u6EF4\u3001\u6EF4\u2026\u2026\u6EF4\u3002", 2700);
+        });
+      }
       if (this.flag.incenseDone) {
+        this.w.aptRoom?.setBathDoorCue?.(true);
+        this._syncMirrorInteraction();
         this.timeline.after(2200, () => {
-          if (this.flag.mirror) return;
+          if (this.flag.mirror || this.w.currentRoom !== "apt") return;
+          const open = this.w.aptRoom?.bathDoor?.isOpen();
           this.audio.whisper();
-          this.ui.subtitle("\u5EF3\u5605\u71C8\uFF0C\u5FFD\u7136\u6697\u5497\u4E00\u534A\u3002", 4200);
+          this.ui.subtitle(open ? "\u6D74\u5BA4\u5165\u9762\u6709\u5149\u3002" : "\u6D74\u5BA4\u9580\u7F45\u900F\u5497\u9053\u5149\u3002", 4200);
           if (!this.gentle) this.player.shake = 6e-3;
         });
         this.timeline.after(4800, () => {
@@ -40031,8 +40113,8 @@ void main() {
       this.flag.mirror = true;
       this.busy = true;
       const bath = this.w.bathRoom;
-      const interaction = bath.mirror?.mesh?.userData.interact;
-      if (interaction) interaction.enabled = false;
+      this._syncMirrorInteraction();
+      this._resetMirrorCue();
       this.ui.objective(null);
       bath.ghost.visible = !this.gentle;
       if (!this.gentle) {
@@ -40050,6 +40132,7 @@ void main() {
         bath.ghost.visible = false;
         this.busy = false;
         bath.setTapOn(false);
+        this.w.aptRoom?.setBathDoorCue?.(false);
         this.ui.objective("\u8FD4\u51FA\u5EF3\u3002");
         this.ui.subtitle("\u6C34\u8072\u505C\u5497\u3002", 2600);
         this._checkBedroom();
@@ -40102,22 +40185,35 @@ void main() {
         this.onEnd?.();
       });
     }
+    _syncMirrorInteraction() {
+      const interaction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
+      if (interaction) interaction.enabled = this.w.currentRoom === "bath" && this.flag.incenseDone && !this.flag.mirror;
+    }
+    _resetMirrorCue() {
+      this._mirrorHeld = 0;
+      this._mirrorBeat = 0;
+      this._nextMirrorDrop = 0.28;
+    }
+    _updateMirrorCue(dt) {
+      const interaction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
+      if (this.w.currentRoom !== "bath" || !interaction?.enabled || this.player.hover !== interaction) {
+        this._resetMirrorCue();
+        return;
+      }
+      this._mirrorHeld += dt;
+      if (this._mirrorHeld < this._nextMirrorDrop) return;
+      const beat = this._mirrorBeat;
+      const level = (0.27 + 0.6 * Math.min(1, this._mirrorHeld / 2.35)) * (this.gentle ? 0.75 : 1);
+      this.audio.clueDrip(beat, { level, source: "bath" });
+      const next = (beat + 1) % DRIP_OFFSETS_MS.length;
+      const nextOffset = next === 0 ? DRIP_CYCLE_MS : DRIP_OFFSETS_MS[next];
+      this._nextMirrorDrop = this._mirrorHeld + (nextOffset - DRIP_OFFSETS_MS[beat]) / 1e3;
+      this._mirrorBeat = next;
+    }
     update(dt) {
       if (this.paused || !this.started) return;
       this.timeline.update(dt);
-      if (this.w.currentRoom === "bath" && this.flag.incenseDone && !this.flag.mirror) {
-        const mesh2 = this.w.bathRoom?.mirror?.mesh;
-        if (mesh2) {
-          const wp = new Vector3();
-          mesh2.getWorldPosition(wp);
-          const to = wp.clone().sub(this.camera.position);
-          const fwd = new Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-          if (to.length() < 2.7 && fwd.dot(to.normalize()) > 0.955) {
-            this._mirrorTimer += dt;
-            if (this._mirrorTimer > 1) this.lookMirror();
-          } else this._mirrorTimer = Math.max(0, this._mirrorTimer - dt * 0.6);
-        }
-      }
+      this._updateMirrorCue(dt);
       this._checkBedroom();
     }
   };
@@ -40694,6 +40790,31 @@ void main() {
       const f = 900 + Math.random() * 1400;
       this._tone({ freq: f, freq2: f * 0.35, dur: 0.09, type: "sine", gain: 0.07 * power, pan: (Math.random() - 0.5) * 0.8, send: 0.7 });
       this._burst({ freq: 3500, q: 2, dur: 0.03, gain: 0.015 * power, pan: (Math.random() - 0.5) * 0.8, send: 0.3 });
+    }
+    // The same three notes read as a radio signal, distant hallway drops, or drops at the mirror.
+    clueDrip(beat, { source = "bath", level = 0.6, pan = 0 } = {}) {
+      if (!this.ready || this._paused || level <= 0) return;
+      const pitch = [1550, 1820, 1270][beat];
+      const radio2 = source === "radio", hall = source === "hall";
+      const freq = pitch * (hall ? 0.76 : 1);
+      const strength = clamp3(level, 0, 1) * (beat === 2 ? 1 : 0.8);
+      this._tone({
+        freq,
+        freq2: freq * (radio2 ? 0.65 : 0.36),
+        dur: beat === 2 ? 0.16 : 0.1,
+        type: radio2 ? "triangle" : "sine",
+        gain: 0.105 * strength,
+        pan,
+        send: radio2 ? 0.1 : 0.55
+      });
+      this._burst({
+        freq: radio2 ? 1650 : hall ? 1800 : 3100,
+        q: 2,
+        dur: 0.04,
+        gain: 0.026 * strength,
+        pan,
+        send: radio2 ? 0.05 : 0.22
+      });
     }
     clockTick() {
       this._burst({ freq: 4200, q: 4, dur: 0.02, gain: 0.03, send: 0.25, pan: 0.2 });
@@ -41609,7 +41730,7 @@ void main() {
     scene.add(fill2);
     ui.boot(0.8);
     buildAlley(world);
-    buildShop(world);
+    world.shopRoom = buildShop(world);
     buildStairs(world);
     const apt = buildApartment(world);
     const bath = buildBathroom(world);
@@ -41705,10 +41826,6 @@ void main() {
         document.exitPointerLock?.();
       }, 6500);
     };
-    world.hotspot({ x: -1.35, y: 1.12, z: 2.62, w: 0.3, h: 0.2, d: 0.2, prompt: "\u958B\u6536\u97F3\u6A5F", use: () => {
-      audio._burst({ freq: 900, q: 0.6, dur: 0.5, gain: 0.05 });
-      ui.subtitle("\u6C99\u6C99\u2026\u2026\u300C\u2026\u2026\u8FD4\u5230\u569F\uFF0C\u5C31\u5514\u597D\u8D70\u3002\u300D", 4200);
-    } });
     world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: "\u7747\u8CEC\u7C3F", use: () => ui.subtitle("\u6700\u5F8C\u4E00\u9801\uFF1A\u5341\u6708\u5EFF\u4E09\uFF0C\u6674\u3002\u6B20\u9673\u592A \u4E09\u767E\u516D\u5341\u5143\u3002", 4600) });
     world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: "\u4E0A\u9999", use: () => story.lightIncense() });
     const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: "\u671B\u93E1", range: 2.1, use: () => story.lookMirror() });
@@ -41882,7 +41999,7 @@ void main() {
         player.update(dt);
         world.updatePlayerProxy(player);
         session.update(dt);
-        const hov = player.enabled ? player.hover : null;
+        const hov = player.enabled && player.hover?.enabled ? player.hover : null;
         ui.prompt(hov ? typeof hov.prompt === "function" ? hov.prompt() : hov.prompt : null);
       }
       if (session.state !== "paused") world.update(dt, t, camera);

@@ -14,14 +14,22 @@ try{
  await cdp.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false},sid);
  await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:fixedSeed},sid);
  await cdp.send('Page.navigate',{url:server.url+'?quality='+report.quality+'&story='+(report.gentle?'1':'0')},sid);
- for(let i=0;i<240;i++){const ready=await cdp.evaluate(sid,'Boolean(window.__W)',120000);if(ready)break;await new Promise(r=>setTimeout(r,250));if(i===239)throw Error('boot timeout')}
- await cdp.evaluate(sid, "window.__manual=true;document.querySelector('[data-act=play]').click();window.__manual=true;__W.setState('play')");
- const probe=await cdp.evaluate(sid, '('+walkInPage.toString()+')('+JSON.stringify(args.includes('--pause-ending'))+')',120000);
+ const waitFor=async(expr,label,timeout)=>{
+  const deadline=Date.now()+timeout;
+  while(Date.now()<deadline){if(await cdp.evaluate(sid,expr))return;await new Promise(resolve=>setTimeout(resolve,50));}
+  throw Error('timeout: '+label);
+ };
+ await waitFor('Boolean(window.__W)&&document.getElementById("boot").style.display==="none"','game boot',120000);
+ const point=await cdp.evaluate(sid,"(()=>{window.__manual=true;const r=document.querySelector('#menu [data-act=play]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+ for(const type of ['mouseMoved','mousePressed','mouseReleased'])await cdp.send('Input.dispatchMouseEvent',{type,...point,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})},sid);
+ await waitFor('__W.session.state==="play"&&__W.audio.ctx?.state==="running"','trusted click starts game and audio',10000);
+ const options={pauseEnding:args.includes('--pause-ending'),radioClue:args.includes('--radio-clue')};
+ const probe=await cdp.evaluate(sid, '('+walkInPage.toString()+')('+JSON.stringify(options)+')',120000);
  report.walk=probe;
  const shot=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},sid);
  await fs.mkdir(path.dirname(output),{recursive:true});await fs.writeFile(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
  console.log(JSON.stringify({output,mode:report.gentle?'gentle':'normal',ended:probe.ended,endcard:probe.endcard,checkpoints:probe.checkpoints.length,interactions:probe.interactions.length,failures:probe.failures,errors:report.errors,consoleErrors:report.consoleErrors}));
- if(!probe.ended||probe.failures.length||report.errors.length||report.consoleErrors.length)process.exitCode=1;
+ if(!probe.ended||!probe.endcard||probe.failures.length||report.errors.length||report.consoleErrors.length)process.exitCode=1;
  await cdp.send('Target.closeTarget',{targetId});
 }catch(e){report.fatal=e.stack;process.exitCode=1;console.error(e)}finally{
  try { await fs.mkdir(path.dirname(output),{recursive:true});await fs.writeFile(output,JSON.stringify(report,null,2)); }
@@ -30,9 +38,14 @@ try{
  await new Promise(r=>server.server.close(r));
 }
 
-async function walkInPage(pauseEnding=false){
- const W=window.__W,{world,player,camera,engine,session,story}=W;
- const checkpoints=[],failures=[],interactions=[];let t=0,steps=0,maxRise=0;
+async function walkInPage({pauseEnding=false,radioClue=false}={}){
+ const W=window.__W,{world,player,camera,engine,session,story,audio}=W;
+ const checkpoints=[],failures=[],interactions=[],drips=[];let t=0,steps=0,maxRise=0;
+ const synthesizeDrip=audio.clueDrip.bind(audio);
+ audio.clueDrip=(beat,options)=>{drips.push({beat,...options,time:story.timeline.time,audioState:audio.ctx?.state});synthesizeDrip(beat,options)};
+ const notes=source=>drips.filter(d=>d.source===source);
+ const isMotif=source=>notes(source).slice(0,3).map(d=>d.beat).join() === '0,1,2';
+ const check=(ok,label)=>{if(!ok)failures.push({label});};
  const log=(name)=>checkpoints.push({name,pos:player.pos.toArray(),room:world.currentRoom,flags:{...story.flag}});
  const step=(n=1)=>{for(let i=0;i<n;i++){const y=player.pos.y;player.update(1/60);world.updatePlayerProxy(player);session.update(1/60);world.update(1/60,t+=1/60,camera);maxRise=Math.max(maxRise,player.pos.y-y);steps++;if(steps%8===0){camera.updateMatrixWorld();engine.render(0)}}};
  const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
@@ -56,19 +69,54 @@ async function walkInPage(pauseEnding=false){
  };
  // The route uses the physical corridor and the full U-shaped staircase.
  const route=[[-1,9,'alley'],[1.17,7,'shop approach'],[1.17,5,'shop inside'],[1.3,4.2,'shop aisle'],[1.3,1.5,'past counter'],[0,1.5,'back aisle'],[0,-.4,'back door approach'],[0,-1.45,'stairs base'],[0,-4.6,'first landing'],[0,-6.1,'landing rear'],[1.05,-6.1,'upper start'],[.95,-3.2,'upper landing'],[1.05,-1.55,'apartment approach'],[1.05,0,'apartment inside'],[-1.7,1,'altar approach'],[-2.8,.25,'altar']];
- for(const [x,z,label] of route)if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+ for(const [x,z,label] of route){
+  if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+  if(label==='shop aisle'&&radioClue){
+   if(!await move(-0.6,3.82,'radio approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   const radios=world.interactables.filter(i=>(typeof i.prompt==='function'?i.prompt():i.prompt)==='開收音機');
+   if(radios.length!==1)throw Error('expected one radio interaction');
+   const radio=radios[0];
+   check(interact(radio)&&world.shopRoom.radioOn,'E starts the optional radio');
+   step(80);
+   check(isMotif('radio'),'radio plays two close drips and one delayed drip');
+   check(interact(radio)&&!world.shopRoom.radioOn,'E switches the radio off again');
+   if(!await move(x,z,'return to shop aisle'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+  }
+ }
  const incense=world.interactables.find(i=>i.prompt==='上香');
  if(!incense)throw Error('incense hotspot missing');
- for(let i=0;i<3;i++)if(!interact(incense)){failures.push({label:'incense raycast'});break}
+ const glow=world.aptRoom.bathDoorGlow.material;
+ check(interact(incense)&&story.flag.incense===1,'first incense lights');
+ check(!notes('hall').length&&glow.opacity===0,'no hallway cue after the first stick');
+ check(interact(incense)&&story.flag.incense===2,'second incense lights');
+ step(72);
+ check(isMotif('hall')&&glow.opacity===0,'second incense plays the hallway motif but not the glow');
+ check(interact(incense)&&story.flag.incense===3,'third incense lights');
  key('KeyW',false);step(300);log('incense done');
+ check(glow.opacity>0.5&&!world.aptRoom.bathDoor.isOpen(),'third incense lights the closed bathroom threshold');
+ checkpoints.push({name:'bath threshold cue before entry',opacity:glow.opacity});
  for(const [x,z,label] of [[0,1.5,'living'],[.5,2.5,'bedroom door'],[.5,4.15,'bedroom corridor'],[1.9,4.15,'bath doorway']])if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
  const mirror=world.interactables.find(i=>i.prompt==='望鏡');
  const checkMirrorPrompt=(label)=>{const pos=mirror.mesh.getWorldPosition(new W.THREE.Vector3()),d=pos.clone().sub(camera.position);player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();const hit=player.hover===mirror;checkpoints.push({name:label,pos:player.pos.toArray(),room:world.currentRoom,prompt:hit?'E 望鏡':null,hover:typeof player.hover?.prompt==='function'?player.hover.prompt():player.hover?.prompt||null,bathDoorOpen:world.aptRoom.bathDoor.isOpen()});if(!hit)failures.push({label:label+' cannot see mirror'});return hit;};
- const doorwayMirrorPrompt=checkMirrorPrompt('bath doorway line of sight to mirror');
+ checkMirrorPrompt('bath doorway line of sight to mirror');
  if(!await move(2.5,4.4,'bath sink approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
  checkMirrorPrompt('sink approach line of sight to mirror');
- if(!interact(mirror)&&!story.flag.mirror)failures.push({label:'mirror raycast'});
- step(330);log('mirror done');
+ step(240); // Longer than the old auto-trigger: the player has not pressed E yet.
+ const held=notes('bath');
+ check(!story.flag.mirror&&!world.bathRoom.ghost.visible,'aiming for four seconds does not trigger the mirror scene');
+ check(isMotif('bath')&&held.at(-1).level>held[0].level,'aiming increases the shared water cue');
+ checkpoints.push({name:'four seconds of mirror aim without E',mirrorTriggered:story.flag.mirror,dropLevels:held.map(d=>d.level)});
+ player.yaw+=Math.PI;player.applyCamera(0);player.probe();step(90);
+ check(notes('bath').length===held.length,'looking away stops the cue');
+ check(interact(mirror)&&story.flag.mirror,'only the mirror E action advances the story');
+ const line=document.getElementById('subtitle').textContent;
+ check(line===(story.gentle?'我個倒影呢？':'鏡裡面……企咗個人。'),'mirror subtitle matches the selected mode');
+ check(world.bathRoom.ghost.visible===!story.gentle&&!world.playerProxy.visible,'story apparition remains separate from the player reflection');
+ step(410);log('mirror done');
+ check(glow.opacity<0.01,'threshold cue fades after the mirror encounter');
+ check(document.querySelector('#objective').textContent.includes('返出廳。'),'scene directs the player back to the living room');
+ check(drips.every(d=>d.audioState==='running'),'all clue notes reached a running Web Audio context');
+ if(!radioClue)check(notes('radio').length===0,'normal completion does not require the optional radio');
  for(const [x,z,label] of [[1.2,4.15,'leave bath'],[.5,4.15,'leave corridor'],[.5,2.5,'return living'],[.5,4,'enter ending']])if(!await move(x,z,label))break;
  if(pauseEnding){
   W.controls.pause('驗證結尾中斷');
@@ -79,5 +127,5 @@ async function walkInPage(pauseEnding=false){
   log('ending resumed after pause');
  }
  key('KeyW',false);step(260);engine.render(0);log('ending');
- return {checkpoints,failures,interactions,ended:story.flag.ended,endcard:document.getElementById('endcard').classList.contains('on'),maxRise,steps};
+ return {checkpoints,failures,interactions,drips,ended:story.flag.ended,endcard:document.getElementById('endcard').classList.contains('on'),maxRise,steps};
 }

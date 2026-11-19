@@ -42,3 +42,25 @@ test('volume changes are clamped, stored before audio init, and applied to the m
   audio.setVolume(0);audio.setVolume(3);audio.setVolume(NaN);
   assert.equal(audio.volume,1);assert.deepEqual(values,[[0,10,.03],[1,10,.03]]);
 });
+
+test('the shared water cue keeps its pitches in the mirror and radio but changes timbre', () => {
+  const audio = new AudioEngine();
+  const tones = [], bursts = [];
+  audio._tone = (note) => tones.push(note);
+  audio._burst = (note) => bursts.push(note);
+  audio.clueDrip(0);
+  assert.equal(tones.length, 0);
+  audio.ready = true;
+  audio.clueDrip(0, { source: 'radio', level: 0.3 });
+  audio.clueDrip(0, { source: 'bath', level: 0.8 });
+  audio.clueDrip(0, { source: 'hall', pan: 0.7 });
+  assert.equal(tones[0].freq, tones[1].freq);
+  assert.notEqual(tones[0].type, tones[1].type);
+  assert.ok(tones[1].gain > tones[0].gain);
+  assert.ok(tones[2].freq < tones[1].freq);
+  assert.equal(tones[2].pan, 0.7);
+  assert.equal(bursts[2].pan, 0.7);
+  audio.setPaused(true);
+  audio.clueDrip(0);
+  assert.equal(tones.length, 3);
+});

@@ -214,16 +214,16 @@ export function buildShop(W) {
   );
   radioLed.position.set(0.045, 0.112, 0.052); radioLed.visible = false; rd.add(radioLed);
   let radioOn = false;
+  const setRadioOn = (on) => {
+    radioOn = Boolean(on);
+    radioLed.visible = radioOn;
+    W.audio?.radioStatic(radioOn);
+  };
   W.hotspot({
     x: -1.35, y: 1.16, z: 2.6, w: 0.44, h: 0.32, d: 0.4,
     prompt: () => (radioOn ? '關收音機' : '開收音機'),
     range: 2.0,
-    use: () => {
-      radioOn = !radioOn;
-      radioLed.visible = radioOn;
-      W.audio?.radioStatic(radioOn);
-      W.hud?.subtitle?.(radioOn ? '沙沙……有人喺度講嘢。' : '收音機熄咗。', 2600);
-    },
+    use: () => W.story?.useRadio(),
   });
   const led = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.2), new THREE.MeshStandardMaterial({
     map: T.art.newspaper, color: 0xd8ccb2, roughness: 1,
@@ -437,5 +437,5 @@ export function buildShop(W) {
   W.room('shop', { x0, x1, z0, z1, y0: 0 });
   W.onEnter('shop', () => W.audio?.setAmbience('shop'));
   W.onEnter('shop', () => W.hud.room('福安堂 · 藥行'));
-  return { door, backDoor };
+  return { door, backDoor, get radioOn() { return radioOn; }, setRadioOn };
 }

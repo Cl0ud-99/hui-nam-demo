@@ -18,9 +18,12 @@ function game(gentle = false) {
     get tapOn() { return tapOn; },
     setTapOn(on) { tapOn = on; water.visible = on; record.water(on); },
   };
-  let doorOpen = false;
+  let doorOpen = false, radioOn = false, bathDoorCue = false;
   const bedDoor = { setOpen(v) { doorOpen = v; } };
-  world.aptRoom = { bedDoor };
+  const bathDoor = { root: new THREE.Object3D(), isOpen: () => false };
+  bathDoor.root.position.set(2, 0, 0);
+  world.aptRoom = { bedDoor, bathDoor, setBathDoorCue(on) { bathDoorCue = on; } };
+  world.shopRoom = { get radioOn() { return radioOn; }, setRadioOn(on) { radioOn = on; } };
   world.doors = [bedDoor];
   const player = { enabled: false, keys: {}, pos: new THREE.Vector3(0, 0, 0), yaw: 0, shake: 0 };
   const camera = new THREE.PerspectiveCamera();
@@ -29,7 +32,8 @@ function game(gentle = false) {
   const session = new GameSession({ world, story, player, audio: record, ui: record });
   world.story = story;
   world.setRoom('alley');
-  return { world, story, session, player, camera, events, get doorOpen() { return doorOpen; } };
+  return { world, story, session, player, camera, events, mirrorInteraction: mirrorMesh.userData.interact,
+    get doorOpen() { return doorOpen; }, get bathDoorCue() { return bathDoorCue; } };
 }
 
 function reachMirror(g) {
@@ -72,14 +76,19 @@ test('main story completes once after returning to living room and entering bedr
   assert.equal(ends, 1);
 });
 
-test('pause freezes mirror gaze and scheduled scare, then resumes remaining time', () => {
+test('pause freezes the mirror sound buildup and the scare scheduled after interacting', () => {
   const g = game(); g.session.start();
   for (let i = 0; i < 3; i++) g.story.lightIncense();
-  g.world.setRoom('bath');
+  g.world.setRoom('bath'); g.player.hover = g.mirrorInteraction;
+  g.session.update(0.18);
   g.session.setState('paused'); g.session.update(20); g.story.update(20);
+  assert.equal(g.events.filter(e => e.name === 'clueDrip').length, 0);
+  g.session.setState('play'); g.session.update(0.08);
+  assert.equal(g.events.filter(e => e.name === 'clueDrip').length, 0);
+  g.session.update(0.04);
+  assert.equal(g.events.filter(e => e.name === 'clueDrip').length, 1);
   assert.equal(g.story.flag.mirror, false);
-  g.session.setState('play'); g.session.update(1.1);
-  assert.equal(g.story.flag.mirror, true);
+  assert.equal(g.story.lookMirror(), true);
   g.session.update(2);
   g.player.keys.KeyW = true;
   g.session.setState('paused'); g.session.update(30); g.story.update(30);
@@ -97,13 +106,17 @@ test('incense prompts expose count and the bathroom objective gives the mirror a
   assert.equal(g.world.bathRoom.mirror.mesh.userData.interact.enabled,false);
   g.story.lightIncense();assert.match(objective(),/1\/3/);
   g.story.lightIncense();assert.match(objective(),/2\/3/);
+  assert.equal(g.bathDoorCue, false);
   g.story.lightIncense();assert.match(objective(),/3\/3/);
+  assert.equal(g.bathDoorCue, true);
   g.world.setRoom('bath');assert.match(objective(),/洗手盆/);
   assert.match(objective(),/撳 E/);
   assert.equal(g.world.bathRoom.mirror.mesh.userData.interact.enabled,true);
   assert.equal(g.story.lookMirror(),true);
   assert.equal(g.world.bathRoom.mirror.mesh.userData.interact.enabled,false);
-  const tap=g.events.filter(e=>e.name==='subtitle').at(-1);assert.ok(tap);
+  g.session.update(5.3);
+  assert.equal(g.bathDoorCue, false);
+  assert.equal(objective(), '返出廳。');
 });
 
 test('gentle mirror encounter describes the empty reflection without changing scare behavior', () => {
@@ -113,14 +126,58 @@ test('gentle mirror encounter describes the empty reflection without changing sc
   assert.equal(g.world.bathRoom.ghost.visible,false);
 });
 
-test('mirror interaction and gaze share incense prerequisites', () => {
-  const g = game(); g.session.start(); g.world.setRoom('bath');
-  assert.equal(g.story.lookMirror(), false);
-  g.session.update(3);
-  assert.equal(g.story.flag.mirror, false);
-  for (let i = 0; i < 3; i++) g.story.lightIncense();
-  assert.equal(g.story.lookMirror(), true);
-  assert.equal(g.story.lookMirror(), false, 'mirror beat is single use');
+test('only interacting with the mirror advances the story; holding aim only raises the water cue', () => {
+  for (const gentle of [false, true]) {
+    const g = game(gentle);
+    const drops = () => g.events.filter(e => e.name === 'clueDrip' && e.args[1].source === 'bath');
+    g.session.start(); g.world.setRoom('bath');
+    g.player.hover = g.mirrorInteraction;
+    assert.equal(g.mirrorInteraction.enabled, false);
+    assert.equal(g.story.lookMirror(), false);
+    g.session.update(3);
+    assert.equal(drops().length, 0);
+    for (let i = 0; i < 3; i++) g.story.lightIncense();
+    assert.equal(g.mirrorInteraction.enabled, true);
+    for (let i = 0; i < 240; i++) g.session.update(1 / 60);
+    const motif = drops();
+    assert.equal(g.story.flag.mirror, false);
+    assert.equal(g.world.bathRoom.ghost.visible, false);
+    assert.deepEqual(motif.slice(0, 3).map(e => e.args[0]), [0, 1, 2]);
+    assert.ok(motif.at(-1).args[1].level > motif[0].args[1].level);
+    g.player.hover = null;
+    g.session.update(1);
+    assert.equal(drops().length, motif.length, 'looking away stops new drops');
+    g.player.hover = g.mirrorInteraction;
+    g.session.update(0.3);
+    assert.equal(drops().at(-1).args[0], 0, 'focus restarts the motif at the soft end');
+    assert.ok(drops().at(-1).args[1].level < motif.at(-1).args[1].level);
+    assert.equal(g.story.lookMirror(), true);
+    assert.equal(g.story.lookMirror(), false, 'mirror beat is single use');
+    assert.equal(g.mirrorInteraction.enabled, false);
+  }
+});
+
+test('optional radio and the second incense share the same drip rhythm', () => {
+  const g = game();
+  const beats = (source) => g.events.filter(e => e.name === 'clueDrip' && e.args[1].source === source);
+  g.session.start(); g.world.setRoom('shop'); g.story.useRadio();
+  assert.equal(g.world.shopRoom.radioOn, true);
+  g.session.update(0.31); assert.deepEqual(beats('radio').map(e => e.args[0]), [0]);
+  g.session.update(0.22); assert.deepEqual(beats('radio').map(e => e.args[0]), [0, 1]);
+  g.session.update(0.55); assert.deepEqual(beats('radio').map(e => e.args[0]), [0, 1, 2]);
+
+  g.story.useRadio(); g.story.useRadio(); g.story.useRadio(); // cancel pending notes by switching off
+  g.session.update(1.2);
+  assert.equal(beats('radio').length, 3);
+  g.story.useRadio(); g.world.setRoom('apt');
+  assert.equal(g.world.shopRoom.radioOn, false);
+  g.story.lightIncense(); g.session.update(1.5);
+  assert.equal(beats('hall').length, 0);
+  g.story.lightIncense(); g.session.update(1.4);
+  assert.equal(beats('radio').length, 3, 'no queued station notes after leaving the shop');
+  assert.deepEqual(beats('hall').map(e => e.args[0]), [0, 1, 2]);
+  assert.ok(beats('hall').every(e => e.args[1].pan > 0), 'bathroom is to the right of the camera');
+  assert.match(g.events.filter(e => e.name === 'subtitle').at(-1).args[0], /走廊/);
 });
 
 test('gentle mode retains story and ending without ghost flashes, screech or shake', () => {
@@ -143,6 +200,8 @@ test('restarting clears flags and old timers without duplicating ghosts', () => 
   assert.equal(g.story.flag.mirror, false);
   assert.equal(g.story.flag.ended, false);
   assert.equal(g.world.bathRoom.water.visible, false);
+  assert.equal(g.bathDoorCue, false);
+  assert.equal(g.mirrorInteraction.enabled, false);
   assert.equal(g.world.root.children.length, ghosts);
   g.world.setRoom('alley'); g.session.update(6);
   assert.equal(g.events.filter(e => e.name === 'screech').length, 0);

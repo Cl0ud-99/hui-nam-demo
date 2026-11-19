@@ -290,6 +290,19 @@ export class AudioEngine {
     this._burst({ freq: 3500, q: 2, dur: 0.03, gain: 0.015 * power, pan: (Math.random() - 0.5) * 0.8, send: 0.3 });
   }
 
+  // The same three notes read as a radio signal, distant hallway drops, or drops at the mirror.
+  clueDrip(beat, { source = 'bath', level = 0.6, pan = 0 } = {}) {
+    if (!this.ready || this._paused || level <= 0) return;
+    const pitch = [1550, 1820, 1270][beat];
+    const radio = source === 'radio', hall = source === 'hall';
+    const freq = pitch * (hall ? 0.76 : 1);
+    const strength = clamp(level, 0, 1) * (beat === 2 ? 1 : 0.8);
+    this._tone({ freq, freq2: freq * (radio ? 0.65 : 0.36), dur: beat === 2 ? 0.16 : 0.1,
+      type: radio ? 'triangle' : 'sine', gain: 0.105 * strength, pan, send: radio ? 0.1 : 0.55 });
+    this._burst({ freq: radio ? 1650 : hall ? 1800 : 3100, q: 2, dur: 0.04,
+      gain: 0.026 * strength, pan, send: radio ? 0.05 : 0.22 });
+  }
+
   clockTick() {
     this._burst({ freq: 4200, q: 4, dur: 0.02, gain: 0.03, send: 0.25, pan: 0.2 });
   }

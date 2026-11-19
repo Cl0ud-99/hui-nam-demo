@@ -3,6 +3,10 @@ import { Timeline } from '../core/timeline.js';
 
 const INCENSE_LINES = ['第一炷，保平安。', '第二炷，保團圓。', '第三炷……保你返唔到去。'];
 
+// Two close drops, then a pause before the third. The motif is shared across rooms.
+const DRIP_OFFSETS_MS = [0, 220, 770];
+const DRIP_CYCLE_MS = 1800;
+
 const initialFlags = () => ({ shop: false, stairs: false, apt: false, incense: 0, incenseDone: false, bathroom: false, mirror: false, bedroom: false, ended: false });
 
 export class Story {
@@ -12,7 +16,8 @@ export class Story {
     this.timeline = new Timeline();
     this.flag = initialFlags();
     this.busy = false; this.paused = true; this.started = false;
-    this._mirrorTimer = 0;
+    this._radioCueId = 0;
+    this._resetMirrorCue();
     this._makeGhosts();
   }
 
@@ -47,7 +52,11 @@ export class Story {
 
   reset() {
     this.timeline.clear(); this.flag = initialFlags();
-    this.busy = false; this.started = false; this._mirrorTimer = 0;
+    this.busy = false; this.started = false;
+    this._resetMirrorCue();
+    this._syncMirrorInteraction();
+    this._setRadio(false);
+    this.w.aptRoom?.setBathDoorCue?.(false);
     this.stairGhost.visible = false; this.bedGhost.visible = false;
     this.bedGhost.position.set(0.4, 3.6, 5.55);
     if (this.w.bathRoom?.ghost) this.w.bathRoom.ghost.visible = false;
@@ -65,8 +74,9 @@ export class Story {
 
   onRoom(id) {
     if (this.paused || !this.started || this.flag.ended) return;
-    const mirrorInteraction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
-    if (mirrorInteraction) mirrorInteraction.enabled = id === 'bath' && !this.flag.mirror;
+    this._syncMirrorInteraction();
+    if (id !== 'bath') this._resetMirrorCue();
+    if (id !== 'shop' && this.w.shopRoom?.radioOn) this._setRadio(false);
     if (id === 'shop' && !this.flag.shop) {
       this.flag.shop = true;
       this.ui.objective('穿過藥行，行後樓梯。');
@@ -111,6 +121,42 @@ export class Story {
     });
   }
 
+  _setRadio(on) {
+    this._radioCueId++;
+    this.w.shopRoom?.setRadioOn?.(on);
+  }
+
+  useRadio() {
+    const shop = this.w.shopRoom;
+    if (this.paused || !this.started || this.flag.ended || this.w.currentRoom !== 'shop' || !shop) return;
+    this._setRadio(!shop.radioOn);
+    if (!shop.radioOn) {
+      this.ui.subtitle('收音機熄咗。', 2600);
+      return;
+    }
+    this.ui.subtitle('沙沙……滴、滴……滴。似係水聲。', 3600);
+    const cueId = this._radioCueId;
+    this._playDripCue('radio', 300, () => this.w.currentRoom === 'shop' && this._radioCueId === cueId);
+  }
+
+  _playDripCue(source, delay, isCurrent) {
+    DRIP_OFFSETS_MS.forEach((offset, beat) => this.timeline.after(delay + offset, () => {
+      if (!isCurrent()) return;
+      const hall = source === 'hall';
+      this.audio.clueDrip(beat, { source, level: hall ? 0.62 : 0.77, pan: hall ? this._bathDoorPan() : 0 });
+    }));
+  }
+
+  _bathDoorPan() {
+    const door = this.w.aptRoom?.bathDoor?.root;
+    if (!door) return 0;
+    const toward = door.getWorldPosition(new THREE.Vector3()).sub(this.camera.position);
+    const forward = this.camera.getWorldDirection(new THREE.Vector3());
+    toward.y = 0;
+    const right = new THREE.Vector3(-forward.z, 0, forward.x).normalize();
+    return toward.normalize().dot(right) * 0.8;
+  }
+
   lightIncense() {
     if (this.paused || !this.started || this.flag.ended) return;
     if (this.flag.incenseDone) { this.ui.subtitle('香已經點晒。', 2200); return; }
@@ -120,11 +166,21 @@ export class Story {
     this.ui.objective(this.flag.incenseDone ? `香已點晒（${progress}）。去浴室望鏡。` : `點香（${progress}）。`);
     this.audio.matchStrike();
     this.ui.subtitle(INCENSE_LINES[count - 1], 3600);
+    if (count === 2) {
+      const inHall = () => this.w.currentRoom === 'apt' && !this.flag.mirror;
+      this._playDripCue('hall', 560, inHall);
+      this.timeline.after(1350, () => {
+        if (inHall() && this.flag.incense === 2) this.ui.subtitle('走廊嗰邊……滴、滴……滴。', 2700);
+      });
+    }
     if (this.flag.incenseDone) {
+      this.w.aptRoom?.setBathDoorCue?.(true);
+      this._syncMirrorInteraction();
       this.timeline.after(2200, () => {
-        if (this.flag.mirror) return;
+        if (this.flag.mirror || this.w.currentRoom !== 'apt') return;
+        const open = this.w.aptRoom?.bathDoor?.isOpen();
         this.audio.whisper();
-        this.ui.subtitle('廳嘅燈，忽然暗咗一半。', 4200);
+        this.ui.subtitle(open ? '浴室入面有光。' : '浴室門罅透咗道光。', 4200);
         if (!this.gentle) this.player.shake = 0.006;
       });
       this.timeline.after(4800, () => {
@@ -149,8 +205,8 @@ export class Story {
     if (!this.flag.incenseDone) { this.ui.subtitle('先去神檯，同阿婆講聲。', 2600); return false; }
     this.flag.mirror = true; this.busy = true;
     const bath = this.w.bathRoom;
-    const interaction = bath.mirror?.mesh?.userData.interact;
-    if (interaction) interaction.enabled = false;
+    this._syncMirrorInteraction();
+    this._resetMirrorCue();
     this.ui.objective(null);
     bath.ghost.visible = !this.gentle;
     if (!this.gentle) { this.audio.heartbeat(3); this.player.shake = 0.01; }
@@ -161,6 +217,7 @@ export class Story {
     this.timeline.after(5200, () => {
       bath.ghost.visible = false; this.busy = false;
       bath.setTapOn(false);
+      this.w.aptRoom?.setBathDoorCue?.(false);
       this.ui.objective('返出廳。'); this.ui.subtitle('水聲停咗。', 2600);
       this._checkBedroom();
     });
@@ -208,21 +265,39 @@ export class Story {
     });
   }
 
+  _syncMirrorInteraction() {
+    const interaction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
+    if (interaction) interaction.enabled = this.w.currentRoom === 'bath' && this.flag.incenseDone && !this.flag.mirror;
+  }
+
+  _resetMirrorCue() {
+    this._mirrorHeld = 0;
+    this._mirrorBeat = 0;
+    this._nextMirrorDrop = 0.28;
+  }
+
+  _updateMirrorCue(dt) {
+    const interaction = this.w.bathRoom?.mirror?.mesh?.userData.interact;
+    // Use the same range and hit test as the E prompt. Looking only changes sound.
+    if (this.w.currentRoom !== 'bath' || !interaction?.enabled || this.player.hover !== interaction) {
+      this._resetMirrorCue();
+      return;
+    }
+    this._mirrorHeld += dt;
+    if (this._mirrorHeld < this._nextMirrorDrop) return;
+    const beat = this._mirrorBeat;
+    const level = (0.27 + 0.60 * Math.min(1, this._mirrorHeld / 2.35)) * (this.gentle ? 0.75 : 1);
+    this.audio.clueDrip(beat, { level, source: 'bath' });
+    const next = (beat + 1) % DRIP_OFFSETS_MS.length;
+    const nextOffset = next === 0 ? DRIP_CYCLE_MS : DRIP_OFFSETS_MS[next];
+    this._nextMirrorDrop = this._mirrorHeld + (nextOffset - DRIP_OFFSETS_MS[beat]) / 1000;
+    this._mirrorBeat = next;
+  }
+
   update(dt) {
     if (this.paused || !this.started) return;
     this.timeline.update(dt);
-    if (this.w.currentRoom === 'bath' && this.flag.incenseDone && !this.flag.mirror) {
-      const mesh = this.w.bathRoom?.mirror?.mesh;
-      if (mesh) {
-        const wp = new THREE.Vector3(); mesh.getWorldPosition(wp);
-        const to = wp.clone().sub(this.camera.position);
-        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-        if (to.length() < 2.7 && fwd.dot(to.normalize()) > 0.955) {
-          this._mirrorTimer += dt;
-          if (this._mirrorTimer > 1.0) this.lookMirror();
-        } else this._mirrorTimer = Math.max(0, this._mirrorTimer - dt * 0.6);
-      }
-    }
+    this._updateMirrorCue(dt);
     this._checkBedroom();
   }
 }
