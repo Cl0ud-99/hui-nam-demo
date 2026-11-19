@@ -57,6 +57,7 @@ export class Story {
     this._syncMirrorInteraction();
     this._setRadio(false);
     this.w.aptRoom?.setBathDoorCue?.(false);
+    this.w.aptRoom?.setFamilyPhotoChanged?.(false);
     this.stairGhost.visible = false; this.bedGhost.visible = false;
     this.bedGhost.position.set(0.4, 3.6, 5.55);
     if (this.w.bathRoom?.ghost) this.w.bathRoom.ghost.visible = false;
@@ -234,6 +235,8 @@ export class Story {
 
   _toBedroom() {
     this.flag.bedroom = true;
+    // Only the completed mirror visit and return to the living room changes the print.
+    this.w.aptRoom?.setFamilyPhotoChanged?.(true);
     this.w.aptRoom?.bedDoor?.setOpen(true, true);
     this.ui.objective('入房睇下。'); this.ui.subtitle('睡房門，自己開咗。', 4200);
     this.audio.creak(0.6, 0.3);

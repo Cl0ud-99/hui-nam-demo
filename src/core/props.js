@@ -775,6 +775,7 @@ export function pictureFrame(tex, w = 0.36, h = 0.46, frameMat = M.woodDark) {
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({
     map: tex, roughness: 0.85, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.04,
   }));
+  pic.name = 'photo-print';
   pic.position.z = 0.014; g.add(pic);
   return g;
 }

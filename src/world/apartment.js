@@ -4,6 +4,7 @@ import { T } from '../core/textures.js';
 import { box, cyl, mesh, planeGeo, rand, clamp, damp } from '../core/util.js';
 import { wallGroup } from './buildutil.js';
 import { makeDoor } from './fixtures.js';
+import { hangFamilyPhotos } from './family-photos.js';
 import {
   bulbLamp, fluorescent, sofa, bed, wardrobe, tvSet, altarTable, incenseBurner, candle,
   pictureFrame, poster, stuckPoster, sticker, stackOfBooks, newspapers, woodenChair,
@@ -284,12 +285,7 @@ export function buildApartment(W) {
   const pF = poster('calendar', 0.3, 0.44, { tint: 0xcabfa6 });
   pF.position.set(-3.952, y0 + 1.15, 2.6); pF.rotation.y = Math.PI / 2; g.add(pF);
 
-  // framed family photos on the altar wall
-  for (let i = 0; i < 3; i++) {
-    const ph = pictureFrame(T.art[`photo_${i + 1}`], 0.2, 0.26, i === 1 ? M.shrineDark : M.framePaint);
-    ph.position.set(-3.95, y0 + 1.35 + (i === 1 ? 0.32 : 0), 1.55 + i * 0.3);
-    ph.rotation.y = Math.PI / 2; ph.rotation.z = rand(-0.05, 0.05); g.add(ph);
-  }
+  const { familyPhoto, setFamilyPhotoChanged } = hangFamilyPhotos(g, y0);
   // baxi / paper talisman on the wall
   const tal = sticker('talisman', 0.17, 0.6, 0.95);
   tal.position.set(-3.94, y0 + 1.55, -0.15); tal.rotation.y = Math.PI / 2; g.add(tal);
@@ -514,5 +510,5 @@ export function buildApartment(W) {
   W.room('apt', { x0, x1, z0, z1, y0 });
   W.onEnter('apt', () => W.audio?.setAmbience('apt'));
   W.onEnter('apt', () => W.hud.room('三樓 · 陳宅'));
-  return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue };
+  return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue, familyPhoto, setFamilyPhotoChanged };
 }

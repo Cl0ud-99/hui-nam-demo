@@ -22,7 +22,8 @@ function game(gentle = false) {
   const bedDoor = { setOpen(v) { doorOpen = v; } };
   const bathDoor = { root: new THREE.Object3D(), isOpen: () => false };
   bathDoor.root.position.set(2, 0, 0);
-  world.aptRoom = { bedDoor, bathDoor, setBathDoorCue(on) { bathDoorCue = on; } };
+  world.aptRoom = { bedDoor, bathDoor, setBathDoorCue(on) { bathDoorCue = on; },
+    setFamilyPhotoChanged(on) { record.familyPhoto(on); } };
   world.shopRoom = { get radioOn() { return radioOn; }, setRadioOn(on) { radioOn = on; } };
   world.doors = [bedDoor];
   const player = { enabled: false, keys: {}, pos: new THREE.Vector3(0, 0, 0), yaw: 0, shake: 0 };
@@ -74,6 +75,26 @@ test('main story completes once after returning to living room and entering bedr
   assert.equal(g.player.enabled, false);
   g.session.update(4.1); g.session.update(20);
   assert.equal(ends, 1);
+});
+
+test('the family print changes only after the mirror beat and the living-room return, once per run', () => {
+  for (const gentle of [false, true]) {
+    const g = game(gentle);
+    const changes = () => g.events.filter(e => e.name === 'familyPhoto').map(e => e.args[0]);
+    reachMirror(g);
+    assert.deepEqual(changes(), [], 'pressing E at the mirror does not change the picture yet');
+    g.player.pos.z = 2.5; g.world.setRoom('apt'); g.session.update(3);
+    assert.deepEqual(changes(), [], 'an early return while the mirror sequence is running does not change it');
+    g.player.pos.z = 4.15; g.session.update(2.3);
+    assert.deepEqual(changes(), [], 'the bathroom corridor is not the living room');
+    g.player.pos.z = 2.55; g.session.update(0.02);
+    assert.deepEqual(changes(), [true]);
+    assert.equal(g.doorOpen, true, 'no new interaction or photo check is required to advance');
+    g.session.update(0.3);
+    assert.deepEqual(changes(), [true]);
+    g.story.reset();
+    assert.deepEqual(changes(), [true, false], 'restart restores the full group photo');
+  }
 });
 
 test('pause freezes the mirror sound buildup and the scare scheduled after interacting', () => {

@@ -34708,9 +34708,7 @@ void main() {
     "notice",
     "newspaper",
     "drawer_labels",
-    "photo_1",
-    "photo_2",
-    "photo_3",
+    "family_album",
     "photo_4",
     "graffiti",
     "price_board",
@@ -34759,7 +34757,8 @@ void main() {
     }
     for (const name of ART) {
       jobs.push((async () => {
-        const t = await loadOne(`assets/art/${name}.png`, true);
+        const url = name === "family_album" ? "src/art/family-album.svg" : `assets/art/${name}.png`;
+        const t = await loadOne(url, true);
         t.wrapS = t.wrapT = ClampToEdgeWrapping;
         T.art[name] = t;
         tick();
@@ -35969,9 +35968,9 @@ void main() {
             cands.push(bottom2.y + t * (top2.y - bottom2.y));
           }
         }
-        const { landing: landing2, topLanding: topLanding2 } = StairSpec;
-        const l = landing2.support, u = topLanding2.support;
-        if (x > l.x0 && x < l.x1 && z > l.z0 && z <= l.z1) cands.push(landing2.y);
+        const { landing: landing3, topLanding: topLanding2 } = StairSpec;
+        const l = landing3.support, u = topLanding2.support;
+        if (x > l.x0 && x < l.x1 && z > l.z0 && z <= l.z1) cands.push(landing3.y);
         if (x > u.x0 && x < u.x1 && z > u.z0 && z < u.z1) cands.push(topLanding2.y);
       }
       let best = 0;
@@ -37129,6 +37128,7 @@ void main() {
       emissiveMap: tex,
       emissiveIntensity: 0.04
     }));
+    pic.name = "photo-print";
     pic.position.z = 0.014;
     g.add(pic);
     return g;
@@ -38525,7 +38525,7 @@ void main() {
   // src/world/stairs.js
   init_three_module();
   function buildStairs(W) {
-    const { room: { x0, x1, z0, z1, h }, rise: rise2, run: run2, count: count2, bottom: bottom2, top: top2, landing: landing2, topLanding: topLanding2, well: well2 } = StairSpec;
+    const { room: { x0, x1, z0, z1, h }, rise: rise2, run: run2, count: count2, bottom: bottom2, top: top2, landing: landing3, topLanding: topLanding2, well: well2 } = StairSpec;
     const [lower2] = StairSpec.flights;
     const g = new Group();
     W.root.add(g);
@@ -38592,7 +38592,7 @@ void main() {
       }
     }
     for (const flight2 of StairSpec.flights) buildFlight(flight2);
-    for (const platform of [landing2, topLanding2]) {
+    for (const platform of [landing3, topLanding2]) {
       g.add(box(
         platform.x1 - platform.x0,
         platform.thickness,
@@ -38616,7 +38616,7 @@ void main() {
         const y = lower2.bottom.y + t * (lower2.top.y - lower2.bottom.y) + 0.95;
         g.add(cyl(0.012, 0.012, 0.9, railMat, 6).translateX(sx).translateY(y - 0.42).translateZ(z));
       }
-      const railPts = [new Vector3(sx, lower2.bottom.y + 0.95, lower2.bottom.z - 0.05), new Vector3(sx, landing2.y + 0.95, lower2.support.endZ), new Vector3(sx, landing2.y + 0.95, landing2.z0 + 0.15)];
+      const railPts = [new Vector3(sx, lower2.bottom.y + 0.95, lower2.bottom.z - 0.05), new Vector3(sx, landing3.y + 0.95, lower2.support.endZ), new Vector3(sx, landing3.y + 0.95, landing3.z0 + 0.15)];
       g.add(tube(railPts, 0.02, railMat, 8));
     }
     for (let i = 0; i < 10; i++) {
@@ -38675,7 +38675,7 @@ void main() {
     }
     mb.add(box(0.95, 0.03, 0.02, M.metalRust, 0, 0.14, 0.04));
     const sh = new Group();
-    sh.position.set(-1.35, landing2.y, -6.35);
+    sh.position.set(-1.35, landing3.y, -6.35);
     sh.rotation.y = 0.25;
     g.add(sh);
     sh.add(box(0.4, 0.55, 0.24, M.shrineRed, 0, 0.28, 0));
@@ -38693,17 +38693,17 @@ void main() {
     }
     sh.add(box(0.34, 0.02, 0.1, M.shrineDark, 0, 0.62, 0.16));
     const bk = bucket(0.16, 0.26, M.plasticRed);
-    bk.position.set(0.9, landing2.y + 0.02, -5.9);
+    bk.position.set(0.9, landing3.y + 0.02, -5.9);
     g.add(bk);
     const drip = new Mesh(new CylinderGeometry(2e-3, 2e-3, 0.5, 4), M.glass);
     drip.position.set(0.9, 2.2, -5.9);
     g.add(drip);
     const b1 = cardboardBox(0.5, 0.4, 0.42);
-    b1.position.set(1.1, landing2.y, -4.95);
+    b1.position.set(1.1, landing3.y, -4.95);
     b1.rotation.y = 0.3;
     g.add(b1);
     const b2 = crate(0.44, 0.3, 0.34);
-    b2.position.set(-1.3, landing2.y, -5);
+    b2.position.set(-1.3, landing3.y, -5);
     g.add(b2);
     const mopG = mop();
     mopG.position.set(1.35, 0, -1.5);
@@ -38785,6 +38785,56 @@ void main() {
 
   // src/world/apartment.js
   init_three_module();
+
+  // src/world/family-photos.js
+  var ALBUM_SIZE = [1056, 720];
+  var wedding = [18, 18, 264, 328];
+  var landing2 = [304, 18, 388, 292];
+  var reunion = [18, 374, 500, 318];
+  var quietReunion = [538, 374, 500, 318];
+  function usePrint(mesh2, region) {
+    const [x, y, w, h] = region;
+    const [aw, ah] = ALBUM_SIZE;
+    const u0 = (x + 0.5) / aw, u1 = (x + w - 0.5) / aw;
+    const v0 = 1 - (y + h - 0.5) / ah, v1 = 1 - (y + 0.5) / ah;
+    const uv = mesh2.geometry.getAttribute("uv");
+    uv.setXY(0, u0, v1);
+    uv.setXY(1, u1, v1);
+    uv.setXY(2, u0, v0);
+    uv.setXY(3, u1, v0);
+    uv.needsUpdate = true;
+  }
+  function hangFamilyPhotos(parent, floorY) {
+    const photos = [
+      { name: "chen-wedding-1961", region: wedding, width: 0.232, y: 1.42, z: 2.2, tilt: -0.045, material: M.framePaint },
+      { name: "chen-landing-1974", region: landing2, width: 0.31, y: 1.138, z: 1.49, tilt: 0.052, material: M.woodDark },
+      { name: "chen-reunion-1986", region: reunion, width: 0.49, y: 1.505, z: 1.745, tilt: -0.018, material: M.shrineDark }
+    ];
+    let familyPhoto;
+    for (const { name, region, width, y, z, tilt, material } of photos) {
+      const frame = pictureFrame(T.art.family_album, width, width * region[3] / region[2], material);
+      frame.name = name;
+      frame.position.set(-3.95, floorY + y, z);
+      frame.rotation.set(0, Math.PI / 2, tilt);
+      parent.add(frame);
+      const print = frame.getObjectByName("photo-print");
+      print.material.emissiveIntensity = 0.12;
+      usePrint(print, region);
+      if (region === reunion) {
+        print.userData.dynamic = true;
+        familyPhoto = print;
+      }
+    }
+    let altered = false;
+    const setFamilyPhotoChanged = (changed) => {
+      if (changed === altered) return;
+      altered = changed;
+      usePrint(familyPhoto, altered ? quietReunion : reunion);
+    };
+    return { familyPhoto, setFamilyPhotoChanged };
+  }
+
+  // src/world/apartment.js
   var APT = { x0: -4, x1: 4, z0: -1, z1: 6, y0: 3.6, h: 2.95 };
   var BATH = { x0: 1.75, x1: 4, z0: 3.05, z1: 5.3 };
   function buildApartment(W) {
@@ -39140,13 +39190,7 @@ void main() {
     pF.position.set(-3.952, y0 + 1.15, 2.6);
     pF.rotation.y = Math.PI / 2;
     g.add(pF);
-    for (let i = 0; i < 3; i++) {
-      const ph = pictureFrame(T.art[`photo_${i + 1}`], 0.2, 0.26, i === 1 ? M.shrineDark : M.framePaint);
-      ph.position.set(-3.95, y0 + 1.35 + (i === 1 ? 0.32 : 0), 1.55 + i * 0.3);
-      ph.rotation.y = Math.PI / 2;
-      ph.rotation.z = rand(-0.05, 0.05);
-      g.add(ph);
-    }
+    const { familyPhoto, setFamilyPhotoChanged } = hangFamilyPhotos(g, y0);
     const tal = sticker("talisman", 0.17, 0.6, 0.95);
     tal.position.set(-3.94, y0 + 1.55, -0.15);
     tal.rotation.y = Math.PI / 2;
@@ -39375,7 +39419,7 @@ void main() {
     W.room("apt", { x0, x1, z0, z1, y0 });
     W.onEnter("apt", () => W.audio?.setAmbience("apt"));
     W.onEnter("apt", () => W.hud.room("\u4E09\u6A13 \xB7 \u9673\u5B85"));
-    return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue };
+    return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue, familyPhoto, setFamilyPhotoChanged };
   }
 
   // src/world/bathroom.js
@@ -39964,6 +40008,7 @@ void main() {
       this._syncMirrorInteraction();
       this._setRadio(false);
       this.w.aptRoom?.setBathDoorCue?.(false);
+      this.w.aptRoom?.setFamilyPhotoChanged?.(false);
       this.stairGhost.visible = false;
       this.bedGhost.visible = false;
       this.bedGhost.position.set(0.4, 3.6, 5.55);
@@ -40147,6 +40192,7 @@ void main() {
     }
     _toBedroom() {
       this.flag.bedroom = true;
+      this.w.aptRoom?.setFamilyPhotoChanged?.(true);
       this.w.aptRoom?.bedDoor?.setOpen(true, true);
       this.ui.objective("\u5165\u623F\u7747\u4E0B\u3002");
       this.ui.subtitle("\u7761\u623F\u9580\uFF0C\u81EA\u5DF1\u958B\u5497\u3002", 4200);

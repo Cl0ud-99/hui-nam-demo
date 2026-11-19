@@ -31,7 +31,7 @@ export const SETS = ['floor_tiles_06', 'dirty_tiles',
   'terrazzo_tiles', 'rusty_painted_metal', 'dirty_carpet'];
 
 export const ART = ['banner_red', 'poster_buddha', 'meridian', 'shop_sign', 'neon_fuan', 'calendar',
-  'notice', 'newspaper', 'drawer_labels', 'photo_1', 'photo_2', 'photo_3', 'photo_4', 'graffiti',
+  'notice', 'newspaper', 'drawer_labels', 'family_album', 'photo_4', 'graffiti',
   'price_board', 'talisman', 'stain', 'mold', 'rust_streak', 'puddle_mask', 'water_normal',
   'soft_dot', 'rain_streak'];
 
@@ -74,7 +74,8 @@ export async function loadTextures(onProgress = () => {}) {
   }
   for (const name of ART) {
     jobs.push((async () => {
-      const t = await loadOne(`assets/art/${name}.png`, true);
+      const url = name === 'family_album' ? 'src/art/family-album.svg' : `assets/art/${name}.png`;
+      const t = await loadOne(url, true);
       t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
       T.art[name] = t; tick();
     })());

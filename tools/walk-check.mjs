@@ -86,6 +86,16 @@ async function walkInPage({pauseEnding=false,radioClue=false}={}){
  const incense=world.interactables.find(i=>i.prompt==='上香');
  if(!incense)throw Error('incense hotspot missing');
  const glow=world.aptRoom.bathDoorGlow.material;
+ const familyPhoto=world.aptRoom.familyPhoto;
+ const album=familyPhoto.material.map;
+ const originalPrint=familyPhoto.geometry.getAttribute('uv').getX(0);
+ const checkFamilyPhoto=(phase,changed)=>{
+  const printX=familyPhoto.geometry.getAttribute('uv').getX(0);
+  check(familyPhoto.material.map===album&&album.image.naturalWidth===1056&&
+    Math.abs(printX-originalPrint-(changed?520/1056:0))<1e-6,'family photo '+phase);
+  checkpoints.push({name:'family photo '+phase,printX,changed:printX!==originalPrint});
+ };
+ checkFamilyPhoto('before incense',false);
  check(interact(incense)&&story.flag.incense===1,'first incense lights');
  check(!notes('hall').length&&glow.opacity===0,'no hallway cue after the first stick');
  check(interact(incense)&&story.flag.incense===2,'second incense lights');
@@ -112,12 +122,18 @@ async function walkInPage({pauseEnding=false,radioClue=false}={}){
  const line=document.getElementById('subtitle').textContent;
  check(line===(story.gentle?'我個倒影呢？':'鏡裡面……企咗個人。'),'mirror subtitle matches the selected mode');
  check(world.bathRoom.ghost.visible===!story.gentle&&!world.playerProxy.visible,'story apparition remains separate from the player reflection');
+ checkFamilyPhoto('during mirror',false);
  step(410);log('mirror done');
+ checkFamilyPhoto('before leaving bathroom',false);
  check(glow.opacity<0.01,'threshold cue fades after the mirror encounter');
  check(document.querySelector('#objective').textContent.includes('返出廳。'),'scene directs the player back to the living room');
  check(drips.every(d=>d.audioState==='running'),'all clue notes reached a running Web Audio context');
  if(!radioClue)check(notes('radio').length===0,'normal completion does not require the optional radio');
- for(const [x,z,label] of [[1.2,4.15,'leave bath'],[.5,4.15,'leave corridor'],[.5,2.5,'return living'],[.5,4,'enter ending']])if(!await move(x,z,label))break;
+ for(const [x,z,label] of [[1.2,4.15,'leave bath'],[.5,4.15,'leave corridor'],[.5,2.5,'return living'],[.5,4,'enter ending']]){
+  if(!await move(x,z,label))break;
+  if(label==='leave corridor')checkFamilyPhoto('in the corridor',false);
+  if(label==='return living')checkFamilyPhoto('after returning to living room',true);
+ }
  if(pauseEnding){
   W.controls.pause('驗證結尾中斷');
   const pausedTime=story.timeline.time;session.update(8);
