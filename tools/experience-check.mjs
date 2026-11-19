@@ -28,6 +28,11 @@ try{
  await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:fixedSeed},sid);
  await cdp.send('Page.navigate',{url:run.url+'?quality=medium'},sid);
  await waitFor('Boolean(window.__W)&&document.getElementById("boot").style.display==="none"','game boot',120000);
+ await cdp.send('Emulation.setDeviceMetricsOverride',{width:901,height:102,deviceScaleFactor:1,mobile:false},sid);
+ const homeLayout=await evaluate('({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,menuWidth:document.querySelector("#menu .left").clientWidth,menuScrollWidth:document.querySelector("#menu .left").scrollWidth})');
+ assert.equal(homeLayout.documentWidth,homeLayout.viewport,'document should not scroll horizontally');assert.equal(homeLayout.bodyWidth,homeLayout.viewport,'body should not scroll horizontally');assert.equal(homeLayout.menuScrollWidth,homeLayout.menuWidth,'menu should not show a horizontal scrollbar');
+ report.checks.push({name:'home has no horizontal scrollbar at 901px',layout:homeLayout});await screenshot('home-901px-no-horizontal-scroll');
+ await cdp.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false},sid);
  await click('#menu [data-act=settings]');await waitFor('document.getElementById("settings").open','settings opens');
  const bounds=async()=>evaluate('(()=>{const d=document.getElementById("settings"),r=d.getBoundingClientRect(),b=d.querySelector(".settings-actions button").getBoundingClientRect();return {viewport:[innerWidth,innerHeight],dialog:[r.x,r.y,r.width,r.height],done:[b.x,b.y,b.width,b.height],scroll:d.querySelector(".settings-scroll").scrollHeight}})()');
  for(const [w,h] of [[1280,720],[960,540]]){

@@ -33,7 +33,7 @@
     background:linear-gradient(90deg, rgba(4,4,4,.97) 0%, rgba(4,4,4,.86) 38%, rgba(4,4,4,.25) 70%, rgba(4,4,4,.55) 100%);
     transition:opacity .9s ease}
   #menu.hide{opacity:0;pointer-events:none}
-  #menu .left{width:min(560px,52vw);padding:clamp(18px,5vh,44px) 0 clamp(18px,5vh,44px) 7vw;display:flex;flex-direction:column;justify-content:space-between;gap:18px;overflow-y:auto}
+  #menu .left{width:min(560px,52vw);min-width:0;padding:clamp(18px,5vh,44px) 0 clamp(18px,5vh,44px) 7vw;display:flex;flex-direction:column;justify-content:space-between;gap:18px;overflow-y:auto;overflow-x:hidden}
   #menu .left>*{flex-shrink:0}
   .titlewrap{display:flex;gap:26px;align-items:flex-start}
   .vtitle{writing-mode:vertical-rl;font-family:var(--serif);font-weight:600;
