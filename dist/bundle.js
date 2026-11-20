@@ -41369,8 +41369,22 @@ void main() {
       this.done = false;
       this.cam = engine.camera;
       this._look = new Vector3();
+      this._timers = /* @__PURE__ */ new Set();
+    }
+    _later(ms, run2) {
+      const id = setTimeout(() => {
+        this._timers.delete(id);
+        run2();
+      }, ms);
+      this._timers.add(id);
+    }
+    _clearTimers() {
+      for (const id of this._timers) clearTimeout(id);
+      this._timers.clear();
     }
     start() {
+      this._clearTimers();
+      if (this.w.bathRoom?.ghost) this.w.bathRoom.ghost.visible = false;
       this.active = true;
       this.shot = 0;
       this.t = 0;
@@ -41387,10 +41401,12 @@ void main() {
       const s0 = SHOTS[0];
       if (s0.title) {
         this.ui.pvTitleShow(s0.title[0], s0.title[1]);
-        setTimeout(() => this.ui.pvTitleShow(null), 4200);
+        this._later(4200, () => this.ui.pvTitleShow(null));
       }
     }
     stop(backToMenu = true) {
+      this._clearTimers();
+      if (this.w.bathRoom?.ghost) this.w.bathRoom.ghost.visible = false;
       this.active = false;
       this.ui.letterboxOn(false);
       this.ui.pvTitleShow(null);
@@ -41427,14 +41443,14 @@ void main() {
         if (this.shot >= SHOTS.length) {
           this.ui.pvTitleShow(null);
           this.ui.fade(1, 1400);
-          setTimeout(() => this.stop(true), 1600);
+          this._later(1600, () => this.stop(true));
           this.active = false;
           return;
         }
         const n = SHOTS[this.shot];
         if (n.title) {
           this.ui.pvTitleShow(n.title[0], n.title[1]);
-          setTimeout(() => this.ui.pvTitleShow(null), 3200);
+          this._later(3200, () => this.ui.pvTitleShow(null));
         }
         if (this.shot === 4) this.audio.setAmbience("stairs", 2);
         if (this.shot === 5) this.audio.setAmbience("apt", 2);
@@ -41447,9 +41463,9 @@ void main() {
           const b = this.w.bathRoom;
           if (b?.ghost) b.ghost.visible = !this.w.story?.gentle;
           if (!this.w.story?.gentle) this.audio.whisper({ scare: true });
-          setTimeout(() => {
+          this._later(3e3, () => {
             if (b?.ghost) b.ghost.visible = false;
-          }, 3e3);
+          });
         }
       } else {
         this._apply(this.t);
