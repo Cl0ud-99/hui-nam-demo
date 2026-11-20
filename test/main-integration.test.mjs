@@ -10,7 +10,7 @@ const modules = {
   engine:     "import * as THREE from 'three';" + quality +     "export class Engine { constructor(){this.scene=new THREE.Scene();this.camera=new THREE.PerspectiveCamera();this.quality='high';this.applied=[];this.grade={uniforms:{uGrain:{value:0.026}}};this.composer={render(){}};this.renderer={domElement:document.getElementById('canvas'),shadowMap:{},initTexture(){},compile(){},render(){},getPixelRatio(){return 1},info:{render:{calls:1,triangles:3},programs:[],reset(){}}};} setQuality(q){this.quality=QUALITY[q]?q:'high';this.applied.push(this.quality);return QUALITY[this.quality]} render(){} }",
   textures: "export const T={sets:{},art:{},env:null}; export async function loadTextures(tick){tick(1)};",
   materials: "export const M={};export function buildMaterials(){};",
-  audio: "export class AudioEngine {constructor(){return new Proxy(this,{get:(t,k)=>k in t?t[k]:()=>{}})}}",
+  audio: "export class AudioEngine {constructor(){return new Proxy(this,{get:(t,k)=>k in t?t[k]:()=>{}})}setGentle(v){this.gentle=v}}",
   reflector: "import * as THREE from 'three'; export const WET_MATERIALS=[];export function wetify(){} export class PlanarReflector {constructor(){this.rt={texture:new THREE.Texture()};this.textureMatrix=new THREE.Matrix4()}setSize(){}update(){}}",
 };
 const rooms = {alley:['buildAlley',-8.4,8.4,6,14,0],shop:['buildShop',-4,4,-1,6,0],stairs:['buildStairs',-1.8,1.8,-6.6,-1,0],apartment:['buildApartment',-4,4,-1,6,3.6],bathroom:['buildBathroom',1.75,4,3.05,5.3,3.6]};
@@ -74,9 +74,9 @@ test('real boot connects controls, F3, adaptive presets and pause to the game se
     frames.shift()?.();
   }};
   buttons.find(b=>b.dataset.act==='mode').click();
-  assert.equal(W.story.gentle,true);assert.equal(node('#modelabel').textContent,'溫和');
+  assert.equal(W.story.gentle,true);assert.equal(W.audio.gentle,true);assert.equal(node('#modelabel').textContent,'溫和');
   assert.equal(W.world.playerProxy.visible,false,'mirror remains empty in gentle mode');
-  W.settings.update({gentle:false});assert.equal(W.world.playerProxy.visible,false,'mirror remains empty in normal mode');
+  W.settings.update({gentle:false});assert.equal(W.audio.gentle,false);assert.equal(W.world.playerProxy.visible,false,'mirror remains empty in normal mode');
   W.settings.update({gentle:true});assert.equal(W.world.playerProxy.visible,false);
   buttons.find(b=>b.dataset.act==='play').click();
   await new Promise(setImmediate);

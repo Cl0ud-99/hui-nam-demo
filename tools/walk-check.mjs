@@ -42,7 +42,7 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
  const W=window.__W,{world,player,camera,engine,session,story,audio}=W;
  const checkpoints=[],failures=[],interactions=[],drips=[],whispers=[];let t=0,steps=0,maxRise=0;
  const synthesizeWhisper=audio.whisper.bind(audio);
- audio.whisper=()=>{whispers.push(story.timeline.time);synthesizeWhisper()};
+ audio.whisper=(options)=>{whispers.push(story.timeline.time);synthesizeWhisper(options)};
  const synthesizeDrip=audio.clueDrip.bind(audio);
  audio.clueDrip=(beat,options)=>{drips.push({beat,...options,time:story.timeline.time,audioState:audio.ctx?.state});synthesizeDrip(beat,options)};
  const notes=source=>drips.filter(d=>d.source===source);

@@ -200,6 +200,7 @@ async function boot() {
   const grain = engine.grade.uniforms.uGrain.value;
   const applySettings = (value) => {
     audio.setVolume(value.volume);
+    audio.setGentle(value.gentle);
     player.sensitivity = value.sensitivity; player.invertY = value.invertY;
     player.reduceMotion = value.reduceMotion; player.reduceFlashes = value.reduceFlashes;
     world.reduceFlashes = value.reduceFlashes; world.reduceMotion = value.reduceMotion; story.gentle = value.gentle;

@@ -277,7 +277,7 @@ export class Story {
       if (!this.gentle) {
         this.bedGhost.position.set(this.camera.position.x - Math.sin(this.player.yaw) * 0.8, 3.6, this.camera.position.z - Math.cos(this.player.yaw) * 0.8);
         this.bedGhost.rotation.y = this.player.yaw + Math.PI;
-        this.audio.whisper(); this.player.shake = 0.03;
+        this.audio.whisper({ scare: true }); this.player.shake = 0.03;
       }
     });
     this.timeline.after(2400, () => {

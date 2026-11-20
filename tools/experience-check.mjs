@@ -103,6 +103,17 @@ try{
  const paused=await evaluate('({t:__W.story.timeline.time,pos:__W.player.pos.toArray(),keys:__W.player.keys,vel:__W.player.vel.toArray()})');
  await new Promise(r=>setTimeout(r,250));const frozen=await evaluate('__W.story.timeline.time');assert.equal(frozen,paused.t);assert.deepEqual(paused.vel,[0,0,0]);report.checks.push({name:'blur freezes simulation and clears input',paused});
  await click('#paused [data-act=settings]');await waitFor('document.getElementById("settings").open','pause settings');
+ const modeSwitch=await evaluate(`(() => {
+  const checkbox = document.querySelector('[data-setting=gentle]');
+  const set = value => { checkbox.checked=value;checkbox.dispatchEvent(new Event('input',{bubbles:true})); };
+  set(false);__W.audio.heartbeat(3);__W.audio.screech();
+  const old=__W.audio._scareBus;
+  set(true);set(false);
+  const result={context:__W.audio.ctx.state,state:__W.session.state,retired:__W.audio._scareBus===null,oldGenerationDisconnected:__W.audio._scareBus!==old};
+  set(true);return result;
+ })()`);
+ assert.equal(modeSwitch.context,'suspended');assert.equal(modeSwitch.state,'paused');assert.equal(modeSwitch.oldGenerationDisconnected,true);assert.equal(modeSwitch.retired,true);
+ report.checks.push({name:'comfort checkbox retires queued scare audio while the game stays paused',modeSwitch});
  await evaluate('document.querySelector("[data-setting=sensitivity]").focus()');await key('KeyF','f');await key('KeyW','w');await key('Escape','Escape');
  assert.equal(await evaluate('__W.session.state'),'paused');assert.equal(await evaluate('__W.player.flashOn'),false);report.checks.push({name:'settings keyboard events never drive game or resume'});
  await new Promise(r=>setTimeout(r,250));await key('Escape','Escape');await waitFor('__W.session.state==="play"&&Boolean(document.pointerLockElement)','Esc from focused pause-settings button re-locks');
@@ -125,9 +136,56 @@ try{
  await evaluate('const e=document.querySelector("[data-setting=subtitles]");e.checked=true;e.dispatchEvent(new Event("input",{bubbles:true}));');await key('Escape','Escape');
  await evaluate('__W.ui.subtitle("雨落咗成晚，條巷好似比平日更長。",10000);__W.ui.pausedOn(false);__W.ui.hudOn(true)');await screenshot('subtitle-large');
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.consoleErrors,[]);
+ const comfortPCM=await evaluate('('+comfortAudioProbe.toString()+')()');
+ report.checks.push({name:'gentle switch cuts retired scare reverb and queued beats in rendered PCM',audio:comfortPCM});
  await cdp.send('Target.closeTarget',{targetId});console.log(JSON.stringify({out,checks:report.checks.length,errors:report.errors}));
 }catch(e){report.failure=e.stack;process.exitCode=1;console.error(e)}finally{
  try{await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2))}catch(e){process.exitCode=1;console.error(e.message)}
  if(browser){try{await browser.cdp.send('Browser.close',{},undefined,5000)}catch{}browser.cdp.close();await browser.cleanup()}
  await new Promise(r=>run.server.close(r));
+}
+
+async function comfortAudioProbe() {
+  const { AudioEngine } = await import(new URL('src/core/audio.js', location.href).href);
+  const peak = (buffer, start, end) => {
+    let value = 0;
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+      const data = buffer.getChannelData(channel);
+      for (let i = Math.floor(start * buffer.sampleRate); i < Math.min(data.length, end * buffer.sampleRate); i++) value = Math.max(value, Math.abs(data[i]));
+    }
+    return value;
+  };
+  const render = async ({ heartbeat = false, toggle = false, scare = true, fresh = false } = {}) => {
+    const sampleRate = 48000;
+    const ctx = new OfflineAudioContext(2, sampleRate * (heartbeat ? 3 : 1.6), sampleRate);
+    const audio = new AudioEngine();
+    audio.ctx = ctx; audio.ready = true;
+    audio.master = ctx.createGain(); audio.master.connect(ctx.destination);
+    audio.reverb = ctx.createConvolver(); audio.reverb.normalize = false;
+    // The source ends at .1s but its echo does not arrive until .75s.
+    const impulse = ctx.createBuffer(2, sampleRate, sampleRate);
+    for (let ch = 0; ch < 2; ch++) impulse.getChannelData(ch)[Math.floor(sampleRate * .75)] = 1;
+    audio.reverb.buffer = impulse;
+    audio.wet = ctx.createGain(); audio.wet.gain.value = .35;
+    audio.reverb.connect(audio.wet); audio.wet.connect(audio.master);
+    if (heartbeat) audio.heartbeat(3);
+    else audio._tone({ freq: 880, dur: .05, gain: .3, send: 1, scare });
+    const suspended = ctx.suspend(.2);
+    const rendering = ctx.startRendering();
+    await suspended;
+    if (toggle) { audio.setGentle(true); audio.setGentle(false); }
+    if (fresh) audio._tone({ freq: 880, dur: .05, gain: .3, send: 1, scare: true, delay: .1 });
+    await ctx.resume();
+    const buffer = await rendering;
+    return { oldTail: peak(buffer, .7, 1.0), freshTail: peak(buffer, 1.0, 1.4), laterBeats: peak(buffer, .6, 2.8) };
+  };
+  const normal = await render();
+  const retired = await render({ toggle: true });
+  const ordinary = await render({ toggle: true, scare: false });
+  const fresh = await render({ toggle: true, fresh: true });
+  const beats = await render({ heartbeat: true });
+  const canceledBeats = await render({ heartbeat: true, toggle: true });
+  if (!(normal.oldTail > .001 && ordinary.oldTail > .001 && fresh.freshTail > .001 && beats.laterBeats > .001)) throw Error('Comfort audio probe has no audible control signal');
+  if (!(retired.oldTail < 1e-7 && fresh.oldTail < 1e-7 && canceledBeats.laterBeats < 1e-7)) throw Error('Retired scare or reverb reached the rendered PCM');
+  return { sampleRate: 48000, normal, retired, ordinary, fresh, beats, canceledBeats };
 }

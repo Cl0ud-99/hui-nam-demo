@@ -10,6 +10,8 @@ export class AudioEngine {
     this._randomTimer = null;
     this._paused = false;
     this._water = null;
+    this._gentle = false;
+    this._scareBus = null;
   }
 
   init() {
@@ -166,6 +168,41 @@ export class AudioEngine {
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
   }
 
+  setGentle(gentle) {
+    this._gentle = Boolean(gentle);
+    if (!this._gentle || !this._scareBus) return;
+    // Retire the whole generation, including its reverb tail and scheduled notes.
+    // Returning to normal mode must never reconnect these old sounds.
+    const mix = this._scareBus.dry;
+    mix.gain.cancelScheduledValues(this.ctx.currentTime);
+    mix.gain.setValueAtTime(0, this.ctx.currentTime);
+    mix.disconnect();
+    this._scareBus = null;
+  }
+
+  _route(node, send, scare = false) {
+    let dry = this.master, reverb = this.reverb;
+    if (scare) {
+      if (this._gentle) return;
+      if (!this._scareBus) {
+        const mix = this.ctx.createGain();
+        mix.connect(this.master);
+        const conv = this.ctx.createConvolver();
+        conv.normalize = this.reverb.normalize;
+        conv.buffer = this.reverb.buffer;
+        const wet = this.ctx.createGain(); wet.gain.value = 0.35;
+        conv.connect(wet); wet.connect(mix);
+        this._scareBus = { dry: mix, reverb: conv, wet };
+      }
+      ({ dry, reverb } = this._scareBus);
+    }
+    node.connect(dry);
+    if (send > 0) {
+      const gain = this.ctx.createGain(); gain.gain.value = send;
+      node.connect(gain); gain.connect(reverb);
+    }
+  }
+
   setPaused(paused) {
     this._paused = Boolean(paused);
     const ctx = this.ctx;
@@ -205,8 +242,8 @@ export class AudioEngine {
     return g;
   }
 
-  _burst({ freq = 800, q = 1, dur = 0.1, gain = 0.2, type = 'bandpass', pan = 0, send = 0.15, delay = 0 } = {}) {
-    if (!this.ready) return;
+  _burst({ freq = 800, q = 1, dur = 0.1, gain = 0.2, type = 'bandpass', pan = 0, send = 0.15, delay = 0, scare = false } = {}) {
+    if (!this.ready || (scare && this._gentle)) return;
     const c = this.ctx, t0 = c.currentTime + delay;
     const src = c.createBufferSource(); src.buffer = this.noise;
     src.playbackRate.value = 0.8 + Math.random() * 0.4;
@@ -216,13 +253,12 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(gain, t0 + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     const p = c.createStereoPanner(); p.pan.value = pan;
-    src.connect(f); f.connect(g); g.connect(p); p.connect(this.master);
-    if (send > 0) { const s = c.createGain(); s.gain.value = send; p.connect(s); s.connect(this.reverb); }
+    src.connect(f); f.connect(g); g.connect(p); this._route(p, send, scare);
     src.start(t0, Math.random() * 2); src.stop(t0 + dur + 0.05);
   }
 
-  _tone({ freq = 440, freq2 = null, dur = 0.3, type = 'sine', gain = 0.15, pan = 0, send = 0.2, delay = 0 } = {}) {
-    if (!this.ready) return;
+  _tone({ freq = 440, freq2 = null, dur = 0.3, type = 'sine', gain = 0.15, pan = 0, send = 0.2, delay = 0, scare = false } = {}) {
+    if (!this.ready || (scare && this._gentle)) return;
     const c = this.ctx, t0 = c.currentTime + delay;
     const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t0);
     if (freq2) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq2), t0 + dur);
@@ -231,8 +267,7 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     const p = c.createStereoPanner(); p.pan.value = pan;
-    o.connect(g); g.connect(p); p.connect(this.master);
-    if (send > 0) { const s = c.createGain(); s.gain.value = send; p.connect(s); s.connect(this.reverb); }
+    o.connect(g); g.connect(p); this._route(p, send, scare);
     o.start(t0); o.stop(t0 + dur + 0.05);
   }
 
@@ -312,8 +347,8 @@ export class AudioEngine {
     this._burst({ freq: 700, q: 1, dur: 0.5, gain: 0.05, delay: 0.12, send: 0.2 });
   }
 
-  whisper() {
-    if (!this.ready) return;
+  whisper({ scare = false } = {}) {
+    if (!this.ready || (scare && this._gentle)) return;
     const c = this.ctx, t0 = c.currentTime;
     const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
     const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 9;
@@ -328,13 +363,12 @@ export class AudioEngine {
       f2.frequency.setValueAtTime(1200 + Math.random() * 1800, t);
       p.pan.setValueAtTime((Math.random() - 0.5) * 1.2, t);
     }
-    src.connect(f1); f1.connect(f2); f2.connect(g); g.connect(p); p.connect(this.master);
-    const s = c.createGain(); s.gain.value = 0.6; p.connect(s); s.connect(this.reverb);
+    src.connect(f1); f1.connect(f2); f2.connect(g); g.connect(p); this._route(p, 0.6, scare);
     src.start(t0); src.stop(t0 + 2.3);
   }
 
   screech() {
-    if (!this.ready) return;
+    if (!this.ready || this._gentle) return;
     const c = this.ctx, t0 = c.currentTime;
     for (const [f, d, gain] of [[2200, 1.1, 0.05], [1730, 1.3, 0.04], [3100, 0.7, 0.025]]) {
       const o = c.createOscillator(); o.type = 'sawtooth';
@@ -344,18 +378,17 @@ export class AudioEngine {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(gain, t0 + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-      o.connect(g); g.connect(this.master);
-      const s = c.createGain(); s.gain.value = 0.5; g.connect(s); s.connect(this.reverb);
+      o.connect(g); this._route(g, 0.5, true);
       o.start(t0); o.stop(t0 + d + 0.1);
     }
-    this._burst({ freq: 1700, q: 0.7, dur: 1.2, gain: 0.09, type: 'bandpass', send: 0.7 });
-    this._tone({ freq: 46, freq2: 30, dur: 2.0, type: 'sine', gain: 0.18, send: 0.3 });
+    this._burst({ freq: 1700, q: 0.7, dur: 1.2, gain: 0.09, type: 'bandpass', send: 0.7, scare: true });
+    this._tone({ freq: 46, freq2: 30, dur: 2.0, type: 'sine', gain: 0.18, send: 0.3, scare: true });
   }
 
   heartbeat(n = 4) {
     for (let i = 0; i < n; i++) {
-      this._tone({ freq: 62, freq2: 38, dur: 0.18, type: 'sine', gain: 0.2, delay: i * 1.1, send: 0.1 });
-      this._tone({ freq: 55, freq2: 34, dur: 0.2, type: 'sine', gain: 0.14, delay: i * 1.1 + 0.28, send: 0.1 });
+      this._tone({ freq: 62, freq2: 38, dur: 0.18, type: 'sine', gain: 0.2, delay: i * 1.1, send: 0.1, scare: true });
+      this._tone({ freq: 55, freq2: 34, dur: 0.2, type: 'sine', gain: 0.14, delay: i * 1.1 + 0.28, send: 0.1, scare: true });
     }
   }
 
@@ -403,12 +436,12 @@ export class AudioEngine {
   }
 
   buzzBurst(power = 1) {
-    this._tone({ freq: 120, dur: 0.4, type: 'sawtooth', gain: 0.02 * power, send: 0.05 });
-    this._burst({ freq: 2600, q: 5, dur: 0.35, gain: 0.02 * power });
+    this._tone({ freq: 120, dur: 0.4, type: 'sawtooth', gain: 0.02 * power, send: 0.05, scare: true });
+    this._burst({ freq: 2600, q: 5, dur: 0.35, gain: 0.02 * power, scare: true });
   }
 
   sting() {
-    this._tone({ freq: 180, freq2: 60, dur: 1.4, type: 'sawtooth', gain: 0.08, send: 0.8 });
-    this._tone({ freq: 1400, freq2: 300, dur: 0.8, type: 'triangle', gain: 0.03, send: 0.9 });
+    this._tone({ freq: 180, freq2: 60, dur: 1.4, type: 'sawtooth', gain: 0.08, send: 0.8, scare: true });
+    this._tone({ freq: 1400, freq2: 300, dur: 0.8, type: 'triangle', gain: 0.03, send: 0.9, scare: true });
   }
 }

@@ -87,7 +87,7 @@ export class PV {
         // mirror ghost appears in the bathroom
         const b = this.w.bathRoom;
         if (b?.ghost) b.ghost.visible = !this.w.story?.gentle;
-        if (!this.w.story?.gentle) this.audio.whisper();
+        if (!this.w.story?.gentle) this.audio.whisper({ scare: true });
         setTimeout(() => { if (b?.ghost) b.ghost.visible = false; }, 3000);
       }
     } else {
