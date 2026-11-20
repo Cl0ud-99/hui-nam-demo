@@ -341,7 +341,8 @@ export function buildBathroom(W) {
   wh.add(box(0.385, 0.008, 0.008, M.metalGalv, 0, 0.178, 0.093));
   const dial = cyl(0.021, 0.021, 0.014, M.blackMetal, 14); dial.rotation.x = Math.PI / 2;
   dial.position.set(0.112, -0.132, 0.095); wh.add(dial);
-  wh.add(box(0.115, 0.045, 0.008, M.blackMetal, 0.055, 0.17, 0.093));
+  // Sit the control plate proud of the trim, so their overlapping faces cannot z-fight.
+  wh.add(box(0.115, 0.045, 0.012, M.blackMetal, 0.055, 0.17, 0.095));
   // Hex unions seat the inlet and outlet on the bottom of the tank.
   const unions = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 6), M.brassDull, 6);
   const collar = [[-0.269, 0.032, 0.018], [-0.286, 0.041, 0.017], [-0.308, 0.028, 0.028]];

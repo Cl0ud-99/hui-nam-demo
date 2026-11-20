@@ -39809,7 +39809,7 @@ void main() {
     dial.rotation.x = Math.PI / 2;
     dial.position.set(0.112, -0.132, 0.095);
     wh.add(dial);
-    wh.add(box(0.115, 0.045, 8e-3, M.blackMetal, 0.055, 0.17, 0.093));
+    wh.add(box(0.115, 0.045, 0.012, M.blackMetal, 0.055, 0.17, 0.095));
     const unions = new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 6), M.brassDull, 6);
     const collar = [[-0.269, 0.032, 0.018], [-0.286, 0.041, 0.017], [-0.308, 0.028, 0.028]];
     let unionIdx = 0;
