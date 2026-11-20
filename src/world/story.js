@@ -16,6 +16,7 @@ export class Story {
     this.timeline = new Timeline();
     this.flag = initialFlags();
     this.busy = false; this.paused = true; this.started = false;
+    this.photoInspected = false;
     this._radioCueId = 0;
     this._resetMirrorCue();
     this._makeGhosts();
@@ -52,9 +53,10 @@ export class Story {
 
   reset() {
     this.timeline.clear(); this.flag = initialFlags();
-    this.busy = false; this.started = false;
+    this.busy = false; this.started = false; this.photoInspected = false;
     this._resetMirrorCue();
     this._syncMirrorInteraction();
+    this._syncFamilyPhotoInteraction();
     this._setRadio(false);
     this.w.aptRoom?.setBathDoorCue?.(false);
     this.w.aptRoom?.setFamilyPhotoChanged?.(false);
@@ -76,6 +78,7 @@ export class Story {
   onRoom(id) {
     if (this.paused || !this.started || this.flag.ended) return;
     this._syncMirrorInteraction();
+    this._syncFamilyPhotoInteraction();
     if (id !== 'bath') this._resetMirrorCue();
     if (id !== 'shop' && this.w.shopRoom?.radioOn) this._setRadio(false);
     if (id === 'shop' && !this.flag.shop) {
@@ -237,15 +240,32 @@ export class Story {
     this.flag.bedroom = true;
     // Only the completed mirror visit and return to the living room changes the print.
     this.w.aptRoom?.setFamilyPhotoChanged?.(true);
+    this._syncFamilyPhotoInteraction();
     this.w.aptRoom?.bedDoor?.setOpen(true, true);
     this.ui.objective('入房睇下。'); this.ui.subtitle('睡房門，自己開咗。', 4200);
     this.audio.creak(0.6, 0.3);
     this.timeline.after(600, () => { if (!this.gentle) this.audio.heartbeat(2); });
   }
 
+  inspectFamilyPhoto() {
+    if (this.paused || !this.started || this.flag.ended || this.photoInspected ||
+        this.w.currentRoom !== 'apt' || !this.flag.mirror || !this.flag.bedroom) return false;
+    this.photoInspected = true;
+    this._syncFamilyPhotoInteraction();
+    this.ui.subtitle(this.gentle ? '阿婆以前坐喺相中左邊。依家個位空咗。' : '呢張相……阿婆一直坐喺左邊。', 4600);
+    return true;
+  }
+
+  _syncFamilyPhotoInteraction() {
+    const interaction = this.w.aptRoom?.familyPhoto?.userData?.interact;
+    if (interaction) interaction.enabled = this.w.currentRoom === 'apt' &&
+      this.flag.mirror && this.flag.bedroom && !this.flag.ended && !this.photoInspected;
+  }
+
   _ending() {
     if (this.flag.ended) return;
     this.flag.ended = true; this.player.enabled = false;
+    this._syncFamilyPhotoInteraction();
     this.ui.prompt(null);
     this.bedGhost.visible = !this.gentle;
     if (!this.gentle) { this.audio.screech(); this.player.shake = 0.06; }

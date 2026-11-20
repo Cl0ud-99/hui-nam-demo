@@ -23,7 +23,7 @@ try{
  const point=await cdp.evaluate(sid,"(()=>{window.__manual=true;const r=document.querySelector('#menu [data-act=play]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
  for(const type of ['mouseMoved','mousePressed','mouseReleased'])await cdp.send('Input.dispatchMouseEvent',{type,...point,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})},sid);
  await waitFor('__W.session.state==="play"&&__W.audio.ctx?.state==="running"','trusted click starts game and audio',10000);
- const options={pauseEnding:args.includes('--pause-ending'),radioClue:args.includes('--radio-clue')};
+ const options={pauseEnding:args.includes('--pause-ending'),radioClue:args.includes('--radio-clue'),inspectPhoto:args.includes('--inspect-photo')};
  const probe=await cdp.evaluate(sid, '('+walkInPage.toString()+')('+JSON.stringify(options)+')',120000);
  report.walk=probe;
  const shot=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},sid);
@@ -38,7 +38,7 @@ try{
  await new Promise(r=>server.server.close(r));
 }
 
-async function walkInPage({pauseEnding=false,radioClue=false}={}){
+async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}={}){
  const W=window.__W,{world,player,camera,engine,session,story,audio}=W;
  const checkpoints=[],failures=[],interactions=[],drips=[];let t=0,steps=0,maxRise=0;
  const synthesizeDrip=audio.clueDrip.bind(audio);
@@ -132,7 +132,26 @@ async function walkInPage({pauseEnding=false,radioClue=false}={}){
  for(const [x,z,label] of [[1.2,4.15,'leave bath'],[.5,4.15,'leave corridor'],[.5,2.5,'return living'],[.5,4,'enter ending']]){
   if(!await move(x,z,label))break;
   if(label==='leave corridor')checkFamilyPhoto('in the corridor',false);
-  if(label==='return living')checkFamilyPhoto('after returning to living room',true);
+  if(label==='return living'){
+   checkFamilyPhoto('after returning to living room',true);
+   const photo=world.interactables.find(i=>i.mesh===familyPhoto);
+   check(Boolean(photo?.enabled),'changed photo E prompt is an optional extra interaction');
+   if(photo&&inspectPhoto){
+    const oldYaw=player.yaw,oldPitch=player.pitch;
+    if(!await move(-2.65,1.5,'optional family photo approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+    const point=photo.mesh.getWorldPosition(new W.THREE.Vector3()),direction=point.clone().sub(camera.position);
+    player.yaw=Math.atan2(-direction.x,-direction.z);player.pitch=Math.asin(direction.y/direction.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
+    check(player.hover===photo,'real Chrome ray selects changed portrait at living-room return');
+    if(player.hover===photo){
+     check(interact(photo),'pressing E inspects changed portrait');
+     check(story.photoInspected&&photo.enabled===false,'portrait inspection is one-shot');
+     check(document.querySelector('#objective').textContent.includes('入房睇下。'),'optional inspection preserves the bedroom objective');
+     check(document.querySelector('#subtitle').textContent.includes('阿婆'),'photo memory refers to the grandmother');
+    }
+    if(!await move(0.5,2.5,'return from optional photo'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+    player.yaw=oldYaw;player.pitch=oldPitch;player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);
+   }
+  }
  }
  if(pauseEnding){
   W.controls.pause('驗證結尾中斷');

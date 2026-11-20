@@ -22,7 +22,9 @@ function game(gentle = false) {
   const bedDoor = { setOpen(v) { doorOpen = v; } };
   const bathDoor = { root: new THREE.Object3D(), isOpen: () => false };
   bathDoor.root.position.set(2, 0, 0);
-  world.aptRoom = { bedDoor, bathDoor, setBathDoorCue(on) { bathDoorCue = on; },
+  const familyPhoto = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.31), new THREE.MeshBasicMaterial());
+  familyPhoto.userData.interact = { enabled: false };
+  world.aptRoom = { bedDoor, bathDoor, familyPhoto, setBathDoorCue(on) { bathDoorCue = on; },
     setFamilyPhotoChanged(on) { record.familyPhoto(on); } };
   world.shopRoom = { get radioOn() { return radioOn; }, setRadioOn(on) { radioOn = on; } };
   world.doors = [bedDoor];
@@ -95,6 +97,53 @@ test('the family print changes only after the mirror beat and the living-room re
     g.story.reset();
     assert.deepEqual(changes(), [true, false], 'restart restores the full group photo');
   }
+});
+
+test('the changed family photo is optional to inspect and never blocks the bedroom route', () => {
+  for (const gentle of [false, true]) {
+    const g=game(gentle);
+    const photo=g.world.aptRoom.familyPhoto.userData.interact;
+    g.session.start();
+    for (const room of ['shop','stairs','apt','bath']) g.world.setRoom(room);
+    for (let i=0;i<3;i++) g.story.lightIncense();
+    assert.equal(photo.enabled,false,'family photo is not interactive before the scene changes');
+    assert.equal(g.story.inspectFamilyPhoto(),false);
+    assert.equal(g.story.lookMirror(),true);
+    g.session.update(5.21);
+    g.player.pos.z=2.5;g.world.setRoom('apt');g.session.update(0.016);
+    assert.equal(g.story.flag.bedroom,true);
+    assert.equal(photo.enabled,true,'the changed photo can be inspected after the return');
+    const objective=g.events.filter(e=>e.name==='objective').at(-1).args[0];
+    g.session.setState('paused');
+    assert.equal(g.story.inspectFamilyPhoto(),false,'paused input does not consume the optional observation');
+    g.session.setState('play');
+    g.world.setRoom('bath');assert.equal(photo.enabled,false);
+    g.world.setRoom('apt');assert.equal(photo.enabled,true);
+    assert.equal(g.story.inspectFamilyPhoto(),true);
+    assert.equal(g.story.photoInspected,true);
+    assert.equal(photo.enabled,false,'inspection is a one-shot optional interaction');
+    assert.match(g.events.filter(e=>e.name==='subtitle').at(-1).args[0],/阿婆/);
+    assert.equal(g.events.filter(e=>e.name==='objective').at(-1).args[0],objective,'inspection does not change or delay the route objective');
+    assert.equal(g.story.flag.ended,false,'inspection never auto-ends the game');
+    g.player.pos.z=4;g.session.update(0.016);
+    assert.equal(g.story.flag.ended,true,'the normal ending gate is unchanged');
+    g.session.start();
+    assert.equal(g.story.photoInspected,false,'new game restores the optional observation');
+    assert.equal(photo.enabled,false);
+  }
+});
+
+test('photo inspection before the mirror scene or before returning to the living room is rejected',()=>{
+ const g=game();g.session.start();
+ assert.equal(g.story.inspectFamilyPhoto(),false);
+ for(const room of ['shop','stairs','apt','bath'])g.world.setRoom(room);
+ for(let i=0;i<3;i++)g.story.lightIncense();
+ assert.equal(g.story.inspectFamilyPhoto(),false);
+ assert.equal(g.story.lookMirror(),true);
+ assert.equal(g.story.inspectFamilyPhoto(),false,'bathroom visit is not the return-to-living-room moment');
+ g.session.update(5.21);g.player.pos.z=2.5;g.world.setRoom('apt');g.session.update(.016);
+ assert.equal(g.story.inspectFamilyPhoto(),true);
+ assert.equal(g.story.inspectFamilyPhoto(),false);
 });
 
 test('pause freezes the mirror sound buildup and the scare scheduled after interacting', () => {

@@ -27,6 +27,7 @@ const bundle = await build({entryPoints:['src/main.js'],bundle:true,write:false,
         const id=args.path==='apartment'?'apt':args.path==='bathroom'?'bath':args.path;
         contents="import * as THREE from 'three';export function "+name+"(W){W.room('"+id+"',"+JSON.stringify({x0,x1,z0,z1,y0})+");";
         if(id==='bath') contents+="let on=false;return {ghost:{visible:false},mirror:{mesh:new THREE.Object3D()},get tapOn(){return on},setTapOn(v){on=v}};";
+        else if(id==='apt') contents+="const familyPhoto=new THREE.Mesh(new THREE.PlaneGeometry(.49,.31),new THREE.MeshBasicMaterial());W.root.add(familyPhoto);return {bedDoor:{setOpen(){}},familyPhoto};";
         else contents+="return {bedDoor:{setOpen(){}}};";
         contents+='}';
       }
@@ -80,6 +81,8 @@ test('real boot connects controls, F3, adaptive presets and pause to the game se
   buttons.find(b=>b.dataset.act==='play').click();
   await new Promise(setImmediate);
   assert.equal(W.session.state,'play');
+  const photo=W.world.aptRoom.familyPhoto.userData.interact;
+  assert.equal(photo.prompt,'睇相');assert.equal(photo.range,2.1);assert.equal(photo.enabled,false);
   W.world.setRoom('shop');assert.equal(W.story.flag.shop,true);
   emit('keydown',{code:'F3'});advance(50);
   assert.match(node('#perf').textContent,/fps/);

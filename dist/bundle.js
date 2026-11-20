@@ -39961,6 +39961,7 @@ void main() {
       this.busy = false;
       this.paused = true;
       this.started = false;
+      this.photoInspected = false;
       this._radioCueId = 0;
       this._resetMirrorCue();
       this._makeGhosts();
@@ -40004,8 +40005,10 @@ void main() {
       this.flag = initialFlags();
       this.busy = false;
       this.started = false;
+      this.photoInspected = false;
       this._resetMirrorCue();
       this._syncMirrorInteraction();
+      this._syncFamilyPhotoInteraction();
       this._setRadio(false);
       this.w.aptRoom?.setBathDoorCue?.(false);
       this.w.aptRoom?.setFamilyPhotoChanged?.(false);
@@ -40026,6 +40029,7 @@ void main() {
     onRoom(id) {
       if (this.paused || !this.started || this.flag.ended) return;
       this._syncMirrorInteraction();
+      this._syncFamilyPhotoInteraction();
       if (id !== "bath") this._resetMirrorCue();
       if (id !== "shop" && this.w.shopRoom?.radioOn) this._setRadio(false);
       if (id === "shop" && !this.flag.shop) {
@@ -40193,6 +40197,7 @@ void main() {
     _toBedroom() {
       this.flag.bedroom = true;
       this.w.aptRoom?.setFamilyPhotoChanged?.(true);
+      this._syncFamilyPhotoInteraction();
       this.w.aptRoom?.bedDoor?.setOpen(true, true);
       this.ui.objective("\u5165\u623F\u7747\u4E0B\u3002");
       this.ui.subtitle("\u7761\u623F\u9580\uFF0C\u81EA\u5DF1\u958B\u5497\u3002", 4200);
@@ -40201,10 +40206,22 @@ void main() {
         if (!this.gentle) this.audio.heartbeat(2);
       });
     }
+    inspectFamilyPhoto() {
+      if (this.paused || !this.started || this.flag.ended || this.photoInspected || this.w.currentRoom !== "apt" || !this.flag.mirror || !this.flag.bedroom) return false;
+      this.photoInspected = true;
+      this._syncFamilyPhotoInteraction();
+      this.ui.subtitle(this.gentle ? "\u963F\u5A46\u4EE5\u524D\u5750\u55BA\u76F8\u4E2D\u5DE6\u908A\u3002\u4F9D\u5BB6\u500B\u4F4D\u7A7A\u5497\u3002" : "\u5462\u5F35\u76F8\u2026\u2026\u963F\u5A46\u4E00\u76F4\u5750\u55BA\u5DE6\u908A\u3002", 4600);
+      return true;
+    }
+    _syncFamilyPhotoInteraction() {
+      const interaction = this.w.aptRoom?.familyPhoto?.userData?.interact;
+      if (interaction) interaction.enabled = this.w.currentRoom === "apt" && this.flag.mirror && this.flag.bedroom && !this.flag.ended && !this.photoInspected;
+    }
     _ending() {
       if (this.flag.ended) return;
       this.flag.ended = true;
       this.player.enabled = false;
+      this._syncFamilyPhotoInteraction();
       this.ui.prompt(null);
       this.bedGhost.visible = !this.gentle;
       if (!this.gentle) {
@@ -41876,6 +41893,8 @@ void main() {
     world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: "\u4E0A\u9999", use: () => story.lightIncense() });
     const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: "\u671B\u93E1", range: 2.1, use: () => story.lookMirror() });
     mirrorInteraction.enabled = false;
+    const familyPhotoInteraction = apt.familyPhoto ? world.interact(apt.familyPhoto, { prompt: "\u7747\u76F8", range: 2.1, use: () => story.inspectFamilyPhoto() }) : null;
+    if (familyPhotoInteraction) familyPhotoInteraction.enabled = false;
     world.hotspot({ x: 0.35, y: 5.15, z: 5.86, w: 1.7, h: 1.3, d: 0.3, prompt: "\u671B\u51FA\u7A97\u5916", use: () => ui.subtitle("\u6A13\u4E0B\u5605\u5DF7\uFF0C\u6709\u4EBA\u4F01\u55BA\u96E8\u5165\u9762\uFF0C\u62AC\u982D\u671B\u4F4F\u4F60\u3002", 5200) });
     ui.boot(0.94);
     await new Promise((r) => setTimeout(r, 60));
