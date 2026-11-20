@@ -38562,8 +38562,8 @@ void main() {
     g.add(win.group);
     const stepNoseMat = new MeshStandardMaterial({ color: 7170656, metalness: 0.06, roughness: 0.88, envMapIntensity: 0.15 });
     const stepMatTop = M.floorTerrazzo.clone();
-    stepMatTop.roughness = 0.7;
-    stepMatTop.envMapIntensity = 0.26;
+    stepMatTop.roughness = 0.9;
+    stepMatTop.envMapIntensity = 0.08;
     const stepMatSide = M.concrete;
     function buildFlight(flight2) {
       const { bottom: { z: startZ, y: startY }, top: { z: endZ }, dir, sideBounds: { x0: xa, x1: xb }, thin } = flight2;

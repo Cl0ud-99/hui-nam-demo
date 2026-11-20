@@ -50,9 +50,9 @@ export function buildStairs(W) {
   // ---------------------------------------------------------------- stairs
   // matte metal nosing: the polished M.metalRust strip was catching the bulb as a blown white line
   const stepNoseMat = new THREE.MeshStandardMaterial({ color: 0x6d6a60, metalness: 0.06, roughness: 0.88, envMapIntensity: 0.15 });
-  // treads caught the bulb as a hot specular streak: rougher + less env keeps them matte
+  // Worn treads should show their edges, not sharp reflected lamp spots when looking down.
   const stepMatTop = M.floorTerrazzo.clone();
-  stepMatTop.roughness = 0.7; stepMatTop.envMapIntensity = 0.26;
+  stepMatTop.roughness = 0.9; stepMatTop.envMapIntensity = 0.08;
   const stepMatSide = M.concrete;
   function buildFlight(flight) {
     const { bottom: { z: startZ, y: startY }, top: { z: endZ }, dir, sideBounds: { x0: xa, x1: xb }, thin } = flight;
