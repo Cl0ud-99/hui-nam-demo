@@ -222,6 +222,7 @@ export function buildShop(W) {
   W.hotspot({
     x: -1.35, y: 1.16, z: 2.6, w: 0.44, h: 0.32, d: 0.4,
     prompt: () => (radioOn ? '關收音機' : '開收音機'),
+    room: 'shop',
     range: 2.0,
     use: () => W.story?.useRadio(),
   });

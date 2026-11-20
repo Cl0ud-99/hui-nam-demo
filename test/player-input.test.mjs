@@ -248,6 +248,17 @@ test('E refreshes stale hover and camera/mesh matrices before choosing a target'
   assert.equal(next.uses, 1); assert.equal(g.player.hover, null);
 });
 
+test('room-specific props cannot show or consume E from the corridor, while doors remain usable', t => {
+  const g=fixture(t), tap=g.hotspot(), door=g.hotspot(0,-1.9);
+  tap.room='bath';g.world.currentRoom='apt';
+  g.player.probe();assert.equal(g.player.hover,door);
+  g.player.tryInteract();assert.equal(tap.uses,0);assert.equal(door.uses,1);
+  g.world.currentRoom='bath';g.player.probe();assert.equal(g.player.hover,tap);
+  g.player.tryInteract();assert.equal(tap.uses,1);
+  g.world.currentRoom='apt';g.player.tryInteract();
+  assert.equal(tap.uses,1);assert.equal(door.uses,2);
+});
+
 test('probe skips disabled interactables and hidden ancestry, preserves invisible-material hotspots', t => {
   const g = fixture(t), parent = new THREE.Group(), ancestor = new THREE.Group();
   g.world.root.add(ancestor); ancestor.add(parent);

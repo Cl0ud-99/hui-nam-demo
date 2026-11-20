@@ -35606,7 +35606,7 @@ void main() {
       if (this.keyShadow) this.keyShadow.intensity = 0;
     }
     interact(mesh2, opts) {
-      const it = { mesh: mesh2, prompt: opts.prompt || "\u4E92\u52D5", use: opts.use, range: opts.range || 2, enabled: true };
+      const it = { mesh: mesh2, prompt: opts.prompt || "\u4E92\u52D5", use: opts.use, range: opts.range || 2, room: opts.room ?? null, enabled: true };
       mesh2.userData.interact = it;
       mesh2.traverse((o) => {
         o.userData.interact = it;
@@ -35615,12 +35615,12 @@ void main() {
       return it;
     }
     hotspot({ x, y, z, w = 0.3, h = 0.3, d = 0.3, prompt = "\u4E92\u52D5", use = () => {
-    }, range = 2.1 }) {
+    }, range = 2.1, room: room2 = null }) {
       const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ visible: false }));
       m.position.set(x, y, z);
       m.userData.dynamic = true;
       this.root.add(m);
-      this.interact(m, { prompt, use, range });
+      this.interact(m, { prompt, use, range, room: room2 });
       return m;
     }
     wetFloor(material, opts = {}) {
@@ -38252,6 +38252,7 @@ void main() {
       h: 0.32,
       d: 0.4,
       prompt: () => radioOn ? "\u95DC\u6536\u97F3\u6A5F" : "\u958B\u6536\u97F3\u6A5F",
+      room: "shop",
       range: 2,
       use: () => W.story?.useRadio()
     });
@@ -39618,6 +39619,7 @@ void main() {
       h: 0.4,
       d: 0.4,
       prompt: () => waterOn ? "\u95DC\u6C34\u5589" : "\u958B\u6C34\u5589",
+      room: "bath",
       range: 1.9,
       use: () => {
         W.story?.useTap();
@@ -40435,7 +40437,7 @@ void main() {
       }
       this.camera.updateWorldMatrix(true, false);
       this.ray.setFromCamera(new Vector2(0, 0), this.camera);
-      const meshes = this.world.interactables.filter((i) => i.enabled).map((i) => i.mesh).filter((mesh2) => {
+      const meshes = this.world.interactables.filter((i) => i.enabled && (!i.room || i.room === this.world.currentRoom)).map((i) => i.mesh).filter((mesh2) => {
         for (let object = mesh2; object; object = object.parent) {
           if (!object.visible) return false;
         }
@@ -41928,13 +41930,13 @@ void main() {
         document.exitPointerLock?.();
       }, 6500);
     };
-    world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: "\u7747\u8CEC\u7C3F", use: () => ui.subtitle("\u6700\u5F8C\u4E00\u9801\uFF1A\u5341\u6708\u5EFF\u4E09\uFF0C\u6674\u3002\u6B20\u9673\u592A \u4E09\u767E\u516D\u5341\u5143\u3002", 4600) });
-    world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: "\u4E0A\u9999", use: () => story.lightIncense() });
-    const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: "\u671B\u93E1", range: 2.1, use: () => story.lookMirror() });
+    world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: "\u7747\u8CEC\u7C3F", room: "shop", use: () => ui.subtitle("\u6700\u5F8C\u4E00\u9801\uFF1A\u5341\u6708\u5EFF\u4E09\uFF0C\u6674\u3002\u6B20\u9673\u592A \u4E09\u767E\u516D\u5341\u5143\u3002", 4600) });
+    world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: "\u4E0A\u9999", room: "apt", use: () => story.lightIncense() });
+    const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: "\u671B\u93E1", range: 2.1, room: "bath", use: () => story.lookMirror() });
     mirrorInteraction.enabled = false;
-    const familyPhotoInteraction = apt.familyPhoto ? world.interact(apt.familyPhoto, { prompt: "\u7747\u76F8", range: 2.1, use: () => story.inspectFamilyPhoto() }) : null;
+    const familyPhotoInteraction = apt.familyPhoto ? world.interact(apt.familyPhoto, { prompt: "\u7747\u76F8", range: 2.1, room: "apt", use: () => story.inspectFamilyPhoto() }) : null;
     if (familyPhotoInteraction) familyPhotoInteraction.enabled = false;
-    world.hotspot({ x: 0.35, y: 5.15, z: 5.86, w: 1.7, h: 1.3, d: 0.3, prompt: "\u671B\u51FA\u7A97\u5916", use: () => ui.subtitle("\u6A13\u4E0B\u5605\u5DF7\uFF0C\u6709\u4EBA\u4F01\u55BA\u96E8\u5165\u9762\uFF0C\u62AC\u982D\u671B\u4F4F\u4F60\u3002", 5200) });
+    world.hotspot({ x: 0.35, y: 5.15, z: 5.86, w: 1.7, h: 1.3, d: 0.3, prompt: "\u671B\u51FA\u7A97\u5916", room: "apt", use: () => ui.subtitle("\u6A13\u4E0B\u5605\u5DF7\uFF0C\u6709\u4EBA\u4F01\u55BA\u96E8\u5165\u9762\uFF0C\u62AC\u982D\u671B\u4F4F\u4F60\u3002", 5200) });
     ui.boot(0.94);
     await new Promise((r) => setTimeout(r, 60));
     ui.boot(1);

@@ -185,6 +185,7 @@ export function buildBathroom(W) {
   W.hotspot({
     x: 2.47, y: y0 + 0.93, z: z0 + 0.3, w: 0.4, h: 0.4, d: 0.4,
     prompt: () => (waterOn ? '關水喉' : '開水喉'),
+    room: 'bath',
     range: 1.9,
     use: () => {
       W.story?.useTap();

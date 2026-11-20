@@ -186,19 +186,19 @@ export class World {
   }
 
   interact(mesh, opts) {
-    const it = { mesh, prompt: opts.prompt || '互動', use: opts.use, range: opts.range || 2.0, enabled: true };
+    const it = { mesh, prompt: opts.prompt || '互動', use: opts.use, range: opts.range || 2.0, room: opts.room ?? null, enabled: true };
     mesh.userData.interact = it;
     mesh.traverse(o => { o.userData.interact = it; });
     this.interactables.push(it);
     return it;
   }
 
-  hotspot({ x, y, z, w = 0.3, h = 0.3, d = 0.3, prompt = '互動', use = () => { }, range = 2.1 }) {
+  hotspot({ x, y, z, w = 0.3, h = 0.3, d = 0.3, prompt = '互動', use = () => { }, range = 2.1, room = null }) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
     m.position.set(x, y, z);
     m.userData.dynamic = true;
     this.root.add(m);
-    this.interact(m, { prompt, use, range });
+    this.interact(m, { prompt, use, range, room });
     return m;
   }
 

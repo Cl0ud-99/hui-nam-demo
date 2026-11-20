@@ -151,7 +151,7 @@ export class Player {
     if (!this.enabled) { this.hover = null; return; }
     this.camera.updateWorldMatrix(true, false);
     this.ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
-    const meshes = this.world.interactables.filter(i => i.enabled).map(i => i.mesh).filter(mesh => {
+    const meshes = this.world.interactables.filter(i => i.enabled && (!i.room || i.room === this.world.currentRoom)).map(i => i.mesh).filter(mesh => {
       for (let object = mesh; object; object = object.parent) {
         if (!object.visible) return false;
       }

@@ -107,7 +107,16 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
  key('KeyW',false);step(300);log('incense done');
  check(glow.opacity>0.5&&!world.aptRoom.bathDoor.isOpen(),'third incense lights the closed bathroom threshold');
  checkpoints.push({name:'bath threshold cue before entry',opacity:glow.opacity});
- for(const [x,z,label] of [[0,1.5,'living'],[.5,2.5,'bedroom door'],[.5,4.15,'bedroom corridor'],[1.9,4.15,'bath doorway']])if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+ for(const [x,z,label] of [[0,1.5,'living'],[.5,2.5,'bedroom door'],[.5,4.15,'bedroom corridor'],[1.3,3.95,'bathroom wall from corridor'],[1.9,4.15,'bath doorway']]){
+  if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+  if(label==='bathroom wall from corridor'){
+   const fixture=world.interactables.find(i=>typeof i.prompt==='function'&&i.prompt()==='開水喉');
+   const point=fixture.mesh.getWorldPosition(new W.THREE.Vector3()),d=point.clone().sub(camera.position);
+   player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
+   check(world.currentRoom==='apt'&&player.hover!==fixture,'corridor does not offer an unusable tap E prompt through the wall');
+   checkpoints.push({name:'tap ignores corridor aiming',room:world.currentRoom,hover:typeof player.hover?.prompt==='function'?player.hover.prompt():player.hover?.prompt??null});
+  }
+ }
  const mirror=world.interactables.find(i=>i.prompt==='望鏡');
  const checkMirrorPrompt=(label)=>{const pos=mirror.mesh.getWorldPosition(new W.THREE.Vector3()),d=pos.clone().sub(camera.position);player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();const hit=player.hover===mirror;checkpoints.push({name:label,pos:player.pos.toArray(),room:world.currentRoom,prompt:hit?'E 望鏡':null,hover:typeof player.hover?.prompt==='function'?player.hover.prompt():player.hover?.prompt||null,bathDoorOpen:world.aptRoom.bathDoor.isOpen()});if(!hit)failures.push({label:label+' cannot see mirror'});return hit;};
  checkMirrorPrompt('bath doorway line of sight to mirror');
