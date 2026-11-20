@@ -58,14 +58,14 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
   if(actual!==it)return false;
   key('KeyE',true);key('KeyE',false);step(15);return true;
  };
- const openNearDoors=()=>{for(const door of world.doors||[]){if(!door||door.isOpen())continue;const it=door.panel.userData.interact;if(camera.position.distanceTo(door.panel.getWorldPosition(new W.THREE.Vector3()))<1.9)interact(it)}};
- const move=async(x,z,label,max=1200)=>{
+ const openNearDoors=(skipBedroomDoor=false)=>{for(const door of world.doors||[]){if(!door||door.isOpen()||(skipBedroomDoor&&door===world.aptRoom?.bedDoor))continue;const it=door.panel.userData.interact;if(camera.position.distanceTo(door.panel.getWorldPosition(new W.THREE.Vector3()))<1.9)interact(it)}};
+ const move=async(x,z,label,max=1200,tolerance=.09,skipBedroomDoor=false)=>{
   let stuck=0,last=player.pos.clone();
   for(let i=0;i<max;i++){
    if(story.flag.ended&&label==='enter ending'){key('KeyW',false);log(label);return true}
-   const dx=x-player.pos.x,dz=z-player.pos.z;if(Math.hypot(dx,dz)<.09){key('KeyW',false);player.vel.set(0,0,0);log(label);return true}
+   const dx=x-player.pos.x,dz=z-player.pos.z;if(Math.hypot(dx,dz)<tolerance){key('KeyW',false);player.vel.set(0,0,0);log(label);return true}
    player.yaw=Math.atan2(-dx,-dz);player.pitch=0;key('KeyW',true);step();
-   if(i%20===0){openNearDoors();if(player.pos.distanceTo(last)<.015)stuck++;else stuck=0;last.copy(player.pos);if(stuck>4)break;await new Promise(requestAnimationFrame)}
+   if(i%20===0){openNearDoors(skipBedroomDoor);if(player.pos.distanceTo(last)<.015)stuck++;else stuck=0;last.copy(player.pos);if(stuck>4)break;await new Promise(requestAnimationFrame)}
   }
   key('KeyW',false);failures.push({label,target:[x,z],pos:player.pos.toArray()});log('stuck '+label);return false;
  };
@@ -107,16 +107,33 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
  key('KeyW',false);step(300);log('incense done');
  check(glow.opacity>0.5&&!world.aptRoom.bathDoor.isOpen(),'third incense lights the closed bathroom threshold');
  checkpoints.push({name:'bath threshold cue before entry',opacity:glow.opacity});
- for(const [x,z,label] of [[0,1.5,'living'],[.5,2.5,'bedroom door'],[.5,4.15,'bedroom corridor'],[1.3,3.95,'bathroom wall from corridor'],[1.9,4.15,'bath doorway']]){
-  if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
-  if(label==='bathroom wall from corridor'){
-   const fixture=world.interactables.find(i=>typeof i.prompt==='function'&&i.prompt()==='開水喉');
-   const point=fixture.mesh.getWorldPosition(new W.THREE.Vector3()),d=point.clone().sub(camera.position);
-   player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
-   check(world.currentRoom==='apt'&&player.hover!==fixture,'corridor does not offer an unusable tap E prompt through the wall');
-   checkpoints.push({name:'tap ignores corridor aiming',room:world.currentRoom,hover:typeof player.hover?.prompt==='function'?player.hover.prompt():player.hover?.prompt??null});
-  }
- }
+ for(const [x,z,label] of [[0,1.5,'living'],[.5,2.5,'bedroom door'],[.5,4.15,'bedroom corridor']])if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+ const bed=world.aptRoom.bedDoor,bedInteraction=bed.panel.userData.interact;let openedFromCorridor=false;
+ if(bed.isOpen()&&!interact(bedInteraction))failures.push({label:'close bedroom door from the apartment corridor'});
+ if(!await move(1.9,4.15,'bath doorway',1200,.09,true))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+ const wallDiagnostic=await (async()=>{
+  const insideA=await move(2.35,4.15,'bathroom interior lane',1200,.015,true)&&await move(2.35,4.045,'bathroom wall side',1200,.015,true);
+  const pos=player.pos.clone();const currentRoom=world.currentRoom;
+  const panel=bed.panel.getWorldPosition(new W.THREE.Vector3()),ray=panel.clone().sub(camera.position);
+  player.yaw=Math.atan2(-ray.x,-ray.z);player.pitch=-0.264;player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
+  const wallHits=player.ray.intersectObjects([world.root],true).filter(h=>h.object.isMesh).slice(0,5).map(h=>({name:h.object.name,distance:h.distance,point:h.point.toArray()}));
+  const first=wallHits[0];
+  const fixture=world.interactables.find(i=>i.prompt==='開水喉');
+  const initial=bed.isOpen(),collider=bed.collider.enabled,before=interactions.length;
+  let clickCount=0,creakCount=0;const click=audio.click,creak=audio.doorCreak;audio.click=(...a)=>{clickCount++;click(...a)};audio.doorCreak=(...a)=>{creakCount++;creak(...a)};
+  key('KeyE',true);key('KeyE',false);step(4);audio.click=click;audio.doorCreak=creak;
+  check(insideA&&currentRoom==='bath'&&Math.abs(pos.x-2.35)<.03&&Math.abs(pos.z-4.045)<.03,'probe reaches the confirmed bathroom-side wall station');
+  check(!bedInteraction.room||bedInteraction.room==='apt','bedroom door belongs to the apartment room');
+  check(first?.point?.[2]<3.8&&first?.distance<bedInteraction.range,'ray physically hits the solid partition before the door');
+  check(!player.hover&&!fixture?.enabled,'bathroom ray leaves no out-of-room target');
+  check(bed.isOpen()===initial&&bed.collider.enabled===collider&&interactions.length===before,'E through the bathroom wall has no effect');
+  check(clickCount===0&&creakCount===0,'wall-blocked E does not click or creak');
+  checkpoints.push({name:'bedroom door hidden across the bathroom wall',room:currentRoom,pos:pos.toArray(),hover:player.hover?player.hover.prompt:null,doorRoom:bedInteraction.room,doorOpen:bed.isOpen(),doorCollider:bed.collider.enabled,clickCount,creakCount,rayHits:wallHits});
+  return insideA;
+ })();
+ if(!wallDiagnostic){key('KeyW',false);}
+
+ if(!await move(2.0,4.15,'back to bath doorway',1200,.09,true))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
  const mirror=world.interactables.find(i=>i.prompt==='望鏡');
  const checkMirrorPrompt=(label)=>{const pos=mirror.mesh.getWorldPosition(new W.THREE.Vector3()),d=pos.clone().sub(camera.position);player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();const hit=player.hover===mirror;checkpoints.push({name:label,pos:player.pos.toArray(),room:world.currentRoom,prompt:hit?'E 望鏡':null,hover:typeof player.hover?.prompt==='function'?player.hover.prompt():player.hover?.prompt||null,bathDoorOpen:world.aptRoom.bathDoor.isOpen()});if(!hit)failures.push({label:label+' cannot see mirror'});return hit;};
  checkMirrorPrompt('bath doorway line of sight to mirror');

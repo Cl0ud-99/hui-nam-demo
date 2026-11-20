@@ -7,7 +7,7 @@ import { box, cyl, planeGeo } from '../core/util.js';
  * Panel faces +Z in local space; hinge at local x=-width/2.
  */
 export function makeDoor(W, {
-  x, y = 0, z, width = 0.95, height = 2.15, ry = 0,
+  x, y = 0, z, width = 0.95, height = 2.15, ry = 0, room = null,
   mat = M.doorInner, frameMat = M.framePaint, hinge = 'left', openAngle = 1.85,
   label = '推門', locked = false, lockedLabel = '鎖上', onOpen = null, thick = 0.045,
   knob = true, red = false,
@@ -113,7 +113,7 @@ export function makeDoor(W, {
   };
   W.interact(panel, {
     prompt: () => locked && !open ? lockedLabel : (open ? '關門' : label),
-    range: 2.2,
+    range: 2.2, room,
     use: () => {
       if (locked && !open) { W.audio?.locked(); return; }
       obj.setOpen(!open);

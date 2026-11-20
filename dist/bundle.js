@@ -36078,6 +36078,7 @@ void main() {
     width = 0.95,
     height = 2.15,
     ry = 0,
+    room: room2 = null,
     mat = M.doorInner,
     frameMat = M.framePaint,
     hinge = "left",
@@ -36191,6 +36192,7 @@ void main() {
     W.interact(panel, {
       prompt: () => locked && !open ? lockedLabel : open ? "\u95DC\u9580" : label,
       range: 2.2,
+      room: room2,
       use: () => {
         if (locked && !open) {
           W.audio?.locked();
@@ -38932,7 +38934,8 @@ void main() {
         label: "\u7761\u623F",
         mat: M.doorInner,
         knob: true,
-        openAngle: 1.6
+        openAngle: 1.6,
+        room: "apt"
       });
       g.add(bedDoor.root);
       W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true });

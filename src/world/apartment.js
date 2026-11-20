@@ -101,7 +101,7 @@ export function buildApartment(W) {
     // a real door leaf (makeDoor brings its own casing, so no second frame here)
     bedDoor = makeDoor(W, {
       x: 0.495, y: y0, z: wz, width: 0.9, height: 2.12, ry: Math.PI, hinge: 'left',
-      label: '睡房', mat: M.doorInner, knob: true, openAngle: 1.6,
+      label: '睡房', mat: M.doorInner, knob: true, openAngle: 1.6, room: 'apt',
     });
     g.add(bedDoor.root);
     W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true });
