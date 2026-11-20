@@ -250,6 +250,34 @@ test('optional radio and the second incense share the same drip rhythm', () => {
   assert.match(g.events.filter(e => e.name === 'subtitle').at(-1).args[0], /走廊/);
 });
 
+test('turning the tap off and on discards the previous opening whisper', () => {
+  for (const gentle of [false, true]) {
+    const g=game(gentle); g.session.start(); g.world.setRoom('bath');
+    const whispers=()=>g.events.filter(e=>e.name==='whisper').length;
+    g.story.useTap(); g.session.update(1);
+    g.story.useTap(); g.session.update(.1);
+    g.story.useTap(); g.session.update(1.31);
+    assert.equal(whispers(),0,'the old 2.4s callback cannot fire in the new opening');
+    g.session.setState('paused'); g.session.update(10);
+    assert.equal(whispers(),0);
+    g.session.setState('play'); g.session.update(1.1);
+    assert.equal(whispers(),1,'only the fresh opening reaches its own delay');
+    g.session.update(1);
+    assert.equal(whispers(),1);
+  }
+});
+
+test('closing, leaving or restarting cancels a queued tap whisper', () => {
+  for (const action of ['close','leave','restart']) {
+    const g=game();g.session.start();g.world.setRoom('bath');g.story.useTap();g.session.update(1);
+    if(action==='close')g.story.useTap();
+    if(action==='leave'){g.world.setRoom('apt');g.world.setRoom('bath');}
+    if(action==='restart'){g.story.reset();g.session.start();g.world.setRoom('bath');}
+    g.session.update(2);
+    assert.equal(g.events.filter(e=>e.name==='whisper').length,0,action);
+  }
+});
+
 test('gentle mode retains story and ending without ghost flashes, screech or shake', () => {
   const g = game(true); reachMirror(g);
   assert.equal(g.world.bathRoom.ghost.visible, false);

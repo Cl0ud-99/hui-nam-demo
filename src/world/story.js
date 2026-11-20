@@ -18,6 +18,7 @@ export class Story {
     this.busy = false; this.paused = true; this.started = false;
     this.photoInspected = false;
     this._radioCueId = 0;
+    this._tapCueId = 0;
     this._resetMirrorCue();
     this._makeGhosts();
   }
@@ -58,6 +59,7 @@ export class Story {
     this._syncMirrorInteraction();
     this._syncFamilyPhotoInteraction();
     this._setRadio(false);
+    this._tapCueId++;
     this.w.aptRoom?.setBathDoorCue?.(false);
     this.w.aptRoom?.setFamilyPhotoChanged?.(false);
     this.stairGhost.visible = false; this.bedGhost.visible = false;
@@ -79,7 +81,7 @@ export class Story {
     if (this.paused || !this.started || this.flag.ended) return;
     this._syncMirrorInteraction();
     this._syncFamilyPhotoInteraction();
-    if (id !== 'bath') this._resetMirrorCue();
+    if (id !== 'bath') { this._resetMirrorCue(); this._tapCueId++; }
     if (id !== 'shop' && this.w.shopRoom?.radioOn) this._setRadio(false);
     if (id === 'shop' && !this.flag.shop) {
       this.flag.shop = true;
@@ -194,13 +196,14 @@ export class Story {
   }
 
   useTap() {
-    if (this.paused || !this.started || this.flag.ended) return;
+    if (this.paused || !this.started || this.flag.ended || this.w.currentRoom !== 'bath') return;
     const bath = this.w.bathRoom;
     const on = !bath.tapOn;
+    const cueId = ++this._tapCueId;
     bath.setTapOn(on);
     this.ui.subtitle(on ? '水係暖嘅。' : '水喉關咗。', 2600);
     if (on) this.timeline.after(2400, () => {
-      if (bath.tapOn && this.w.currentRoom === 'bath' && !this.flag.mirror) this.audio.whisper();
+      if (cueId === this._tapCueId && bath.tapOn && this.w.currentRoom === 'bath' && !this.flag.mirror) this.audio.whisper();
     });
   }
 

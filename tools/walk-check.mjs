@@ -40,7 +40,9 @@ try{
 
 async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}={}){
  const W=window.__W,{world,player,camera,engine,session,story,audio}=W;
- const checkpoints=[],failures=[],interactions=[],drips=[];let t=0,steps=0,maxRise=0;
+ const checkpoints=[],failures=[],interactions=[],drips=[],whispers=[];let t=0,steps=0,maxRise=0;
+ const synthesizeWhisper=audio.whisper.bind(audio);
+ audio.whisper=()=>{whispers.push(story.timeline.time);synthesizeWhisper()};
  const synthesizeDrip=audio.clueDrip.bind(audio);
  audio.clueDrip=(beat,options)=>{drips.push({beat,...options,time:story.timeline.time,audioState:audio.ctx?.state});synthesizeDrip(beat,options)};
  const notes=source=>drips.filter(d=>d.source===source);
@@ -111,6 +113,17 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
  checkMirrorPrompt('bath doorway line of sight to mirror');
  if(!await move(2.5,4.4,'bath sink approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
  checkMirrorPrompt('sink approach line of sight to mirror');
+ const tap=world.interactables.find(i=>typeof i.prompt==='function'&&i.prompt()==='開水喉');
+ const whisperStart=whispers.length;
+ check(Boolean(tap)&&interact(tap),'E opens the tap');step(45);
+ check(interact(tap),'E closes the tap before its delayed sound');step(6);
+ check(interact(tap),'E opens a fresh tap cycle');step(60);
+ check(whispers.length===whisperStart,'rapid reopening does not play the previous tap whisper');
+ step(100);
+ check(whispers.length===whisperStart+1,'the fresh tap cycle plays one whisper');
+ check(interact(tap)&&!world.bathRoom.tapOn,'E closes the tap after the test');
+ checkpoints.push({name:'rapid tap reopen emits only its own whisper',newWhispers:whispers.slice(whisperStart)});
+ checkMirrorPrompt('mirror after closing tap');
  step(240); // Longer than the old auto-trigger: the player has not pressed E yet.
  const held=notes('bath');
  check(!story.flag.mirror&&!world.bathRoom.ghost.visible,'aiming for four seconds does not trigger the mirror scene');
