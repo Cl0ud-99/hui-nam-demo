@@ -18,6 +18,7 @@ export class Story {
     this.busy = false; this.paused = true; this.started = false;
     this.photoInspected = false;
     this._radioCueId = 0;
+    this._ledgerReadUntil = 0;
     this._tapCueId = 0;
     this._resetMirrorCue();
     this._makeGhosts();
@@ -59,6 +60,8 @@ export class Story {
     this._syncMirrorInteraction();
     this._syncFamilyPhotoInteraction();
     this._setRadio(false);
+    this._ledgerReadUntil = 0;
+    this.w.shopRoom?.ledger?.setPage(0);
     this._tapCueId++;
     this.w.aptRoom?.setBathDoorCue?.(false);
     this.w.aptRoom?.setFamilyPhotoChanged?.(false);
@@ -74,8 +77,8 @@ export class Story {
     if (this.started) return;
     this.started = true;
     this.ui.objective('返到三樓。阿婆等緊你。');
-    this.timeline.after(2600, () => this.ui.subtitle('雨落咗成晚，條巷好似比平日更長。', 6200));
-    this.timeline.after(11000, () => this.ui.subtitle('「阿婆話，午夜之後，唔好望塊鏡。」', 5600));
+    this.timeline.after(2600, () => this._ambientSubtitle('雨落咗成晚，條巷好似比平日更長。', 6200));
+    this.timeline.after(11000, () => this._ambientSubtitle('「阿婆話，午夜之後，唔好望塊鏡。」', 5600));
   }
 
   onRoom(id) {
@@ -87,7 +90,7 @@ export class Story {
     if (id === 'shop' && !this.flag.shop) {
       this.flag.shop = true;
       this.ui.objective('穿過藥行，行後樓梯。');
-      this.timeline.after(1800, () => this.ui.subtitle('藥材味，都蓋唔住牆身滲出嚟嘅霉味。', 5200));
+      this.timeline.after(1800, () => this._ambientSubtitle('藥材味，都蓋唔住牆身滲出嚟嘅霉味。', 5200));
       this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
     }
     if (id === 'stairs' && !this.flag.stairs) {
@@ -131,6 +134,21 @@ export class Story {
   _setRadio(on) {
     this._radioCueId++;
     this.w.shopRoom?.setRadioOn?.(on);
+  }
+
+  _ambientSubtitle(text, ms) {
+    if (this.w.currentRoom === 'shop' && this.timeline.time < this._ledgerReadUntil) return;
+    this.ui.subtitle(text, ms);
+  }
+
+  readLedger() {
+    const ledger=this.w.shopRoom?.ledger;
+    if(this.paused||!this.started||this.flag.ended||this.w.currentRoom!=='shop'||!ledger)return false;
+    ledger.setPage(ledger.page===0?1:0);
+    this._ledgerReadUntil = this.timeline.time + 4600;
+    this.audio.pageTurn();
+    this.ui.subtitle(ledger.page===1?'最後一頁：十月廿三，晴。欠陳太 三百六十元。':'十月廿二，夜雨。陳太嘅數，明日記。',4600);
+    return true;
   }
 
   useRadio() {

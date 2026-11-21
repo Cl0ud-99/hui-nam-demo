@@ -5,6 +5,7 @@ import { box, cyl, mesh, planeGeo, rand, scaleUV } from '../core/util.js';
 import { beveledBox } from '../core/geometry.js';
 import { wallGroup } from './buildutil.js';
 import { makeDoor, makeWindow } from './fixtures.js';
+import { createShopLedger } from './shop-ledger.js';
 import {
   apothecary, shopCounter, herbJar, medicineBottle, brassScale, abacus, radio,
   woodenStool, woodenChair, pictureFrame, poster, stuckPoster, sticker, stackOfBooks,
@@ -227,10 +228,9 @@ export function buildShop(W) {
     range: 2.0,
     use: () => W.story?.useRadio(),
   });
-  const led = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.2), new THREE.MeshStandardMaterial({
-    map: T.art.newspaper, color: 0xd8ccb2, roughness: 1,
-  }));
-  led.rotation.x = -Math.PI / 2; led.rotation.z = 0.4; led.position.set(-0.75, 1.045, 2.95); g.add(led);
+  const ledger = createShopLedger();
+  ledger.root.position.set(-.75,1.041,2.89);ledger.root.rotation.y=.16;g.add(ledger.root);
+  W.interact(ledger.print,{room:'shop',range:2,prompt:()=>ledger.page===0?'睇賬簿':'翻返前頁',use:()=>W.story?.readLedger()});
   for (let i = 0; i < 3; i++) {
     const jar = herbJar(0.06 + i * 0.012, 0.13 + i * 0.02, [0x6a5a32, 0x4e3a24, 0x7a6a42][i]);
     jar.position.set(0.05 + i * 0.16, 1.04, 2.55); g.add(jar);
@@ -360,12 +360,6 @@ export function buildShop(W) {
   sh.add(cyl(0.006, 0.006, 0.14, M.candleWax, 6).translateX(0.1).translateY(0.07));
   sh.add(cyl(0.006, 0.006, 0.11, M.candleWax, 6).translateX(-0.1).translateY(0.055));
 
-  // ---------------------------------------------------------------- storytelling props
-  const ledger = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), new THREE.MeshStandardMaterial({
-    map: T.art.newspaper, color: 0xcfc3a8, roughness: 1,
-  }));
-  ledger.rotation.x = -Math.PI / 2; ledger.rotation.z = -0.35; ledger.position.set(-0.95, 1.05, 2.95); g.add(ledger);
-
   // spider web corners (cheap planes with alpha)
   // dust/stains on walls
   for (let i = 0; i < 7; i++) {
@@ -439,5 +433,5 @@ export function buildShop(W) {
   W.room('shop', { x0, x1, z0, z1, y0: 0 });
   W.onEnter('shop', () => W.audio?.setAmbience('shop'));
   W.onEnter('shop', () => W.hud.room('福安堂 · 藥行'));
-  return { door, backDoor, get radioOn() { return radioOn; }, setRadioOn };
+  return { door, backDoor, ledger, get radioOn() { return radioOn; }, setRadioOn };
 }

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<title>福安堂往來簿 — fictional October 1987 ledger</title>
+<defs>
+ <linearGradient id="paper"><stop stop-color="#b5a782"/><stop offset=".08" stop-color="#ded0ab"/><stop offset=".47" stop-color="#e4d7b6"/><stop offset=".50" stop-color="#9a8764"/><stop offset=".53" stop-color="#d7c59e"/><stop offset=".94" stop-color="#e7d6b1"/><stop offset="1" stop-color="#b8a17d"/></linearGradient>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" seed="87"/><feColorMatrix type="saturate" values="0"/></filter>
+ <g id="spread"><rect x="4" y="4" width="592" height="412" rx="4" fill="#433528"/><rect x="12" y="10" width="576" height="396" fill="url(#paper)"/>
+ <path d="M300 14v387m-5-385-2 383m11-381 1 381" stroke="#6d5b41" stroke-width="1.5" opacity=".6"/>
+ <g stroke="#a45c50" fill="none" stroke-width=".85" opacity=".65"><path d="M28 71h255v307H28zM316 71h255v307H316zM28 104h255m-255 39h255m-255 39h255m-255 39h255m-255 39h255m-255 39h255m-255 39h255m33-234h255m-255 39h255m-255 39h255m-255 39h255m-255 39h255m-255 39h255m-255 39h255"/>
+ <path d="M83 71v307m66-307v307m88-307v307m133-307v307m66-307v307m88-307v307"/></g>
+ <g fill="#6a5140" font-family="SimSun, Songti SC, serif" font-size="15"><text x="29" y="51" font-size="23" letter-spacing="5">福安堂 · 往來簿</text><text x="317" y="49" font-size="19" letter-spacing="3">一九八七年　十月</text>
+ <text x="34" y="94">日期</text><text x="96" y="94">姓名</text><text x="160" y="94">摘要</text><text x="246" y="94">元</text><text x="324" y="94">日期</text><text x="385" y="94">姓名</text><text x="449" y="94">摘要</text><text x="537" y="94">元</text></g>
+ <path d="M24 17q18 5 31 2m517 355-12 31M19 328q12-11 14-1m239-304 3 21" stroke="#7c6346" opacity=".3" fill="none"/>
+ <rect x="12" y="10" width="576" height="396" filter="url(#grain)" opacity=".1"/>
+ </g>
+</defs>
+<g><use href="#spread"/>
+ <g font-family="SimSun, Songti SC, serif" fill="#211c16" font-size="15"><text x="31" y="131">廿二</text><text x="94" y="131">李太</text><text x="154" y="131">草藥四包</text><text x="249" y="131">12</text>
+ <text x="31" y="170">廿二</text><text x="94" y="170">洪記</text><text x="154" y="170">樟腦</text><text x="249" y="170">24</text>
+ <text x="31" y="209">廿二</text><text x="91" y="209">林先生</text><text x="154" y="209">當歸</text><text x="255" y="209">6</text>
+ <text x="31" y="248">廿二</text><text x="93" y="248">王太</text><text x="154" y="248">陳皮二兩</text><text x="255" y="248">4</text>
+ <text x="320" y="131">廿二</text><text x="384" y="131">陳太</text><text x="442" y="131">代墊工錢</text><text x="532" y="131">360</text>
+ <text x="328" y="208" font-size="18" transform="rotate(-3 328 208)">陳太嘅數，明日記。</text><text x="322" y="347" opacity=".7">夜雨，提早收鋪。</text></g>
+ <text x="264" y="394" font-family="serif" font-size="11" fill="#6f5944">16</text><text x="549" y="394" font-family="serif" font-size="11" fill="#6f5944">17</text>
+</g>
+<g transform="translate(600)"><use href="#spread"/>
+ <g font-family="SimSun, Songti SC, serif" fill="#211c16" font-size="15"><text x="31" y="131">廿三</text><text x="94" y="131">張生</text><text x="154" y="131">金銀花</text><text x="254" y="131">8</text>
+ <text x="31" y="170">廿三</text><text x="94" y="170">李太</text><text x="154" y="170">涼茶</text><text x="254" y="170">3</text>
+ <text x="37" y="238" font-size="19" transform="rotate(-2 37 238)">十月廿三，晴。</text>
+ <text x="324" y="130">廿三</text><text x="384" y="130">陳太</text><text x="441" y="130">仍欠工錢</text><text x="532" y="130">360</text>
+ <text x="330" y="195" font-size="23" letter-spacing="3" transform="rotate(-3 330 195)">欠陳太</text><text x="330" y="237" font-size="22" letter-spacing="2">三百六十元</text>
+ <text x="329" y="306" font-size="18" transform="rotate(-2 329 306)">三樓陳宅，留門。</text></g>
+ <path d="M330 247q104 8 209-3" stroke="#845244" stroke-width="1.7" fill="none" opacity=".72"/>
+ <text x="264" y="394" font-family="serif" font-size="11" fill="#6f5944">18</text><text x="549" y="394" font-family="serif" font-size="11" fill="#6f5944">19</text>
+</g>
+</svg>

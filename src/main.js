@@ -172,7 +172,6 @@ async function boot() {
   };
 
   // hotspots for story props
-  world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: '睇賬簿', room: 'shop', use: () => ui.subtitle('最後一頁：十月廿三，晴。欠陳太 三百六十元。', 4600) });
   world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: '上香', room: 'apt', use: () => story.lightIncense() });
   const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: '望鏡', range: 2.1, room: 'bath', use: () => story.lookMirror() });
   mirrorInteraction.enabled = false; // The story enables it in the bathroom after three sticks.

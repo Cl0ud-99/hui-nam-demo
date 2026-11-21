@@ -342,6 +342,10 @@ export class AudioEngine {
     this._burst({ freq: 4200, q: 4, dur: 0.02, gain: 0.03, send: 0.25, pan: 0.2 });
   }
 
+  pageTurn() {
+    this._burst({freq:1600,q:.5,dur:.14,gain:.024,type:'highpass',send:.08});
+  }
+
   matchStrike() {
     this._burst({ freq: 1800, q: 1.2, dur: 0.22, gain: 0.12, type: 'highpass', send: 0.1 });
     this._burst({ freq: 700, q: 1, dur: 0.5, gain: 0.05, delay: 0.12, send: 0.2 });

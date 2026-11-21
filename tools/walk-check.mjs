@@ -23,7 +23,7 @@ try{
  const point=await cdp.evaluate(sid,"(()=>{window.__manual=true;const r=document.querySelector('#menu [data-act=play]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
  for(const type of ['mouseMoved','mousePressed','mouseReleased'])await cdp.send('Input.dispatchMouseEvent',{type,...point,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})},sid);
  await waitFor('__W.session.state==="play"&&__W.audio.ctx?.state==="running"','trusted click starts game and audio',10000);
- const options={pauseEnding:args.includes('--pause-ending'),radioClue:args.includes('--radio-clue'),inspectPhoto:args.includes('--inspect-photo')};
+ const options={pauseEnding:args.includes('--pause-ending'),radioClue:args.includes('--radio-clue'),inspectPhoto:args.includes('--inspect-photo'),readLedger:args.includes('--read-ledger')};
  const probe=await cdp.evaluate(sid, '('+walkInPage.toString()+')('+JSON.stringify(options)+')',120000);
  report.walk=probe;
  const shot=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},sid);
@@ -38,7 +38,7 @@ try{
  await new Promise(r=>server.server.close(r));
 }
 
-async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}={}){
+async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false,readLedger=false}={}){
  const W=window.__W,{world,player,camera,engine,session,story,audio}=W;
  const checkpoints=[],failures=[],interactions=[],drips=[],whispers=[];let t=0,steps=0,maxRise=0;
  const synthesizeWhisper=audio.whisper.bind(audio);
@@ -122,6 +122,18 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
    check(world.currentRoom==='shop'&&player.hover!==entry.panel.userData.interact&&entry.isOpen()===initial,'cannot open the upstairs entrance through the shop ceiling');
    checkpoints.push({name:'upstairs entrance hidden by shop ceiling',room:world.currentRoom,pos:player.pos.toArray(),reachableWithoutCeiling,initial,open:entry.isOpen(),firstHits:rayHits});
    if(!await move(x,z,'return to shop back door approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+  }
+  if(label==='shop aisle'&&readLedger){
+   if(!await move(-.62,3.72,'ledger approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   const ledger=world.shopRoom.ledger,interaction=ledger.print.userData.interact;
+   check(ledger.page===0,'the ledger begins on the earlier date');
+   let ledgerCaption='';
+   check(interact(interaction,()=>{ledgerCaption=document.querySelector('#subtitle').textContent})&&ledger.page===1,'E turns the physical book to its last spread');
+   check(ledgerCaption.includes('三百六十元'),'the final page and caption share the debt clue');
+   check(interact(interaction)&&ledger.page===0,'E can turn back to the preceding spread');
+   check(!story.flag.incenseDone&&!story.flag.mirror,'reading the optional book does not advance the main quest');
+   checkpoints.push({name:'optional shop ledger read both spreads',page:ledger.page,position:player.pos.toArray()});
+   if(!await move(x,z,'return to shop aisle after ledger'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
   }
   if(label==='shop aisle'&&radioClue){
    if(!await move(-0.6,3.82,'radio approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};

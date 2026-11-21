@@ -34709,6 +34709,7 @@ void main() {
     "newspaper",
     "drawer_labels",
     "family_album",
+    "shop_ledger",
     "photo_4",
     "graffiti",
     "price_board",
@@ -34757,7 +34758,8 @@ void main() {
     }
     for (const name of ART) {
       jobs.push((async () => {
-        const url = name === "family_album" ? "src/art/family-album.svg" : `assets/art/${name}.png`;
+        const artSources = { family_album: "src/art/family-album.svg", shop_ledger: "src/art/shop-ledger.svg" };
+        const url = artSources[name] || `assets/art/${name}.png`;
         const t = await loadOne(url, true);
         t.wrapS = t.wrapT = ClampToEdgeWrapping;
         T.art[name] = t;
@@ -38074,6 +38076,48 @@ void main() {
 
   // src/world/shop.js
   init_three_module();
+
+  // src/world/shop-ledger.js
+  init_three_module();
+  function createShopLedger() {
+    const root = new Group();
+    root.name = "shop-ledger";
+    const cover2 = new Mesh(new BoxGeometry(0.54, 0.012, 0.4), M.woodDark);
+    cover2.rotation.y = -0.12;
+    cover2.position.y = 6e-3;
+    root.add(cover2);
+    const pages = new Mesh(new BoxGeometry(0.52, 8e-3, 0.38), new MeshStandardMaterial({ color: 12497556, roughness: 1 }));
+    pages.rotation.y = -0.12;
+    pages.position.y = 0.016;
+    root.add(pages);
+    const print = new Mesh(new PlaneGeometry(0.515, 0.375), new MeshBasicMaterial({
+      map: T.art.shop_ledger,
+      color: 12891283,
+      toneMapped: false
+    }));
+    print.name = "ledger-print";
+    print.userData.dynamic = true;
+    print.rotation.x = -Math.PI / 2;
+    print.rotateZ(-0.12);
+    print.position.y = 0.0205;
+    root.add(print);
+    let page = 0;
+    const setPage = (value) => {
+      page = value === 1 ? 1 : 0;
+      const uv = print.geometry.getAttribute("uv"), left = page * 0.5 + 0.5 / 1200, right = (page + 1) * 0.5 - 0.5 / 1200;
+      uv.setXY(0, left, 1);
+      uv.setXY(1, right, 1);
+      uv.setXY(2, left, 0);
+      uv.setXY(3, right, 0);
+      uv.needsUpdate = true;
+    };
+    setPage(0);
+    return { root, print, setPage, get page() {
+      return page;
+    } };
+  }
+
+  // src/world/shop.js
   var SHOP = { x0: -4, x1: 4, z0: -1, z1: 6, h: 3.45 };
   function buildShop(W) {
     const { x0, x1, z0, z1, h } = SHOP;
@@ -38311,15 +38355,11 @@ void main() {
       range: 2,
       use: () => W.story?.useRadio()
     });
-    const led = new Mesh(new PlaneGeometry(0.28, 0.2), new MeshStandardMaterial({
-      map: T.art.newspaper,
-      color: 14208178,
-      roughness: 1
-    }));
-    led.rotation.x = -Math.PI / 2;
-    led.rotation.z = 0.4;
-    led.position.set(-0.75, 1.045, 2.95);
-    g.add(led);
+    const ledger = createShopLedger();
+    ledger.root.position.set(-0.75, 1.041, 2.89);
+    ledger.root.rotation.y = 0.16;
+    g.add(ledger.root);
+    W.interact(ledger.print, { room: "shop", range: 2, prompt: () => ledger.page === 0 ? "\u7747\u8CEC\u7C3F" : "\u7FFB\u8FD4\u524D\u9801", use: () => W.story?.readLedger() });
     for (let i = 0; i < 3; i++) {
       const jar = herbJar(0.06 + i * 0.012, 0.13 + i * 0.02, [6969906, 5126692, 8022594][i]);
       jar.position.set(0.05 + i * 0.16, 1.04, 2.55);
@@ -38483,15 +38523,6 @@ void main() {
     sh.add(shGlow);
     sh.add(cyl(6e-3, 6e-3, 0.14, M.candleWax, 6).translateX(0.1).translateY(0.07));
     sh.add(cyl(6e-3, 6e-3, 0.11, M.candleWax, 6).translateX(-0.1).translateY(0.055));
-    const ledger = new Mesh(new PlaneGeometry(0.3, 0.22), new MeshStandardMaterial({
-      map: T.art.newspaper,
-      color: 13616040,
-      roughness: 1
-    }));
-    ledger.rotation.x = -Math.PI / 2;
-    ledger.rotation.z = -0.35;
-    ledger.position.set(-0.95, 1.05, 2.95);
-    g.add(ledger);
     for (let i = 0; i < 7; i++) {
       const sw = rand(0.5, 1.1), sh2 = rand(0.6, 1.4);
       const s = sticker("stain", sw, sh2, rand(0.25, 0.5));
@@ -38573,7 +38604,7 @@ void main() {
     W.room("shop", { x0, x1, z0, z1, y0: 0 });
     W.onEnter("shop", () => W.audio?.setAmbience("shop"));
     W.onEnter("shop", () => W.hud.room("\u798F\u5B89\u5802 \xB7 \u85E5\u884C"));
-    return { door, backDoor, get radioOn() {
+    return { door, backDoor, ledger, get radioOn() {
       return radioOn;
     }, setRadioOn };
   }
@@ -40040,6 +40071,7 @@ void main() {
       this.started = false;
       this.photoInspected = false;
       this._radioCueId = 0;
+      this._ledgerReadUntil = 0;
       this._tapCueId = 0;
       this._resetMirrorCue();
       this._makeGhosts();
@@ -40088,6 +40120,8 @@ void main() {
       this._syncMirrorInteraction();
       this._syncFamilyPhotoInteraction();
       this._setRadio(false);
+      this._ledgerReadUntil = 0;
+      this.w.shopRoom?.ledger?.setPage(0);
       this._tapCueId++;
       this.w.aptRoom?.setBathDoorCue?.(false);
       this.w.aptRoom?.setFamilyPhotoChanged?.(false);
@@ -40103,8 +40137,8 @@ void main() {
       if (this.started) return;
       this.started = true;
       this.ui.objective("\u8FD4\u5230\u4E09\u6A13\u3002\u963F\u5A46\u7B49\u7DCA\u4F60\u3002");
-      this.timeline.after(2600, () => this.ui.subtitle("\u96E8\u843D\u5497\u6210\u665A\uFF0C\u689D\u5DF7\u597D\u4F3C\u6BD4\u5E73\u65E5\u66F4\u9577\u3002", 6200));
-      this.timeline.after(11e3, () => this.ui.subtitle("\u300C\u963F\u5A46\u8A71\uFF0C\u5348\u591C\u4E4B\u5F8C\uFF0C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 5600));
+      this.timeline.after(2600, () => this._ambientSubtitle("\u96E8\u843D\u5497\u6210\u665A\uFF0C\u689D\u5DF7\u597D\u4F3C\u6BD4\u5E73\u65E5\u66F4\u9577\u3002", 6200));
+      this.timeline.after(11e3, () => this._ambientSubtitle("\u300C\u963F\u5A46\u8A71\uFF0C\u5348\u591C\u4E4B\u5F8C\uFF0C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 5600));
     }
     onRoom(id) {
       if (this.paused || !this.started || this.flag.ended) return;
@@ -40118,7 +40152,7 @@ void main() {
       if (id === "shop" && !this.flag.shop) {
         this.flag.shop = true;
         this.ui.objective("\u7A7F\u904E\u85E5\u884C\uFF0C\u884C\u5F8C\u6A13\u68AF\u3002");
-        this.timeline.after(1800, () => this.ui.subtitle("\u85E5\u6750\u5473\uFF0C\u90FD\u84CB\u5514\u4F4F\u7246\u8EAB\u6EF2\u51FA\u569F\u5605\u9709\u5473\u3002", 5200));
+        this.timeline.after(1800, () => this._ambientSubtitle("\u85E5\u6750\u5473\uFF0C\u90FD\u84CB\u5514\u4F4F\u7246\u8EAB\u6EF2\u51FA\u569F\u5605\u9709\u5473\u3002", 5200));
         this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
       }
       if (id === "stairs" && !this.flag.stairs) {
@@ -40163,6 +40197,19 @@ void main() {
     _setRadio(on) {
       this._radioCueId++;
       this.w.shopRoom?.setRadioOn?.(on);
+    }
+    _ambientSubtitle(text, ms) {
+      if (this.w.currentRoom === "shop" && this.timeline.time < this._ledgerReadUntil) return;
+      this.ui.subtitle(text, ms);
+    }
+    readLedger() {
+      const ledger = this.w.shopRoom?.ledger;
+      if (this.paused || !this.started || this.flag.ended || this.w.currentRoom !== "shop" || !ledger) return false;
+      ledger.setPage(ledger.page === 0 ? 1 : 0);
+      this._ledgerReadUntil = this.timeline.time + 4600;
+      this.audio.pageTurn();
+      this.ui.subtitle(ledger.page === 1 ? "\u6700\u5F8C\u4E00\u9801\uFF1A\u5341\u6708\u5EFF\u4E09\uFF0C\u6674\u3002\u6B20\u9673\u592A \u4E09\u767E\u516D\u5341\u5143\u3002" : "\u5341\u6708\u5EFF\u4E8C\uFF0C\u591C\u96E8\u3002\u9673\u592A\u5605\u6578\uFF0C\u660E\u65E5\u8A18\u3002", 4600);
+      return true;
     }
     useRadio() {
       const shop = this.w.shopRoom;
@@ -40996,6 +41043,9 @@ void main() {
     }
     clockTick() {
       this._burst({ freq: 4200, q: 4, dur: 0.02, gain: 0.03, send: 0.25, pan: 0.2 });
+    }
+    pageTurn() {
+      this._burst({ freq: 1600, q: 0.5, dur: 0.14, gain: 0.024, type: "highpass", send: 0.08 });
     }
     matchStrike() {
       this._burst({ freq: 1800, q: 1.2, dur: 0.22, gain: 0.12, type: "highpass", send: 0.1 });
@@ -42014,7 +42064,6 @@ void main() {
         document.exitPointerLock?.();
       }, 6500);
     };
-    world.hotspot({ x: -0.95, y: 1.06, z: 2.95, w: 0.35, h: 0.1, d: 0.3, prompt: "\u7747\u8CEC\u7C3F", room: "shop", use: () => ui.subtitle("\u6700\u5F8C\u4E00\u9801\uFF1A\u5341\u6708\u5EFF\u4E09\uFF0C\u6674\u3002\u6B20\u9673\u592A \u4E09\u767E\u516D\u5341\u5143\u3002", 4600) });
     world.hotspot({ x: -3.15, y: 4.45, z: -0.15, w: 0.5, h: 0.6, d: 0.6, prompt: "\u4E0A\u9999", room: "apt", use: () => story.lightIncense() });
     const mirrorInteraction = world.interact(bath.mirror.mesh, { prompt: "\u671B\u93E1", range: 2.1, room: "bath", use: () => story.lookMirror() });
     mirrorInteraction.enabled = false;

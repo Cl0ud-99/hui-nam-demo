@@ -26,7 +26,8 @@ function game(gentle = false) {
   familyPhoto.userData.interact = { enabled: false };
   world.aptRoom = { bedDoor, bathDoor, familyPhoto, incense: { setLitCount: count => record.incenseModel(count) }, setBathDoorCue(on) { bathDoorCue = on; },
     setFamilyPhotoChanged(on) { record.familyPhoto(on); } };
-  world.shopRoom = { get radioOn() { return radioOn; }, setRadioOn(on) { radioOn = on; } };
+  const ledger = { page: 0, setPage(page) { this.page = page; } };
+  world.shopRoom = { ledger, get radioOn() { return radioOn; }, setRadioOn(on) { radioOn = on; } };
   world.doors = [bedDoor];
   const player = { enabled: false, keys: {}, pos: new THREE.Vector3(0, 0, 0), yaw: 0, shake: 0 };
   const camera = new THREE.PerspectiveCamera();
@@ -236,6 +237,40 @@ test('only interacting with the mirror advances the story; holding aim only rais
     assert.equal(g.story.lookMirror(), true);
     assert.equal(g.story.lookMirror(), false, 'mirror beat is single use');
     assert.equal(g.mirrorInteraction.enabled, false);
+  }
+});
+
+test('the optional ledger flips its visible page and reading never changes the route', () => {
+  for (const gentle of [false, true]) {
+    const g=game(gentle), ledger=g.world.shopRoom.ledger;
+    assert.equal(g.story.readLedger(),false);
+    g.session.start();g.world.setRoom('shop');
+    const flags={...g.story.flag};
+    const objective=g.events.filter(e=>e.name==='objective').at(-1).args[0];
+    assert.equal(g.story.readLedger(),true);assert.equal(ledger.page,1);
+    assert.match(g.events.filter(e=>e.name==='subtitle').at(-1).args[0],/三百六十元/);
+    g.session.setState('paused');assert.equal(g.story.readLedger(),false);assert.equal(ledger.page,1);
+    g.session.setState('play');assert.equal(g.story.readLedger(),true);assert.equal(ledger.page,0);
+    assert.equal(g.events.filter(e=>e.name==='pageTurn').length,2);
+    assert.deepEqual(g.story.flag,flags);
+    assert.equal(g.events.filter(e=>e.name==='objective').at(-1).args[0],objective);
+    g.world.setRoom('apt');assert.equal(g.story.readLedger(),false);
+    g.world.setRoom('shop');g.story.readLedger();g.story.reset();assert.equal(ledger.page,0);
+  }
+});
+
+test('ambient shop and opening lines never interrupt the active ledger reading', () => {
+  for (const gentle of [false,true]) {
+    const g=game(gentle);g.session.start();g.world.setRoom('shop');
+    const text=()=>g.events.filter(e=>e.name==='subtitle').at(-1)?.args[0];
+    g.session.update(.85);g.story.readLedger();g.session.update(1.8);
+    assert.match(text(),/三百六十元/,'the 1.8s shop and 2.6s opening lines leave time to read');
+    g.session.setState('paused');g.session.update(10);assert.match(text(),/三百六十元/);
+    g.session.setState('play');g.session.update(8.25);g.story.readLedger();g.story.readLedger();g.session.update(.2);
+    assert.match(text(),/三百六十元/,'the 11s opening line cannot replace a newly read page');
+    g.story.useRadio();assert.match(text(),/沙沙/,'another deliberate interaction can still replace it');
+    g.story.flag.ended=true;g.session.start();g.world.setRoom('shop');g.session.update(1.8);
+    assert.match(text(),/藥材味/,'restart clears reading protection');
   }
 });
 
