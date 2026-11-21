@@ -18,6 +18,23 @@ test('beveledBox keeps outer dimensions',()=>{const o=beveledBox(.4,.2,.06,M.met
 test('apothecary pulls keep local placement and shadows in an instance batch',()=>{const w=2.5,h=2.15,d=.34,cab=apothecary(w,h,d,5,5),pulls=cab.children.find(c=>c.isInstancedMesh&&c.geometry.type==='CylinderGeometry'),acc=cab.children.find(c=>c.isInstancedMesh&&c.geometry.type==='BoxGeometry');assert.ok(pulls);assert.equal(pulls.count,25);assert.equal(pulls.material,M.brass);assert.equal(pulls.castShadow,false);assert.equal(pulls.receiveShadow,false);assert.equal(acc.count,125);const m=new THREE.Matrix4(),pos=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();pulls.getMatrixAt(0,m);m.decompose(pos,q,s);close(pos.x,-w/2+w/10);close(pos.y,h/10-.055);close(pos.z,d/2+.035);const expected=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,Math.PI/2));close(Math.abs(q.dot(expected)),1)});
 test('shop counter keeps target height',()=>{const c=shopCounter(2.35,.68,1.04),top=c.children.find(x=>x.geometry?.type==='ExtrudeGeometry');assert.ok(top);top.geometry.computeBoundingBox();const s=top.geometry.boundingBox.getSize(new THREE.Vector3());close(s.x,2.45);close(s.y,.1);close(s.z,.76);close(top.position.y+s.y/2,1.04)});
 test('bathroom keeps tap and live planar mirror contract',(t)=>{const w=new World(new THREE.Scene(),{renderer:{}}),{mirror,ghost,tap,water,setTapOn}=buildBathroom(w);t.after(()=>{mirror.refl.rt.dispose();w.groundMirror.rt.dispose();w.upperMirror.rt.dispose()});const [hot]=w.interactables;assert.deepEqual(hot.mesh.position.toArray(),[2.47,3.6+.93,3.05+.3]);assert.equal(hot.range,1.9);assert.equal(w.colliders.length,8);assert.equal(ghost.visible,false);assert.equal(water.parent,tap);assert.equal(hot.prompt(),'開水喉');setTapOn(true);assert.equal(water.visible,true);assert.equal(hot.prompt(),'關水喉');assert.ok(mirror.refl instanceof PlanarReflector);assert.equal(w.mirrors[0].mesh,mirror.mesh);assert.equal(w.mirrors[0].refl,mirror.refl);assert.ok(mirror.refl.hide.includes(mirror.mesh))});
+test('the mixer lever follows the latest water state after batching and resets immediately',t=>{
+ const w=new World(new THREE.Scene(),{renderer:{}}),bath=buildBathroom(w);
+ t.after(()=>{bath.mirror.refl.rt.dispose();w.groundMirror.rt.dispose();w.upperMirror.rt.dispose()});
+ const pivot=bath.tapLever;const closed=pivot.rotation.z;
+ w.optimizeStatic();assert.equal(pivot.children.length,2,'both moving handle pieces survive static batching');
+ assert.equal(pivot.parent,bath.tap);
+ w.story={started:true};bath.setTapOn(true);
+ assert.equal(pivot.rotation.z,closed,'normal opening is a short physical movement');
+ for(let i=0;i<20;i++)for(const animate of w.animators)animate(1,1/60);
+ assert.ok(pivot.rotation.z>.37);assert.equal(bath.water.visible,true);
+ bath.setTapOn(false);for(const animate of w.animators)animate(1,1/60);
+ const partial=pivot.rotation.z;assert.ok(partial>0&&partial<.38);
+ bath.setTapOn(true);for(const animate of w.animators)animate(1,1/60);assert.ok(pivot.rotation.z>partial,'reopening changes the target immediately without queued animation');
+ w.reduceMotion=true;bath.setTapOn(false);assert.equal(pivot.rotation.z,0);bath.setTapOn(true);assert.equal(pivot.rotation.z,.38);
+ w.reduceMotion=false;w.story.started=false;bath.setTapOn(false);assert.equal(pivot.rotation.z,0);assert.equal(bath.water.visible,false);
+});
+
 test('shared hinges can restrict a single door to its owning room',()=>{
  const w=new World(new THREE.Scene(),{renderer:{}});
  const part=w.interact(new THREE.Mesh(new THREE.BoxGeometry(3.4,2.95,.12),new THREE.MeshBasicMaterial()),{prompt:'wall'});

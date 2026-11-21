@@ -193,8 +193,11 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
  const tap=world.interactables.find(i=>typeof i.prompt==='function'&&i.prompt()==='開水喉');
  const whisperStart=whispers.length;
  check(Boolean(tap)&&interact(tap),'E opens the tap');step(45);
+ check(world.bathRoom.tapLever.rotation.z>.37,'the physical handle reaches its raised open-water position');
  check(interact(tap),'E closes the tap before its delayed sound');step(6);
+ check(world.bathRoom.tapLever.rotation.z<.01,'the physical handle falls when water closes');
  check(interact(tap),'E opens a fresh tap cycle');step(60);
+ check(world.bathRoom.tapLever.rotation.z>.37,'rapid reopening drives the same handle back to open');
  check(whispers.length===whisperStart,'rapid reopening does not play the previous tap whisper');
  step(100);
  check(whispers.length===whisperStart+1,'the fresh tap cycle plays one whisper');

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M, posterMat, decalMat } from '../core/materials.js';
 import { T } from '../core/textures.js';
-import { box, cyl, mesh, planeGeo, rand } from '../core/util.js';
+import { box, cyl, mesh, planeGeo, rand, damp } from '../core/util.js';
 import { beveledBox } from '../core/geometry.js';
 import { wallGroup } from './buildutil.js';
 import { sticker, blobShadow } from '../core/props.js';
@@ -169,10 +169,13 @@ export function buildBathroom(W) {
   tap.add(cyl(0.0145, 0.0135, 0.034, M.chrome, 16).translateY(0.094).translateZ(0.158));     // 5 nozzle
   tap.add(cyl(0.0122, 0.0122, 0.007, M.metalDark, 14).translateY(0.0755).translateZ(0.158)); // 6 aerator
   // 7 lever: flat bar lying over the body, tilted back — reads as a handle, not an antenna
+  const tapLever = new THREE.Group();
+  tapLever.name = 'tap-lever-pivot'; tapLever.userData.dynamic = true;
+  tapLever.position.set(0, 0.084, -0.004); tap.add(tapLever);
   const lever = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.011, 0.020), M.chrome);
-  lever.position.set(0.035, 0.097, -0.008); lever.rotation.z = 0.24; tap.add(lever);
+  lever.position.set(0.035, 0.013, -0.004); lever.rotation.z = 0.24; tapLever.add(lever);
   const leverCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.020, 14), M.chrome);
-  leverCap.position.set(0.071, 0.106, -0.008); leverCap.rotation.z = Math.PI / 2; tap.add(leverCap);
+  leverCap.position.set(0.071, 0.022, -0.004); leverCap.rotation.z = Math.PI / 2; tapLever.add(leverCap);
   tap.add(cyl(0.0175, 0.0175, 0.020, M.chrome, 14).translateY(0.084).translateZ(-0.004));   // lever boss
   const water = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0040, 0.275, 8, 1, true), M.glass);
   water.position.set(0, -0.065, 0.158); water.visible = false; tap.add(water);       // stream (off until used)
@@ -180,8 +183,15 @@ export function buildBathroom(W) {
   const setTapOn = (on) => {
     waterOn = Boolean(on);
     water.visible = waterOn;
+    // A fresh/reset scene must never inherit an unfinished handle pose.
+    if (!W.story?.started || W.reduceMotion) tapLever.rotation.z = waterOn ? 0.38 : 0;
     W.audio?.water(waterOn);
   };
+  W.animate((_time, dt) => {
+    const target = waterOn ? 0.38 : 0;
+    const angle = W.reduceMotion ? target : damp(tapLever.rotation.z, target, 18, dt);
+    tapLever.rotation.z = Math.abs(angle - target) < 0.0008 ? target : angle;
+  });
   W.hotspot({
     x: 2.47, y: y0 + 0.93, z: z0 + 0.3, w: 0.4, h: 0.4, d: 0.4,
     prompt: () => (waterOn ? '關水喉' : '開水喉'),
@@ -440,5 +450,5 @@ export function buildBathroom(W) {
   W.room('bath', { x0, x1, z0, z1, y0 });
   W.onEnter('bath', () => W.audio?.setAmbience('bath'));
   W.onEnter('bath', () => W.hud.room('浴室'));
-  return { mirror, ghost, tap, water, setTapOn, get tapOn() { return waterOn; } };
+  return { mirror, ghost, tap, tapLever, water, setTapOn, get tapOn() { return waterOn; } };
 }

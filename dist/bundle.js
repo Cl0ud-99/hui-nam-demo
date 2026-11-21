@@ -39649,14 +39649,19 @@ void main() {
     tap.add(spout);
     tap.add(cyl(0.0145, 0.0135, 0.034, M.chrome, 16).translateY(0.094).translateZ(0.158));
     tap.add(cyl(0.0122, 0.0122, 7e-3, M.metalDark, 14).translateY(0.0755).translateZ(0.158));
+    const tapLever = new Group();
+    tapLever.name = "tap-lever-pivot";
+    tapLever.userData.dynamic = true;
+    tapLever.position.set(0, 0.084, -4e-3);
+    tap.add(tapLever);
     const lever = new Mesh(new BoxGeometry(0.076, 0.011, 0.02), M.chrome);
-    lever.position.set(0.035, 0.097, -8e-3);
+    lever.position.set(0.035, 0.013, -4e-3);
     lever.rotation.z = 0.24;
-    tap.add(lever);
+    tapLever.add(lever);
     const leverCap = new Mesh(new CylinderGeometry(0.0115, 0.0115, 0.02, 14), M.chrome);
-    leverCap.position.set(0.071, 0.106, -8e-3);
+    leverCap.position.set(0.071, 0.022, -4e-3);
     leverCap.rotation.z = Math.PI / 2;
-    tap.add(leverCap);
+    tapLever.add(leverCap);
     tap.add(cyl(0.0175, 0.0175, 0.02, M.chrome, 14).translateY(0.084).translateZ(-4e-3));
     const water = new Mesh(new CylinderGeometry(26e-4, 4e-3, 0.275, 8, 1, true), M.glass);
     water.position.set(0, -0.065, 0.158);
@@ -39666,8 +39671,14 @@ void main() {
     const setTapOn = (on) => {
       waterOn = Boolean(on);
       water.visible = waterOn;
+      if (!W.story?.started || W.reduceMotion) tapLever.rotation.z = waterOn ? 0.38 : 0;
       W.audio?.water(waterOn);
     };
+    W.animate((_time, dt) => {
+      const target = waterOn ? 0.38 : 0;
+      const angle = W.reduceMotion ? target : damp2(tapLever.rotation.z, target, 18, dt);
+      tapLever.rotation.z = Math.abs(angle - target) < 8e-4 ? target : angle;
+    });
     W.hotspot({
       x: 2.47,
       y: y0 + 0.93,
@@ -39965,7 +39976,7 @@ void main() {
     W.room("bath", { x0, x1, z0, z1, y0 });
     W.onEnter("bath", () => W.audio?.setAmbience("bath"));
     W.onEnter("bath", () => W.hud.room("\u6D74\u5BA4"));
-    return { mirror, ghost, tap, water, setTapOn, get tapOn() {
+    return { mirror, ghost, tap, tapLever, water, setTapOn, get tapOn() {
       return waterOn;
     } };
   }
