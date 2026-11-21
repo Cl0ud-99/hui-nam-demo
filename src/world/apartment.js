@@ -229,7 +229,8 @@ export function buildApartment(W) {
     const c = candle(hh); c.position.set(dx, 0.83, dz); altar.add(c);
     W.animators.push((t, dt) => c.userData.animate?.((W.reduceFlashes || W.reduceMotion) ? 0 : t, dt));
   }
-  const burner = incenseBurner(0.1); burner.position.set(0, 0.83, 0.22); altar.add(burner);
+  const burner = incenseBurner(0.1, { sticks: 3, lit: 0 }); burner.position.set(0, 0.83, 0.22); altar.add(burner);
+  const incense = burner.userData.incense;
   const oranges = new THREE.Group(); oranges.position.set(0.02, 0.83, 0.33); altar.add(oranges);
   for (let i = 0; i < 3; i++) {
     const o = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), new THREE.MeshStandardMaterial({ color: 0x9a4a16, roughness: 0.5 }));
@@ -510,5 +511,5 @@ export function buildApartment(W) {
   W.room('apt', { x0, x1, z0, z1, y0 });
   W.onEnter('apt', () => W.audio?.setAmbience('apt'));
   W.onEnter('apt', () => W.hud.room('三樓 · 陳宅'));
-  return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue, familyPhoto, setFamilyPhotoChanged };
+  return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue, familyPhoto, setFamilyPhotoChanged, incense };
 }

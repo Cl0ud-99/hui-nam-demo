@@ -148,12 +148,13 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
   checkpoints.push({name:'family photo '+phase,printX,changed:printX!==originalPrint});
  };
  checkFamilyPhoto('before incense',false);
- check(interact(incense)&&story.flag.incense===1,'first incense lights');
+ check(world.aptRoom.incense.litCount===0,'all three physical sticks start unlit');
+ check(interact(incense)&&story.flag.incense===1&&world.aptRoom.incense.litCount===1,'first incense action lights exactly one physical stick');
  check(!notes('hall').length&&glow.opacity===0,'no hallway cue after the first stick');
- check(interact(incense)&&story.flag.incense===2,'second incense lights');
+ check(interact(incense)&&story.flag.incense===2&&world.aptRoom.incense.litCount===2,'second incense action lights exactly two physical sticks');
  step(72);
  check(isMotif('hall')&&glow.opacity===0,'second incense plays the hallway motif but not the glow');
- check(interact(incense)&&story.flag.incense===3,'third incense lights');
+ check(interact(incense)&&story.flag.incense===3&&world.aptRoom.incense.litCount===3,'third incense action lights all three physical sticks');
  key('KeyW',false);step(300);log('incense done');
  check(glow.opacity>0.5&&!world.aptRoom.bathDoor.isOpen(),'third incense lights the closed bathroom threshold');
  checkpoints.push({name:'bath threshold cue before entry',opacity:glow.opacity});

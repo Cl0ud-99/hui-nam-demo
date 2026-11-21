@@ -62,6 +62,7 @@ export class Story {
     this._tapCueId++;
     this.w.aptRoom?.setBathDoorCue?.(false);
     this.w.aptRoom?.setFamilyPhotoChanged?.(false);
+    this.w.aptRoom?.incense?.setLitCount(0);
     this.stairGhost.visible = false; this.bedGhost.visible = false;
     this.bedGhost.position.set(0.4, 3.6, 5.55);
     if (this.w.bathRoom?.ghost) this.w.bathRoom.ghost.visible = false;
@@ -167,6 +168,7 @@ export class Story {
     if (this.paused || !this.started || this.flag.ended) return;
     if (this.flag.incenseDone) { this.ui.subtitle('香已經點晒。', 2200); return; }
     const count = ++this.flag.incense;
+    this.w.aptRoom?.incense?.setLitCount(count);
     const progress = `${count}/${INCENSE_LINES.length}`;
     this.flag.incenseDone = count === INCENSE_LINES.length;
     this.ui.objective(this.flag.incenseDone ? `香已點晒（${progress}）。去浴室望鏡。` : `點香（${progress}）。`);

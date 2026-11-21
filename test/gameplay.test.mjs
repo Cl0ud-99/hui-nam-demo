@@ -24,7 +24,7 @@ function game(gentle = false) {
   bathDoor.root.position.set(2, 0, 0);
   const familyPhoto = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.31), new THREE.MeshBasicMaterial());
   familyPhoto.userData.interact = { enabled: false };
-  world.aptRoom = { bedDoor, bathDoor, familyPhoto, setBathDoorCue(on) { bathDoorCue = on; },
+  world.aptRoom = { bedDoor, bathDoor, familyPhoto, incense: { setLitCount: count => record.incenseModel(count) }, setBathDoorCue(on) { bathDoorCue = on; },
     setFamilyPhotoChanged(on) { record.familyPhoto(on); } };
   world.shopRoom = { get radioOn() { return radioOn; }, setRadioOn(on) { radioOn = on; } };
   world.doors = [bedDoor];
@@ -144,6 +144,18 @@ test('photo inspection before the mirror scene or before returning to the living
  g.session.update(5.21);g.player.pos.z=2.5;g.world.setRoom('apt');g.session.update(.016);
  assert.equal(g.story.inspectFamilyPhoto(),true);
  assert.equal(g.story.inspectFamilyPhoto(),false);
+});
+
+test('lighting incense keeps the physical count in step and restarting extinguishes all sticks', () => {
+  for (const gentle of [false,true]) {
+    const g = game(gentle), counts = () => g.events.filter(e=>e.name==='incenseModel').map(e=>e.args[0]);
+    g.session.start(); g.world.setRoom('apt');
+    g.story.lightIncense(); g.story.lightIncense(); g.story.lightIncense();
+    assert.deepEqual(counts(),[1,2,3]);
+    g.story.lightIncense(); assert.deepEqual(counts(),[1,2,3], 'a fourth action does not create a fourth lit stick');
+    g.session.setState('paused'); g.story.lightIncense(); assert.deepEqual(counts(),[1,2,3]);
+    g.story.reset(); assert.deepEqual(counts(),[1,2,3,0]);
+  }
 });
 
 test('pause freezes the mirror sound buildup and the scare scheduled after interacting', () => {

@@ -606,7 +606,7 @@ export function altarTable(w = 1.5, d = 0.5, h = 0.82) {
   return g;
 }
 
-export function incenseBurner(r = 0.1) {
+export function incenseBurner(r = 0.1, { sticks = 5, lit = sticks } = {}) {
   const g = new THREE.Group();
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.8, r * 0.55, 18), M.brass);
   bowl.position.y = r * 0.3; g.add(bowl);
@@ -616,19 +616,35 @@ export function incenseBurner(r = 0.1) {
     const ear = new THREE.Mesh(new THREE.TorusGeometry(r * 0.18, 0.006, 5, 10), M.brass);
     ear.position.set(s * r * 0.9, r * 0.45, 0); g.add(ear);
   }
-  // ash + sticks
   const ash = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r * 0.85, 0.01, 14), M.dirt);
   ash.position.y = r * 0.55; g.add(ash);
-  for (let i = 0; i < 5; i++) {
-    const a = i / 5 * Math.PI * 2;
-    const stick = cyl(0.002, 0.002, 0.22, M.incense, 4);
-    stick.position.set(Math.cos(a) * r * 0.4, r * 0.55 + 0.1, Math.sin(a) * r * 0.4);
-    stick.rotation.z = Math.cos(a) * 0.06; stick.rotation.x = Math.sin(a) * 0.06;
-    g.add(stick);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 6, 5), M.bulbRed);
-    tip.position.set(Math.cos(a) * r * 0.4, r * 0.55 + 0.21, Math.sin(a) * r * 0.4);
-    g.add(tip);
+  const embers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045, 8, 6), M.bulbRed, sticks);
+  embers.name = 'incense-embers'; embers.userData.dynamic = true;
+  const pose = new THREE.Object3D(), tip = new THREE.Vector3();
+  for (let i = 0; i < sticks; i++) {
+    const offset = i - (sticks - 1) / 2;
+    const holder = new THREE.Group();
+    holder.name = 'incense-stick-' + (i + 1);
+    holder.position.set(offset * r * 0.44, r * 0.55, Math.abs(offset) * r * 0.1);
+    holder.rotation.z = -offset * 0.075;
+    const shaft = cyl(0.0024, 0.0024, 0.44, M.incense, 6);
+    shaft.position.y = 0.214; holder.add(shaft);
+    const char = cyl(0.0026, 0.0026, 0.009, M.dirt, 6);
+    char.position.y = 0.435; holder.add(char); g.add(holder);
+    holder.updateMatrix();
+    tip.set(0, 0.44, 0).applyMatrix4(holder.matrix);
+    pose.position.copy(tip); pose.scale.set(0.8, 0.55, 0.8); pose.updateMatrix();
+    embers.setMatrixAt(i, pose.matrix);
   }
+  embers.instanceMatrix.needsUpdate = true;
+  // Preserve the full envelope at count=0 so the first frame cannot cache empty bounds.
+  embers.computeBoundingSphere();
+  g.add(embers);
+  const setLitCount = count => {
+    embers.count = Math.max(0, Math.min(sticks, Math.trunc(count)));
+  };
+  setLitCount(lit);
+  g.userData.incense = { embers, setLitCount, get litCount() { return embers.count; } };
   return g;
 }
 

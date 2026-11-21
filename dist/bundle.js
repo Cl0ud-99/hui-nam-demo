@@ -36956,7 +36956,7 @@ void main() {
     }
     return g;
   }
-  function incenseBurner(r = 0.1) {
+  function incenseBurner(r = 0.1, { sticks = 5, lit = sticks } = {}) {
     const g = new Group();
     const bowl = new Mesh(new CylinderGeometry(r, r * 0.8, r * 0.55, 18), M.brass);
     bowl.position.y = r * 0.3;
@@ -36973,17 +36973,40 @@ void main() {
     const ash = new Mesh(new CylinderGeometry(r * 0.9, r * 0.85, 0.01, 14), M.dirt);
     ash.position.y = r * 0.55;
     g.add(ash);
-    for (let i = 0; i < 5; i++) {
-      const a = i / 5 * Math.PI * 2;
-      const stick = cyl(2e-3, 2e-3, 0.22, M.incense, 4);
-      stick.position.set(Math.cos(a) * r * 0.4, r * 0.55 + 0.1, Math.sin(a) * r * 0.4);
-      stick.rotation.z = Math.cos(a) * 0.06;
-      stick.rotation.x = Math.sin(a) * 0.06;
-      g.add(stick);
-      const tip = new Mesh(new SphereGeometry(45e-4, 6, 5), M.bulbRed);
-      tip.position.set(Math.cos(a) * r * 0.4, r * 0.55 + 0.21, Math.sin(a) * r * 0.4);
-      g.add(tip);
+    const embers = new InstancedMesh(new SphereGeometry(45e-4, 8, 6), M.bulbRed, sticks);
+    embers.name = "incense-embers";
+    embers.userData.dynamic = true;
+    const pose = new Object3D(), tip = new Vector3();
+    for (let i = 0; i < sticks; i++) {
+      const offset = i - (sticks - 1) / 2;
+      const holder = new Group();
+      holder.name = "incense-stick-" + (i + 1);
+      holder.position.set(offset * r * 0.44, r * 0.55, Math.abs(offset) * r * 0.1);
+      holder.rotation.z = -offset * 0.075;
+      const shaft = cyl(24e-4, 24e-4, 0.44, M.incense, 6);
+      shaft.position.y = 0.214;
+      holder.add(shaft);
+      const char = cyl(26e-4, 26e-4, 9e-3, M.dirt, 6);
+      char.position.y = 0.435;
+      holder.add(char);
+      g.add(holder);
+      holder.updateMatrix();
+      tip.set(0, 0.44, 0).applyMatrix4(holder.matrix);
+      pose.position.copy(tip);
+      pose.scale.set(0.8, 0.55, 0.8);
+      pose.updateMatrix();
+      embers.setMatrixAt(i, pose.matrix);
     }
+    embers.instanceMatrix.needsUpdate = true;
+    embers.computeBoundingSphere();
+    g.add(embers);
+    const setLitCount = (count2) => {
+      embers.count = Math.max(0, Math.min(sticks, Math.trunc(count2)));
+    };
+    setLitCount(lit);
+    g.userData.incense = { embers, setLitCount, get litCount() {
+      return embers.count;
+    } };
     return g;
   }
   function candle(h = 0.16) {
@@ -39135,9 +39158,10 @@ void main() {
       altar.add(c);
       W.animators.push((t, dt) => c.userData.animate?.(W.reduceFlashes || W.reduceMotion ? 0 : t, dt));
     }
-    const burner = incenseBurner(0.1);
+    const burner = incenseBurner(0.1, { sticks: 3, lit: 0 });
     burner.position.set(0, 0.83, 0.22);
     altar.add(burner);
+    const incense = burner.userData.incense;
     const oranges = new Group();
     oranges.position.set(0.02, 0.83, 0.33);
     altar.add(oranges);
@@ -39453,7 +39477,7 @@ void main() {
     W.room("apt", { x0, x1, z0, z1, y0 });
     W.onEnter("apt", () => W.audio?.setAmbience("apt"));
     W.onEnter("apt", () => W.hud.room("\u4E09\u6A13 \xB7 \u9673\u5B85"));
-    return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue, familyPhoto, setFamilyPhotoChanged };
+    return { altar, entry, tv, bathDoor, bedDoor, bathDoorGlow, setBathDoorCue, familyPhoto, setFamilyPhotoChanged, incense };
   }
 
   // src/world/bathroom.js
@@ -40049,6 +40073,7 @@ void main() {
       this._tapCueId++;
       this.w.aptRoom?.setBathDoorCue?.(false);
       this.w.aptRoom?.setFamilyPhotoChanged?.(false);
+      this.w.aptRoom?.incense?.setLitCount(0);
       this.stairGhost.visible = false;
       this.bedGhost.visible = false;
       this.bedGhost.position.set(0.4, 3.6, 5.55);
@@ -40156,6 +40181,7 @@ void main() {
         return;
       }
       const count2 = ++this.flag.incense;
+      this.w.aptRoom?.incense?.setLitCount(count2);
       const progress = `${count2}/${INCENSE_LINES.length}`;
       this.flag.incenseDone = count2 === INCENSE_LINES.length;
       this.ui.objective(this.flag.incenseDone ? `\u9999\u5DF2\u9EDE\u6652\uFF08${progress}\uFF09\u3002\u53BB\u6D74\u5BA4\u671B\u93E1\u3002` : `\u9EDE\u9999\uFF08${progress}\uFF09\u3002`);
