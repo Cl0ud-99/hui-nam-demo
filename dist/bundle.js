@@ -39671,6 +39671,8 @@ void main() {
     const setTapOn = (on) => {
       waterOn = Boolean(on);
       water.visible = waterOn;
+      heaterIndicator.material.color.setHex(waterOn ? 16738890 : 3414551);
+      heaterIndicator.material.emissiveIntensity = waterOn ? 4.5 : 0;
       if (!W.story?.started || W.reduceMotion) tapLever.rotation.z = waterOn ? 0.38 : 0;
       W.audio?.water(waterOn);
     };
@@ -39895,9 +39897,14 @@ void main() {
     }
     unions.instanceMatrix.needsUpdate = true;
     wh.add(unions);
-    const ledG = new Mesh(new SphereGeometry(8e-3, 8, 6), M.bulbRed);
-    ledG.position.set(-0.062, 0.17, 0.095);
-    wh.add(ledG);
+    const indicatorMaterial = M.bulbRed.clone();
+    indicatorMaterial.color.setHex(3414551);
+    indicatorMaterial.emissiveIntensity = 0;
+    const heaterIndicator = new Mesh(new SphereGeometry(8e-3, 8, 6), indicatorMaterial);
+    heaterIndicator.name = "water-heater-indicator";
+    heaterIndicator.userData.dynamic = true;
+    heaterIndicator.position.set(-0.062, 0.17, 0.095);
+    wh.add(heaterIndicator);
     g.add(box(0.5, 0.03, 0.16, M.metalRust, 3.3, y0 + 1.75, z1 - 0.12));
     for (let i = 0; i < 3; i++) {
       const b = cyl(0.03, 0.03, 0.12, [M.plasticGreen, M.enamelWhite, M.plasticBlue][i], 10);
@@ -39976,7 +39983,7 @@ void main() {
     W.room("bath", { x0, x1, z0, z1, y0 });
     W.onEnter("bath", () => W.audio?.setAmbience("bath"));
     W.onEnter("bath", () => W.hud.room("\u6D74\u5BA4"));
-    return { mirror, ghost, tap, tapLever, water, setTapOn, get tapOn() {
+    return { mirror, ghost, tap, tapLever, heaterIndicator, water, setTapOn, get tapOn() {
       return waterOn;
     } };
   }

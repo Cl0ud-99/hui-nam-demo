@@ -35,6 +35,18 @@ test('the mixer lever follows the latest water state after batching and resets i
  w.reduceMotion=false;w.story.started=false;bath.setTapOn(false);assert.equal(pivot.rotation.z,0);assert.equal(bath.water.visible,false);
 });
 
+test('the water heater indicator tracks flow without changing shared red lamp materials', t=>{
+ const w=new World(new THREE.Scene(),{renderer:{}}),bath=buildBathroom(w);
+ t.after(()=>{bath.mirror.refl.rt.dispose();w.groundMirror.rt.dispose();w.upperMirror.rt.dispose()});
+ const lamp=bath.heaterIndicator,globalColor=M.bulbRed.color.getHex(),globalGlow=M.bulbRed.emissiveIntensity;
+ assert.equal(lamp.material.emissiveIntensity,0);assert.notEqual(lamp.material,M.bulbRed);
+ const parent=lamp.parent;w.optimizeStatic();assert.equal(lamp.parent,parent,'the one moving-state lamp survives batching');
+ for(const on of [true,false,true,false]){
+  bath.setTapOn(on);assert.equal(bath.tapOn,on);assert.equal(bath.water.visible,on);assert.equal(lamp.material.emissiveIntensity,on?4.5:0);
+  assert.equal(M.bulbRed.color.getHex(),globalColor);assert.equal(M.bulbRed.emissiveIntensity,globalGlow);
+ }
+});
+
 test('shared hinges can restrict a single door to its owning room',()=>{
  const w=new World(new THREE.Scene(),{renderer:{}});
  const part=w.interact(new THREE.Mesh(new THREE.BoxGeometry(3.4,2.95,.12),new THREE.MeshBasicMaterial()),{prompt:'wall'});

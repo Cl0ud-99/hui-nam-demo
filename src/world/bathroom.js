@@ -183,6 +183,8 @@ export function buildBathroom(W) {
   const setTapOn = (on) => {
     waterOn = Boolean(on);
     water.visible = waterOn;
+    heaterIndicator.material.color.setHex(waterOn ? 0xff6a4a : 0x341a17);
+    heaterIndicator.material.emissiveIntensity = waterOn ? 4.5 : 0;
     // A fresh/reset scene must never inherit an unfinished handle pose.
     if (!W.story?.started || W.reduceMotion) tapLever.rotation.z = waterOn ? 0.38 : 0;
     W.audio?.water(waterOn);
@@ -369,8 +371,11 @@ export function buildBathroom(W) {
     }
   }
   unions.instanceMatrix.needsUpdate = true; wh.add(unions);
-  const ledG = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), M.bulbRed);
-  ledG.position.set(-0.062, 0.17, 0.095); wh.add(ledG);
+  const indicatorMaterial = M.bulbRed.clone();
+  indicatorMaterial.color.setHex(0x341a17); indicatorMaterial.emissiveIntensity = 0;
+  const heaterIndicator = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), indicatorMaterial);
+  heaterIndicator.name = 'water-heater-indicator'; heaterIndicator.userData.dynamic = true;
+  heaterIndicator.position.set(-0.062, 0.17, 0.095); wh.add(heaterIndicator);
   // no extra PointLight here on purpose: the bath room already runs the full 14-light budget
 
   // shelf / toiletries
@@ -450,5 +455,5 @@ export function buildBathroom(W) {
   W.room('bath', { x0, x1, z0, z1, y0 });
   W.onEnter('bath', () => W.audio?.setAmbience('bath'));
   W.onEnter('bath', () => W.hud.room('浴室'));
-  return { mirror, ghost, tap, tapLever, water, setTapOn, get tapOn() { return waterOn; } };
+  return { mirror, ghost, tap, tapLever, heaterIndicator, water, setTapOn, get tapOn() { return waterOn; } };
 }
