@@ -62,7 +62,7 @@ async function boot() {
   ui.boot(0.8);
   buildAlley(world);
   world.shopRoom = buildShop(world);
-  buildStairs(world);
+  world.stairRoom = buildStairs(world);
   const apt = buildApartment(world);
   const bath = buildBathroom(world);
   world.bathRoom = bath;

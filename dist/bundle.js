@@ -38611,6 +38611,59 @@ void main() {
 
   // src/world/stairs.js
   init_three_module();
+
+  // src/world/landing-leak.js
+  init_three_module();
+  function createLandingLeak(W, { x, y, z, ceilingY }) {
+    const root = new Group();
+    root.name = "landing-leak";
+    root.position.set(x, y, z);
+    const catcher = bucket(0.16, 0.26, M.plasticRed);
+    root.add(catcher);
+    const water = new Mesh(new CircleGeometry(0.132, 24), new MeshStandardMaterial({
+      color: 2438963,
+      roughness: 0.22,
+      metalness: 0.25
+    }));
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = 0.15;
+    root.add(water);
+    const glint = new MeshBasicMaterial({ color: 10796225, transparent: true, opacity: 0.55, depthWrite: false });
+    const drop = new Mesh(new SphereGeometry(9e-3, 8, 6), glint);
+    drop.name = "landing-drop";
+    drop.scale.y = 2.4;
+    drop.userData.dynamic = true;
+    root.add(drop);
+    const ripple = new Mesh(new TorusGeometry(0.018, 18e-4, 4, 20), glint);
+    ripple.name = "landing-ripple";
+    ripple.rotation.x = -Math.PI / 2;
+    ripple.position.y = 0.152;
+    ripple.userData.dynamic = true;
+    root.add(ripple);
+    const sourceY = ceilingY - y - 0.035, impactY = water.position.y + 0.025;
+    const fallSeconds = Math.sqrt(2 * (sourceY - impactY) / 9.81);
+    const period = fallSeconds + 0.8;
+    let phase = 0;
+    const pose = () => {
+      const falling = phase < fallSeconds;
+      drop.visible = !W.reduceMotion && falling;
+      drop.position.y = Math.max(impactY, sourceY - 4.905 * phase * phase);
+      const impact = (phase - fallSeconds) / 0.38;
+      ripple.visible = !W.reduceMotion && impact >= 0 && impact < 1;
+      ripple.scale.setScalar(1 + 5 * Math.max(0, Math.min(1, impact)));
+    };
+    const update = (_time, dt) => {
+      if (!W.reduceMotion) phase = (phase + Math.max(0, dt)) % period;
+      pose();
+    };
+    pose();
+    W.animate(update);
+    return { root, bucket: catcher, water, drop, ripple, update, fallSeconds, period, get phase() {
+      return phase;
+    } };
+  }
+
+  // src/world/stairs.js
   function buildStairs(W) {
     const { room: { x0, x1, z0, z1, h }, rise: rise2, run: run2, count: count2, bottom: bottom2, top: top2, landing: landing3, topLanding: topLanding2, well: well2 } = StairSpec;
     const [lower2] = StairSpec.flights;
@@ -38779,12 +38832,8 @@ void main() {
       sh.add(o);
     }
     sh.add(box(0.34, 0.02, 0.1, M.shrineDark, 0, 0.62, 0.16));
-    const bk = bucket(0.16, 0.26, M.plasticRed);
-    bk.position.set(0.9, landing3.y + 0.02, -5.9);
-    g.add(bk);
-    const drip = new Mesh(new CylinderGeometry(2e-3, 2e-3, 0.5, 4), M.glass);
-    drip.position.set(0.9, 2.2, -5.9);
-    g.add(drip);
+    const leak = createLandingLeak(W, { x: -0.65, y: landing3.y + 1e-3, z: -5.9, ceilingY: h });
+    g.add(leak.root);
     const b1 = cardboardBox(0.5, 0.4, 0.42);
     b1.position.set(1.1, landing3.y, -4.95);
     b1.rotation.y = 0.3;
@@ -38867,7 +38916,7 @@ void main() {
     W.room("stairs", { x0, x1, z0, z1, y0: bottom2 });
     W.onEnter("stairs", () => W.audio?.setAmbience("stairs"));
     W.onEnter("stairs", () => W.hud.room("\u5F8C\u6A13\u68AF"));
-    return { winLight };
+    return { winLight, leak };
   }
 
   // src/world/apartment.js
@@ -41972,7 +42021,7 @@ void main() {
     ui.boot(0.8);
     buildAlley(world);
     world.shopRoom = buildShop(world);
-    buildStairs(world);
+    world.stairRoom = buildStairs(world);
     const apt = buildApartment(world);
     const bath = buildBathroom(world);
     world.bathRoom = bath;

@@ -4,9 +4,10 @@ import { T } from '../core/textures.js';
 import { box, cyl, mesh, planeGeo, rand } from '../core/util.js';
 import { wallGroup } from './buildutil.js';
 import { StairSpec } from './stair-spec.js';
+import { createLandingLeak } from './landing-leak.js';
 import { makeDoor, makeWindow } from './fixtures.js';
 import {
-  bulbLamp, fluorescent, bucket, mop, cardboardBox, crate, pictureFrame, poster, sticker, cable, tube,
+  bulbLamp, fluorescent, mop, cardboardBox, crate, pictureFrame, poster, sticker, cable, tube,
 } from '../core/props.js';
 
 export { StairSpec } from './stair-spec.js';
@@ -173,10 +174,9 @@ export function buildStairs(W) {
   }
   sh.add(box(0.34, 0.02, 0.1, M.shrineDark, 0, 0.62, 0.16));
 
-  // bucket catching a drip
-  const bk = bucket(0.16, 0.26, M.plasticRed); bk.position.set(0.9, landing.y + 0.02, -5.9); g.add(bk);
-  const drip = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.5, 4), M.glass);
-  drip.position.set(0.9, 2.2, -5.9); g.add(drip);
+  // Keep the bucket on the clear landing, outside the upper treads and the walking route.
+  const leak = createLandingLeak(W, { x: -.65, y: landing.y + .001, z: -5.9, ceilingY: h });
+  g.add(leak.root);
 
   // boxes / clutter on landing
   const b1 = cardboardBox(0.5, 0.4, 0.42); b1.position.set(1.1, landing.y, -4.95); b1.rotation.y = 0.3; g.add(b1);
@@ -253,5 +253,5 @@ export function buildStairs(W) {
   // apartment door at the top landing
   // the flat's own front door (apartment.js) fills this opening — a second leaf hung on the
   // landing side made the player open the same doorway twice
-  return { winLight };
+  return { winLight, leak };
 }
