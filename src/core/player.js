@@ -92,9 +92,14 @@ export class Player {
     this._lastInteract = 0;
   }
 
-  toggleFlash() {
-    this.flashOn = !this.flashOn;
+  setFlash(on) {
+    this.flashOn = Boolean(on);
     this.flash.intensity = this.flashOn ? (this.reduceFlashes ? 20 : 22) : 0;
+    return this.flashOn;
+  }
+
+  toggleFlash() {
+    this.setFlash(!this.flashOn);
     this.audio?.click(0.5);
   }
 
@@ -162,7 +167,10 @@ export class Player {
     let found = null;
     for (const h of hits) {
       const it = h.object.userData.interact;
-      if (it && it.enabled && h.distance < it.range) { found = it; break; }
+      if (it && it.enabled && h.distance < it.range) {
+        if (this.world.interactionRayBlocked?.(this.ray.ray, h.distance)) break;
+        found = it; break;
+      }
     }
     if (found !== this.hover) this.hover = found;
   }

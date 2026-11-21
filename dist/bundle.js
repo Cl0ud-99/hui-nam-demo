@@ -35411,6 +35411,9 @@ void main() {
       scene.add(this.root);
       this.colliders = [];
       this.interactables = [];
+      this.interactionOccluders = [];
+      this._interactionBlockerBox = new Box3();
+      this._interactionBlockerPoint = new Vector3();
       this.animators = [];
       this.lights = {};
       this.rooms = {};
@@ -35604,6 +35607,21 @@ void main() {
     }
     applyKeyShadow(id) {
       if (this.keyShadow) this.keyShadow.intensity = 0;
+    }
+    interactionRayBlocked(ray, targetDistance) {
+      const limit = Math.max(0, targetDistance - 0.035);
+      const limitSq = limit * limit;
+      const box2 = this._interactionBlockerBox, point = this._interactionBlockerPoint;
+      for (const group of [this.colliders, this.interactionOccluders]) {
+        for (const c of group) {
+          if (!c.blocksInteractionSight || c.enabled === false) continue;
+          box2.min.set(c.minX, c.minY, c.minZ);
+          box2.max.set(c.maxX, c.maxY, c.maxZ);
+          const hit = ray.intersectBox(box2, point);
+          if (hit && ray.origin.distanceToSquared(hit) < limitSq) return true;
+        }
+      }
+      return false;
     }
     interact(mesh2, opts) {
       const it = { mesh: mesh2, prompt: opts.prompt || "\u4E92\u52D5", use: opts.use, range: opts.range || 2, room: opts.room ?? null, enabled: true };
@@ -36183,10 +36201,21 @@ void main() {
       collider,
       isOpen: () => open,
       setOpen(v, silent = false) {
+        if (!v && open && !silent && W.player) {
+          const { pos, radius = 0.3, eye = 1.62 } = W.player;
+          const x2 = Math.max(collider.minX, Math.min(collider.maxX, pos.x));
+          const z2 = Math.max(collider.minZ, Math.min(collider.maxZ, pos.z));
+          const dx = pos.x - x2, dz = pos.z - z2;
+          if (pos.y + eye > collider.minY && pos.y < collider.maxY && dx * dx + dz * dz < radius * radius) {
+            W.hud?.subtitle?.("\u9000\u958B\u4E00\u6B65\u518D\u95DC\u9580\u3002", 2200);
+            return false;
+          }
+        }
         open = v;
         target = open ? openAngle * dir * (hinge === "left" ? 1 : -1) : 0;
         collider.enabled = !open;
         if (!silent && W.audio) W.audio.doorCreak(open ? 1 : 0.7);
+        return true;
       }
     };
     W.interact(panel, {
@@ -36198,7 +36227,7 @@ void main() {
           W.audio?.locked();
           return;
         }
-        obj.setOpen(!open);
+        if (!obj.setOpen(!open)) return;
         if (open && onOpen) onOpen(obj);
       }
     });
@@ -38079,6 +38108,7 @@ void main() {
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(cx, h, cz);
     g.add(ceil);
+    W.interactionOccluders.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, minY: h - 5e-3, maxY: h + 5e-3, blocksInteractionSight: true });
     for (let i = 0; i < 3; i++) {
       const b = box(x1 - x0 + 0.02, 0.16, 0.12, M.beamRough, cx, h - 0.09, z0 + 1.4 + i * 2.2);
       g.add(b);
@@ -38086,21 +38116,21 @@ void main() {
     const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 3.46, x1: 4.54, y0: 0, y1: 2.3 }]);
     back.position.set(cx, 0, z0);
     g.add(back);
-    W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true });
-    W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true });
-    W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true });
+    W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
     const west = new Mesh(planeGeo(z1 - z0, h), M.wallPeelGreen);
     west.rotation.y = Math.PI / 2;
     west.position.set(x0, h / 2, cz);
     west.receiveShadow = true;
     g.add(west);
-    W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true });
+    W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
     const east = new Mesh(planeGeo(z1 - z0, h), M.wallPeel);
     east.rotation.y = -Math.PI / 2;
     east.position.set(x1, h / 2, cz);
     east.receiveShadow = true;
     g.add(east);
-    W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true });
+    W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
     for (let i = 0; i < 2; i++) {
       const p = new Mesh(planeGeo(z1 - z0, 0.95), M.wallPeelGreen.clone());
       p.material.color.setHex(5003846);
@@ -38866,8 +38896,8 @@ void main() {
     const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.55, x1: 5.55, y0: 0, y1: 2.2 }]);
     north.position.set(cx, y0, z0);
     g.add(north);
-    W.colliders.push({ minX: x0, maxX: 0.55, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true });
-    W.colliders.push({ minX: 1.55, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true });
+    W.colliders.push({ minX: x0, maxX: 0.55, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: 1.55, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     const south = wallGroup(x1 - x0, h, M.wallPeelWarm, [
       { x0: 2.7, x1: 4.6, y0: 0.95, y1: 2.3 },
       // main window  -> world -0.60..1.30
@@ -38891,7 +38921,7 @@ void main() {
       east.receiveShadow = true;
       g.add(east);
     }
-    W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true });
+    W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     const entry = makeDoor(W, {
       x: 1.05,
       y: y0,
@@ -38914,7 +38944,7 @@ void main() {
     const part = box(3.4, h, 0.12, M.wallPeelGreen, -2.3, y0 + h / 2, 3.15);
     part.name = "partition";
     g.add(part);
-    W.colliders.push({ minX: x0, maxX: -0.6, minZ: 3.02, maxZ: 3.28, minY: y0, maxY: cy, enabled: true });
+    W.colliders.push({ minX: x0, maxX: -0.6, minZ: 3.02, maxZ: 3.28, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     let bedDoor;
     {
       const bx0 = -0.6, bx1 = 1.75, wz = 3.12, th = 0.12;
@@ -38938,9 +38968,9 @@ void main() {
         room: "apt"
       });
       g.add(bedDoor.root);
-      W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true });
-      W.colliders.push({ minX: bx0 + dR, maxX: bx1, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true });
-      W.colliders.push({ minX: bx0 + dL, maxX: bx0 + dR, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0 + 2.15, maxY: cy, enabled: true });
+      W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+      W.colliders.push({ minX: bx0 + dR, maxX: bx1, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+      W.colliders.push({ minX: bx0 + dL, maxX: bx0 + dR, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0 + 2.15, maxY: cy, enabled: true, blocksInteractionSight: true });
     }
     {
       const wx = BATH.x0;
@@ -39478,17 +39508,17 @@ void main() {
     const bw = x1 - x0, bd = z1 - z0;
     const cyc = y0 + h / 2;
     wallBox(bw + WALL_T * 2, hWall, WALL_T, cx, cyw, z0 - WALL_T / 2 + 4e-3, 4, bw, hWall);
-    W.colliders.push({ minX: x0 - 0.05, maxX: x1 + 0.05, minZ: z0 - WALL_T, maxZ: z0 + 4e-3, minY: y0, maxY: cy, enabled: true });
+    W.colliders.push({ minX: x0 - 0.05, maxX: x1 + 0.05, minZ: z0 - WALL_T, maxZ: z0 + 4e-3, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     wallBox(bw + WALL_T * 2, hWall, WALL_T, cx, cyw, z1 + WALL_T / 2 - 4e-3, 5, bw, hWall);
-    W.colliders.push({ minX: x0 - 0.05, maxX: x1 + 0.05, minZ: z1 - 4e-3, maxZ: z1 + WALL_T, minY: y0, maxY: cy, enabled: true });
+    W.colliders.push({ minX: x0 - 0.05, maxX: x1 + 0.05, minZ: z1 - 4e-3, maxZ: z1 + WALL_T, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     wallBox(WALL_T, hWall, bd, x1 + WALL_T / 2 - 6e-3, cyw, cz, 1, bd, hWall);
-    W.colliders.push({ minX: x1 - 6e-3, maxX: x1 + WALL_T, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true });
+    W.colliders.push({ minX: x1 - 6e-3, maxX: x1 + WALL_T, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     const WD0 = 3.8, WD1 = 4.75, WD_H = 2.1;
     wallBox(WALL_T, hWall, WD0 - z0, x0 - WALL_T / 2 + 6e-3, cyw, (z0 + WD0) / 2, 0, WD0 - z0, hWall);
     wallBox(WALL_T, hWall, z1 - WD1, x0 - WALL_T / 2 + 6e-3, cyw, (WD1 + z1) / 2, 0, z1 - WD1, hWall);
     wallBox(WALL_T, hWall - WD_H, WD1 - WD0, x0 - WALL_T / 2 + 6e-3, y0 + WD_H + (hWall - WD_H) / 2, (WD0 + WD1) / 2, 0, WD1 - WD0, hWall - WD_H);
-    W.colliders.push({ minX: x0 - WALL_T, maxX: x0 + 6e-3, minZ: z0, maxZ: WD0, minY: y0, maxY: cy, enabled: true });
-    W.colliders.push({ minX: x0 - WALL_T, maxX: x0 + 6e-3, minZ: WD1, maxZ: z1, minY: y0, maxY: cy, enabled: true });
+    W.colliders.push({ minX: x0 - WALL_T, maxX: x0 + 6e-3, minZ: z0, maxZ: WD0, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: x0 - WALL_T, maxX: x0 + 6e-3, minZ: WD1, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     const band = new Mesh(planeGeo(x1 - x0, 0.9), M.tileWallBlue);
     band.position.set(cx, y0 + 0.45, z0 + 0.012);
     g.add(band);
@@ -40378,9 +40408,13 @@ void main() {
       this.hover = null;
       this._lastInteract = 0;
     }
-    toggleFlash() {
-      this.flashOn = !this.flashOn;
+    setFlash(on) {
+      this.flashOn = Boolean(on);
       this.flash.intensity = this.flashOn ? this.reduceFlashes ? 20 : 22 : 0;
+      return this.flashOn;
+    }
+    toggleFlash() {
+      this.setFlash(!this.flashOn);
       this.audio?.click(0.5);
     }
     setView(yaw, pitch) {
@@ -40452,6 +40486,7 @@ void main() {
       for (const h of hits) {
         const it = h.object.userData.interact;
         if (it && it.enabled && h.distance < it.range) {
+          if (this.world.interactionRayBlocked?.(this.ray.ray, h.distance)) break;
           found = it;
           break;
         }
@@ -41846,6 +41881,7 @@ void main() {
     world.makeRain({});
     world.dust.position.set(0, 0, 0);
     const player = new Player(camera, world, audio);
+    world.player = player;
     world.makePlayerProxy();
     if (!params.get("nomerge")) world.optimizeStatic();
     world.normalizeLights();
@@ -41925,6 +41961,7 @@ void main() {
       session.setState("end");
       document.exitPointerLock?.();
       setTimeout(() => {
+        player.setFlash(false);
         ui.endcardOn(false);
         ui.menuShow(true);
         ui.fadeInstant(0);

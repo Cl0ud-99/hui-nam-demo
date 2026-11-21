@@ -9,6 +9,7 @@ import { PlanarReflector } from '../src/core/reflector.js';
 import { buildBathroom } from '../src/world/bathroom.js';
 import { buildShop } from '../src/world/shop.js';
 import { World } from '../src/world/world.js';
+import { makeDoor } from '../src/world/fixtures.js';
 const tex=new THREE.Texture();
 for(const k of ['drawer_labels','soft_dot','stain','mold','rust_streak','shop_sign','neon_fuan','newspaper','meridian','poster_buddha','calendar','price_board','talisman','notice'])T.art[k]=tex;
 buildMaterials();const close=(a,b,e=1e-4)=>assert.ok(Math.abs(a-b)<=e,a+' != '+b);
@@ -24,4 +25,14 @@ test('shared hinges can restrict a single door to its owning room',()=>{
  assert.equal(doorInteract.room,'apt');assert.equal(part.room,null);
  assert.equal(w.interactables.filter(i=>i.room==='apt').length,1);
 });
+test('a door cannot close its collider over the standing player',t=>{
+ const oldWindow=globalThis.window;globalThis.window={innerWidth:800,innerHeight:600};t.after(()=>{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow});
+ const w=new World(new THREE.Scene(),{renderer:{shadowMap:{}}}),hints=[];let creaks=0;w.audio={doorCreak:()=>creaks++};w.hud={subtitle:(...args)=>hints.push(args)};
+ const door=makeDoor(w,{x:0,z:0,width:.9,height:2.08,label:'睡房'});door.setOpen(true,true);
+ w.player={pos:new THREE.Vector3(0,0,0),radius:.3,eye:1.62};
+ assert.equal(door.setOpen(false),false);assert.equal(door.isOpen(),true);assert.equal(door.collider.enabled,false);assert.equal(creaks,0);assert.match(hints.at(-1)[0],/退開/);
+ w.player.pos.x=1;assert.equal(door.setOpen(false),true);assert.equal(door.isOpen(),false);assert.equal(door.collider.enabled,true);assert.equal(creaks,1);
+ door.setOpen(true,true);w.player.pos.x=0;assert.equal(door.setOpen(false,true),true,'scripted reset bypasses the player-space guard');assert.equal(door.isOpen(),false);
+});
+
 test('shop trim preserves entrance and rear-door collider handoff',(t)=>{const noop=()=>{},od=globalThis.document,ow=globalThis.window;globalThis.window={innerWidth:800,innerHeight:600};globalThis.document={createElement:()=>({getContext:()=>({fillRect:noop,createRadialGradient:()=>({addColorStop:noop}),beginPath:noop,arc:noop,fill:noop})})};t.after(()=>{if(od===undefined)delete globalThis.document;else globalThis.document=od;if(ow===undefined)delete globalThis.window;else globalThis.window=ow});const w=new World(new THREE.Scene(),{renderer:{}});t.after(()=>{w.groundMirror.rt.dispose();w.upperMirror.rt.dispose()});const {door,backDoor}=buildShop(w);assert.equal(typeof door.setOpen,'function');assert.deepEqual(w.colliders.filter(c=>c.minZ===5.88&&c.maxZ===6.12).map(c=>[c.minX,c.maxX]),[[-4,.75],[1.5,4]]);assert.equal(backDoor.isOpen(),true);assert.equal(backDoor.collider.enabled,false);backDoor.setOpen(false,true);assert.equal(backDoor.collider.enabled,true);assert.deepEqual(w.interactables.find(it=>it.prompt()==='開收音機').mesh.position.toArray(),[-1.35,1.16,2.6])});

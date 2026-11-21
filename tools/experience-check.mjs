@@ -145,6 +145,18 @@ try{
  await evaluate('window.__nativeLock=__W.engine.renderer.domElement.requestPointerLock;__W.engine.renderer.domElement.requestPointerLock=()=>Promise.reject(new DOMException("denied by fixture","NotAllowedError"))');
  await click('#paused [data-act=resume]');await waitFor('!__W.controls.pending','denial settles');assert.equal(await evaluate('__W.session.state'),'paused');assert.match(await evaluate('document.getElementById("pausehint").textContent'),/未能鎖定/);report.checks.push({name:'denied pointer lock remains paused with retry hint'});
  await evaluate('__W.engine.renderer.domElement.requestPointerLock=window.__nativeLock');
+ await evaluate('__W.settings.update({gentle:false})');
+ await click('#paused [data-act=resume]');await waitFor('__W.session.state==="play"&&Boolean(document.pointerLockElement)','resume for flashlight return test');
+ await key('KeyF','f');assert.equal(await evaluate('__W.player.flashOn'),true);
+ await evaluate('__W.story.onEnd()');await waitFor('__W.session.state==="end"','story end starts');await new Promise(r=>setTimeout(r,250));
+ assert.equal(await evaluate('__W.player.flashOn'),true,'flashlight remains part of the ending shot until returning to menu');
+ await new Promise(r=>setTimeout(r,6550));await waitFor('__W.session.state==="menu"','ending returns to menu');
+ const menuFlash=await evaluate('({on:__W.player.flashOn,intensity:__W.player.flash.intensity})');
+ assert.equal(menuFlash.on,false);assert.equal(menuFlash.intensity,0);
+ await click('#menu [data-act=pv]');await waitFor('__W.session.state==="pv"','trailer starts after ending');assert.equal(await evaluate('__W.player.flashOn'),false);await key('Escape','Escape');await waitFor('__W.session.state==="menu"','exit the preview after ending');
+ await click('#menu [data-act=play]');await waitFor('__W.session.state==="play"&&Boolean(document.pointerLockElement)','new game starts after ending');assert.equal(await evaluate('__W.player.flashOn'),false);
+ report.checks.push({name:'ending does not carry flashlight illumination into menu, PV or a new game',menuFlash});
+ await key('Escape','Escape');await waitFor('__W.session.state==="paused"&&!document.pointerLockElement','pause the new game after verifying the flashlight reset');
  await screenshot('pause-settings-result');
  await click('#paused [data-act=settings]');await waitFor('document.getElementById("settings").open','settings preview');
  await evaluate('const e=document.querySelector("[data-setting=subtitles]");e.checked=true;e.dispatchEvent(new Event("input",{bubbles:true}));');await key('Escape','Escape');

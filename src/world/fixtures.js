@@ -106,9 +106,20 @@ export function makeDoor(W, {
   const obj = {
     root, panel, collider, isOpen: () => open,
     setOpen(v, silent = false) {
+      if (!v && open && !silent && W.player) {
+        const { pos, radius = 0.3, eye = 1.62 } = W.player;
+        const x = Math.max(collider.minX, Math.min(collider.maxX, pos.x));
+        const z = Math.max(collider.minZ, Math.min(collider.maxZ, pos.z));
+        const dx = pos.x - x, dz = pos.z - z;
+        if (pos.y + eye > collider.minY && pos.y < collider.maxY && dx * dx + dz * dz < radius * radius) {
+          W.hud?.subtitle?.('退開一步再關門。', 2200);
+          return false;
+        }
+      }
       open = v; target = open ? openAngle * dir * (hinge === 'left' ? 1 : -1) : 0;
       collider.enabled = !open;
       if (!silent && W.audio) W.audio.doorCreak(open ? 1 : 0.7);
+      return true;
     },
   };
   W.interact(panel, {
@@ -116,7 +127,7 @@ export function makeDoor(W, {
     range: 2.2, room,
     use: () => {
       if (locked && !open) { W.audio?.locked(); return; }
-      obj.setOpen(!open);
+      if (!obj.setOpen(!open)) return;
       if (open && onOpen) onOpen(obj);
     },
   });

@@ -62,6 +62,7 @@ export function buildShop(W) {
 
   const ceil = new THREE.Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
   ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, h, cz); g.add(ceil);
+  W.interactionOccluders.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, minY: h - 0.005, maxY: h + 0.005, blocksInteractionSight: true });
 
   // beams
   for (let i = 0; i < 3; i++) {
@@ -72,19 +73,19 @@ export function buildShop(W) {
   // north wall (back of shop, door to stairs)
   const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 3.46, x1: 4.54, y0: 0, y1: 2.3 }]);
   back.position.set(cx, 0, z0); g.add(back);
-  W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true });
-  W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true });
-  W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true });
+  W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+  W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+  W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
 
   // west wall
   const west = new THREE.Mesh(planeGeo(z1 - z0, h), M.wallPeelGreen);
   west.rotation.y = Math.PI / 2; west.position.set(x0, h / 2, cz); west.receiveShadow = true; g.add(west);
-  W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true });
+  W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
 
   // east wall
   const east = new THREE.Mesh(planeGeo(z1 - z0, h), M.wallPeel);
   east.rotation.y = -Math.PI / 2; east.position.set(x1, h / 2, cz); east.receiveShadow = true; g.add(east);
-  W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true });
+  W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
 
   // green painted wainscot on west + back
   for (let i = 0; i < 2; i++) {

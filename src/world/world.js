@@ -14,6 +14,9 @@ export class World {
     scene.add(this.root);
     this.colliders = [];
     this.interactables = [];
+    this.interactionOccluders = []; // Sight-only surfaces such as ceilings; never affect walking.
+    this._interactionBlockerBox = new THREE.Box3();
+    this._interactionBlockerPoint = new THREE.Vector3();
     this.animators = [];
     this.lights = {};
     this.rooms = {};
@@ -183,6 +186,22 @@ export class World {
 
   applyKeyShadow(id) {
     if (this.keyShadow) this.keyShadow.intensity = 0;
+  }
+
+  interactionRayBlocked(ray, targetDistance) {
+    const limit = Math.max(0, targetDistance - 0.035);
+    const limitSq = limit * limit;
+    const box = this._interactionBlockerBox, point = this._interactionBlockerPoint;
+    for (const group of [this.colliders, this.interactionOccluders]) {
+      for (const c of group) {
+        if (!c.blocksInteractionSight || c.enabled === false) continue;
+        box.min.set(c.minX, c.minY, c.minZ);
+        box.max.set(c.maxX, c.maxY, c.maxZ);
+        const hit = ray.intersectBox(box, point);
+        if (hit && ray.origin.distanceToSquared(hit) < limitSq) return true;
+      }
+    }
+    return false;
   }
 
   interact(mesh, opts) {

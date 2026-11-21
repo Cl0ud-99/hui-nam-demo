@@ -72,6 +72,7 @@ async function boot() {
 
   // Include the player spotlight/proxy in the same shader budget used during play.
   const player = new Player(camera, world, audio);
+  world.player = player;
   world.makePlayerProxy();
   if (!params.get('nomerge')) world.optimizeStatic();
   world.normalizeLights();
@@ -159,6 +160,8 @@ async function boot() {
     session.setState('end');
     document.exitPointerLock?.();
     setTimeout(() => {
+      // The camera is shared with the menu and trailer; do not carry gameplay light across states.
+      player.setFlash(false);
       ui.endcardOn(false);
       ui.menuShow(true);
       ui.fadeInstant(0);

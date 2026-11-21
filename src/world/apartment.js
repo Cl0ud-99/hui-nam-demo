@@ -39,8 +39,8 @@ export function buildApartment(W) {
   // north wall (entry door)
   const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.55, x1: 5.55, y0: 0, y1: 2.2 }]);
   north.position.set(cx, y0, z0); g.add(north);
-  W.colliders.push({ minX: x0, maxX: 0.55, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true });
-  W.colliders.push({ minX: 1.55, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true });
+  W.colliders.push({ minX: x0, maxX: 0.55, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+  W.colliders.push({ minX: 1.55, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
   // south wall (windows)
   // the wall is rotated 180°, so a local opening spans world x = 4 - u:
@@ -65,7 +65,7 @@ export function buildApartment(W) {
     east.position.set(x1, y0 + h / 2, (ez0 + ez1) / 2);
     east.receiveShadow = true; g.add(east);
   }
-  W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true });
+  W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
 
   // entry door (from stair landing)
@@ -87,7 +87,7 @@ export function buildApartment(W) {
   // reads as "transparent" when you stand on the wrong side of it
   const part = box(3.4, h, 0.12, M.wallPeelGreen, -2.3, y0 + h / 2, 3.15);
   part.name = 'partition'; g.add(part);
-  W.colliders.push({ minX: x0, maxX: -0.6, minZ: 3.02, maxZ: 3.28, minY: y0, maxY: cy, enabled: true });
+  W.colliders.push({ minX: x0, maxX: -0.6, minZ: 3.02, maxZ: 3.28, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
   // wall between living room and bedroom, with a cased doorway at world x 0.02..0.97
   let bedDoor;
@@ -104,9 +104,9 @@ export function buildApartment(W) {
       label: '睡房', mat: M.doorInner, knob: true, openAngle: 1.6, room: 'apt',
     });
     g.add(bedDoor.root);
-    W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true });
-    W.colliders.push({ minX: bx0 + dR, maxX: bx1, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true });
-    W.colliders.push({ minX: bx0 + dL, maxX: bx0 + dR, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0 + 2.15, maxY: cy, enabled: true });
+    W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: bx0 + dR, maxX: bx1, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: bx0 + dL, maxX: bx0 + dR, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0 + 2.15, maxY: cy, enabled: true, blocksInteractionSight: true });
   }
 
   // the bathroom shell (including the west wall and its door opening) is built in bathroom.js;

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Player } from '../src/core/player.js';
+import { World } from '../src/world/world.js';
 
 // Keep Player, camera transforms, lights and raycasts real; only browser events and
 // the flat world's collision/audio boundaries are substituted.
@@ -69,6 +70,17 @@ function fixture(t) {
 function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-10, actual + ' differs from ' + expected);
 }
+
+test('setFlash resets the player light without producing a toggle click', t => {
+  const g=fixture(t);
+  g.player.reduceFlashes=false;
+  assert.equal(g.player.setFlash(true),true);assert.equal(g.player.flash.intensity,22);
+  assert.deepEqual(g.clicks,[]);
+  g.player.reduceFlashes=true;
+  assert.equal(g.player.setFlash(true),true);assert.equal(g.player.flash.intensity,20);
+  assert.equal(g.player.setFlash(false),false);assert.equal(g.player.flash.intensity,0);
+  g.player.setFlash(false);assert.deepEqual(g.clicks,[]);
+});
 
 test('E and F fire once per non-repeat press, including before the next update', t => {
   const g = fixture(t), it = g.hotspot();
@@ -246,6 +258,30 @@ test('E refreshes stale hover and camera/mesh matrices before choosing a target'
   next.mesh.position.x = 8;
   g.key('KeyE');
   assert.equal(next.uses, 1); assert.equal(g.player.hover, null);
+});
+
+test('E cannot target through solid walls but remains usable through door openings', t => {
+  const g=fixture(t), target=g.hotspot(0,-2);
+  Object.assign(g.world,{colliders:[],interactionOccluders:[],_interactionBlockerBox:new THREE.Box3(),_interactionBlockerPoint:new THREE.Vector3(),interactionRayBlocked:World.prototype.interactionRayBlocked});
+  const wall={minX:-1,maxX:1,minY:0,maxY:3,minZ:-1.2,maxZ:-1.1,enabled:true,blocksInteractionSight:true};
+  g.world.colliders.push(wall);g.player.probe();assert.equal(g.player.hover,null);
+  g.player.tryInteract();assert.equal(target.uses,0);assert.deepEqual(g.clicks,[]);
+  wall.enabled=false;g.player.tryInteract();assert.equal(target.uses,1);
+  wall.enabled=true;wall.maxX=-.5;g.player.tryInteract();assert.equal(target.uses,2,'opening beside the wall admits the same E ray');
+  g.world.colliders.push({...wall,minX:-1,maxX:1,minZ:-3,maxZ:-2.9});
+  g.player.tryInteract();assert.equal(target.uses,3,'a wall beyond the target must not prevent interaction');
+});
+
+test('a sight-only ceiling blocks the reachable bottom of an upstairs entrance', () => {
+  const world=Object.create(World.prototype);
+  Object.assign(world,{colliders:[],interactionOccluders:[],_interactionBlockerBox:new THREE.Box3(),_interactionBlockerPoint:new THREE.Vector3()});
+  const origin=new THREE.Vector3(1.05,1.62,-.2),target=new THREE.Vector3(1.05,3.63,-.9375);
+  const ray=new THREE.Ray(origin,target.clone().sub(origin).normalize());
+  assert.ok(origin.distanceTo(target)<2.2);
+  assert.equal(world.interactionRayBlocked(ray,origin.distanceTo(target)),false);
+  world.interactionOccluders.push({minX:-4,maxX:4,minY:3.445,maxY:3.455,minZ:-1,maxZ:6,blocksInteractionSight:true});
+  assert.equal(world.interactionRayBlocked(ray,origin.distanceTo(target)),true);
+  assert.equal(world.colliders.length,0,'the ceiling marker never changes walking collision');
 });
 
 test('room-specific props cannot show or consume E from the corridor, while doors remain usable', t => {

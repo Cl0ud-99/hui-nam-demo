@@ -90,7 +90,9 @@ test('real boot connects controls, F3, adaptive presets and pause to the game se
   assert.equal(W.engine.applied.includes('medium'),true);
   assert.equal(W.engine.applied.includes('med'),false);
   assert.equal(node('#qlabel').textContent,'中');
+  emit('keydown',{code:'KeyF'});assert.equal(W.player.flashOn,true);
   document.pointerLockElement=null;emit('pointerlockchange');advance(3);
+  assert.equal(W.player.flashOn,true,'pausing retains the player flashlight');
   assert.equal(W.session.state,'paused');
   const time=W.story.timeline.time;advance(100,50);
   assert.equal(W.story.timeline.time,time);
@@ -99,5 +101,12 @@ test('real boot connects controls, F3, adaptive presets and pause to the game se
   await new Promise(setImmediate);
   assert.equal(W.session.state,'play');
   assert.equal(node('#paused').classList.contains('on'),false);
+  assert.equal(W.player.flashOn,true);assert.ok(W.player.flash.intensity>0,'resuming retains the beam');
+  W.story.onEnd();assert.equal(W.session.state,'end');assert.equal(W.player.flashOn,true,'keep normal end scene until its transition ends');
+  advance(6500);assert.equal(W.session.state,'menu');assert.equal(W.player.flashOn,false);assert.equal(W.player.flash.intensity,0);
+  buttons.find(b=>b.dataset.act==='pv').click();assert.equal(W.session.state,'pv');assert.equal(W.player.flashOn,false);
+  emit('keydown',{code:'Escape'});assert.equal(W.session.state,'menu');
+  buttons.find(b=>b.dataset.act==='play').click();await new Promise(setImmediate);
+  assert.equal(W.session.state,'play');assert.equal(W.player.flashOn,false);
   assert.deepEqual(errors,[]);
 });

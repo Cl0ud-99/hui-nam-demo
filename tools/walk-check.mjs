@@ -51,14 +51,15 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
  const log=(name)=>checkpoints.push({name,pos:player.pos.toArray(),room:world.currentRoom,flags:{...story.flag}});
  const step=(n=1)=>{for(let i=0;i<n;i++){const y=player.pos.y;player.update(1/60);world.updatePlayerProxy(player);session.update(1/60);world.update(1/60,t+=1/60,camera);maxRise=Math.max(maxRise,player.pos.y-y);steps++;if(steps%8===0){camera.updateMatrixWorld();engine.render(0)}}};
  const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
- const interact=(it)=>{
+ const interact=(it,onUsed)=>{
   const pos=it.mesh.getWorldPosition(new W.THREE.Vector3());
   const d=pos.clone().sub(camera.position);player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
   const actual=player.hover;interactions.push({wanted:typeof it.prompt==='function'?it.prompt():it.prompt,actual:actual?(typeof actual.prompt==='function'?actual.prompt():actual.prompt):null,distance:camera.position.distanceTo(pos)});
   if(actual!==it)return false;
-  key('KeyE',true);key('KeyE',false);step(15);return true;
+  key('KeyE',true);key('KeyE',false);onUsed?.();step(15);return true;
  };
- const openNearDoors=(skipBedroomDoor=false)=>{for(const door of world.doors||[]){if(!door||door.isOpen()||(skipBedroomDoor&&door===world.aptRoom?.bedDoor))continue;const it=door.panel.userData.interact;if(camera.position.distanceTo(door.panel.getWorldPosition(new W.THREE.Vector3()))<1.9)interact(it)}};
+ let autoDoorOpening=true;
+ const openNearDoors=(skipBedroomDoor=false)=>{if(!autoDoorOpening)return;for(const door of world.doors||[]){if(!door||door.isOpen()||(skipBedroomDoor&&door===world.aptRoom?.bedDoor))continue;const it=door.panel.userData.interact;if(camera.position.distanceTo(door.panel.getWorldPosition(new W.THREE.Vector3()))<1.9)interact(it)}};
  const move=async(x,z,label,max=1200,tolerance=.09,skipBedroomDoor=false)=>{
   let stuck=0,last=player.pos.clone();
   for(let i=0;i<max;i++){
@@ -73,6 +74,55 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false}
  const route=[[-1,9,'alley'],[1.17,7,'shop approach'],[1.17,5,'shop inside'],[1.3,4.2,'shop aisle'],[1.3,1.5,'past counter'],[0,1.5,'back aisle'],[0,-.4,'back door approach'],[0,-1.45,'stairs base'],[0,-4.6,'first landing'],[0,-6.1,'landing rear'],[1.05,-6.1,'upper start'],[.95,-3.2,'upper landing'],[1.05,-1.55,'apartment approach'],[1.05,0,'apartment inside'],[-1.7,1,'altar approach'],[-2.8,.25,'altar']];
  for(const [x,z,label] of route){
   if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+  if(label==='apartment inside'){
+   autoDoorOpening=false;
+   const bedroom=world.aptRoom.bedDoor,doorInteraction=bedroom.panel.userData.interact;
+   if(!await move(.5,2.5,'move to bedroom doorway from living room'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   if(!bedroom.isOpen()&&!interact(doorInteraction))failures.push({label:'bedroom door opens normally from the living room'});
+   if(!await move(.5,3.12,'stand in open bedroom doorway'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   const stillInOpening=Math.abs(player.pos.x-0.495)<0.18&&Math.abs(player.pos.z-3.12)<0.18;
+   let creaks=0;const originalCreak=audio.doorCreak;audio.doorCreak=(power)=>{creaks++;originalCreak.call(audio,power)};
+   let heldOpen=false,thresholdHint='';
+   const closed=interact(doorInteraction,()=>{thresholdHint=document.getElementById('subtitle').textContent;heldOpen=bedroom.isOpen()&&!bedroom.collider.enabled&&creaks===0&&thresholdHint.includes('退開');});
+   check(closed&&stillInOpening&&heldOpen,'closing a door on the player leaves it open with a step-away message');
+   checkpoints.push({name:'bedroom threshold cannot trap the player',pos:player.pos.toArray(),useHit:closed,doorOpen:bedroom.isOpen(),colliderEnabled:bedroom.collider.enabled,creaks,message:thresholdHint});
+   if(!await move(.5,2.35,'step clear of bedroom door'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   const closedClear=interact(doorInteraction);
+   check(closedClear&&!bedroom.isOpen()&&bedroom.collider.enabled&&creaks===1,'stepping clear permits the ordinary door close');
+   audio.doorCreak=originalCreak;
+   if(!await move(1.85,2.35,'bathroom door seen across the living room wall',1200,.015))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   const bathDoor=world.aptRoom.bathDoor,bathTarget=bathDoor.panel.getWorldPosition(new W.THREE.Vector3()),towardBath=bathTarget.clone().sub(camera.position);
+   player.yaw=Math.atan2(-towardBath.x,-towardBath.z);player.pitch=Math.asin(towardBath.y/towardBath.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
+   const originalSight=world.interactionRayBlocked;world.interactionRayBlocked=()=>false;player.probe();const bathReachableWithoutWall=player.hover===bathDoor.panel.userData.interact;world.interactionRayBlocked=originalSight;player.probe();
+   check(bathReachableWithoutWall,'the closed bathroom door is in reach if its north wall is ignored');
+   const bathWasOpen=bathDoor.isOpen();key('KeyE',true);key('KeyE',false);step(3);
+   check(player.hover!==bathDoor.panel.userData.interact&&bathDoor.isOpen()===bathWasOpen,'living room E cannot operate the bathroom door through its north wall');
+   checkpoints.push({name:'bathroom door hidden by north wall',room:world.currentRoom,pos:player.pos.toArray(),bathReachableWithoutWall,initial:bathWasOpen,open:bathDoor.isOpen()});
+   if(!await move(-1.7,1,'back to altar approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   autoDoorOpening=true;
+  }
+  if(label==='back door approach'){
+   if(!await move(-.9,-.4,'look at open back door through the shop wall',1200,.015))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   const rear=world.shopRoom.backDoor,point=rear.panel.getWorldPosition(new W.THREE.Vector3()),rearDirection=point.clone().sub(camera.position);
+   player.yaw=Math.atan2(-rearDirection.x,-rearDirection.z);player.pitch=Math.asin(rearDirection.y/rearDirection.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
+   const actualSight=world.interactionRayBlocked;world.interactionRayBlocked=()=>false;player.probe();const rearReachableWithoutWall=player.hover===rear.panel.userData.interact;world.interactionRayBlocked=actualSight;player.probe();
+   check(rearReachableWithoutWall,'the open back door would be in reach without the shop wall');
+   const initialRear=rear.isOpen();key('KeyE',true);key('KeyE',false);step(3);
+   check(player.hover!==rear.panel.userData.interact&&rear.isOpen()===initialRear,'cannot close the open back door through the adjacent shop wall');
+   checkpoints.push({name:'open back door hidden by shop wall',room:world.currentRoom,pos:player.pos.toArray(),rearReachableWithoutWall,initial:initialRear,open:rear.isOpen()});
+   if(!await move(1.05,-.2,'look up at the upstairs entrance from the shop',1200,.015))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+   const entry=world.aptRoom.entry,target=entry.panel.getWorldPosition(new W.THREE.Vector3());
+   target.y=entry.root.position.y+.03; // Aim at the reachable bottom of the upstairs door, not its out-of-range center.
+   const d=target.clone().sub(camera.position);
+   player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
+   const rayHits=player.ray.intersectObjects([world.root],true).slice(0,3).map(h=>({distance:h.distance,point:h.point.toArray()}));
+   const sightBlock=world.interactionRayBlocked;world.interactionRayBlocked=()=>false;player.probe();const reachableWithoutCeiling=player.hover===entry.panel.userData.interact;world.interactionRayBlocked=sightBlock;player.probe();
+   check(reachableWithoutCeiling,'the low upstairs door point is genuinely in E range when the ceiling is ignored');
+   const initial=entry.isOpen();key('KeyE',true);key('KeyE',false);step(3);
+   check(world.currentRoom==='shop'&&player.hover!==entry.panel.userData.interact&&entry.isOpen()===initial,'cannot open the upstairs entrance through the shop ceiling');
+   checkpoints.push({name:'upstairs entrance hidden by shop ceiling',room:world.currentRoom,pos:player.pos.toArray(),reachableWithoutCeiling,initial,open:entry.isOpen(),firstHits:rayHits});
+   if(!await move(x,z,'return to shop back door approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
+  }
   if(label==='shop aisle'&&radioClue){
    if(!await move(-0.6,3.82,'radio approach'))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
    const radios=world.interactables.filter(i=>(typeof i.prompt==='function'?i.prompt():i.prompt)==='開收音機');
