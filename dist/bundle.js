@@ -40337,6 +40337,11 @@ void main() {
       this.timeline.after(600, () => {
         if (!this.gentle) this.audio.heartbeat(2);
       });
+      this.timeline.after(4400, () => {
+        if (this.w.currentRoom === "apt" && !this.flag.ended && !this.photoInspected) {
+          this.ui.subtitle("\u795E\u6AAF\u908A\u55F0\u5F35\u76F8\u2026\u2026\u597D\u4F3C\u5514\u540C\u5497\u3002", 4200);
+        }
+      });
     }
     inspectFamilyPhoto() {
       if (this.paused || !this.started || this.flag.ended || this.photoInspected || this.w.currentRoom !== "apt" || !this.flag.mirror || !this.flag.bedroom) return false;

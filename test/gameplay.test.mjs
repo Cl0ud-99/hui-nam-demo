@@ -134,6 +134,27 @@ test('the changed family photo is optional to inspect and never blocks the bedro
   }
 });
 
+test('the optional changed-photo hint waits, pauses and cancels after inspection or leaving',()=>{
+  for (const gentle of [false,true]) for (const outcome of ['wait','inspect','leave','end','restart']) {
+    const g=game(gentle);reachMirror(g);g.session.update(5.21);
+    g.player.pos.z=2.5;g.world.setRoom('apt');
+    const hints=()=>g.events.filter(e=>e.name==='subtitle'&&e.args[0].includes('神檯邊'));
+    assert.equal(g.doorOpen,true);assert.equal(g.story.flag.bedroom,true);assert.equal(hints().length,0);
+    if(outcome==='wait'){
+      g.session.setState('paused');g.session.update(10);assert.equal(hints().length,0);
+      g.session.setState('play');g.session.update(4.39);assert.equal(hints().length,0);
+      g.session.update(.02);assert.equal(hints().length,1);
+      g.session.update(5);assert.equal(hints().length,1);
+    }else{
+      if(outcome==='inspect')g.story.inspectFamilyPhoto();
+      if(outcome==='leave')g.world.setRoom('bath');
+      if(outcome==='end'){g.player.pos.z=4;g.session.update(.016);}
+      if(outcome==='restart'){g.story.flag.ended=true;g.session.start();}
+      g.session.update(4.5);assert.equal(hints().length,0,outcome+' cancels the optional reminder');
+    }
+  }
+});
+
 test('photo inspection before the mirror scene or before returning to the living room is rejected',()=>{
  const g=game();g.session.start();
  assert.equal(g.story.inspectFamilyPhoto(),false);

@@ -268,6 +268,11 @@ export class Story {
     this.ui.objective('入房睇下。'); this.ui.subtitle('睡房門，自己開咗。', 4200);
     this.audio.creak(0.6, 0.3);
     this.timeline.after(600, () => { if (!this.gentle) this.audio.heartbeat(2); });
+    this.timeline.after(4400, () => {
+      if (this.w.currentRoom === 'apt' && !this.flag.ended && !this.photoInspected) {
+        this.ui.subtitle('神檯邊嗰張相……好似唔同咗。', 4200);
+      }
+    });
   }
 
   inspectFamilyPhoto() {
