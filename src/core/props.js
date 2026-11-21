@@ -79,37 +79,33 @@ export function fluorescent(len = 1.2, { green = false, fixture = true } = {}) {
 }
 
 export function wallFan() {
-  const g = new THREE.Group(); g.userData.dynamic = true;
+  const g = new THREE.Group(); g.name = 'shop-wall-fan'; g.userData.dynamic = true;
   const mount = cyl(0.05, 0.06, 0.12, M.metalGalv, 10);
   mount.rotation.x = Math.PI / 2; g.add(mount);
-  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.14, 16), M.metalDark);
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 16), M.metalDark);
   motor.rotation.x = Math.PI / 2; motor.position.z = -0.09; g.add(motor);
-  const cage = new THREE.Group(); cage.position.z = -0.18;
+  const cage = new THREE.Group(); cage.position.z = -0.23; g.add(cage);
+  for (const r of [0.045, 0.1, 0.155]) cage.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.003, 6, 32), M.metalGalv));
+  const spokes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.16, 4), M.metalGalv, 10);
+  spokes.name = 'fan-guard-spokes'; const dummy = new THREE.Object3D();
+  for (let i = 0; i < spokes.count; i++) {
+    const a = i / spokes.count * Math.PI * 2;
+    dummy.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0);
+    dummy.rotation.z = a - Math.PI / 2; dummy.updateMatrix(); spokes.setMatrixAt(i, dummy.matrix);
+  }
+  spokes.instanceMatrix.needsUpdate = true; cage.add(spokes);
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), M.metalGalv);
+  hub.scale.z = .5; hub.position.z = -.23; g.add(hub);
+  const blades = new THREE.Group(); blades.name = 'fan-blades'; blades.position.z = -.185; g.add(blades);
+  const outline = new THREE.Shape(); outline.moveTo(.025, -.012);
+  outline.bezierCurveTo(.055, -.035, .11, -.038, .137, -.012);
+  outline.quadraticCurveTo(.144, .016, .121, .037);
+  outline.quadraticCurveTo(.067, .038, .025, .012); outline.closePath();
+  const geometry = new THREE.ExtrudeGeometry(outline, { depth: .006, bevelEnabled: false, curveSegments: 6 });
   for (let i = 0; i < 3; i++) {
-    const r = 0.045 + i * 0.055;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0045, 6, 32), M.metalGalv);
-    cage.add(ring);
+    const blade = new THREE.Mesh(geometry, M.plasticGreen); blade.rotation.z = i * Math.PI * 2 / 3; blades.add(blade);
   }
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.16, 4), M.metalGalv);
-    spoke.rotation.z = a; spoke.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0);
-    cage.add(spoke);
-  }
-  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), M.metalGalv);
-  cage.add(hub);
-  const blades = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.002, 0.055), M.plasticGreen);
-    blade.rotation.z = i / 3 * Math.PI * 2; blade.position.set(0.07, 0, 0.005);
-    const wrap = new THREE.Group(); wrap.rotation.z = i / 3 * Math.PI * 2;
-    const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.002, 0.055), M.plasticGreen);
-    b2.position.set(0.07, 0, 0);
-    wrap.add(b2); blades.add(wrap);
-  }
-  blades.position.z = -0.17; g.add(blades);
-  g.add(cage);
-  g.userData.animate = (t) => { blades.rotation.z = t * 5.2; };
+  g.userData.animate = (_time, dt) => { blades.rotation.z = (blades.rotation.z + Math.max(0, dt) * 5.2) % (Math.PI * 2); };
   return g;
 }
 

@@ -271,7 +271,7 @@ export function buildShop(W) {
       b.rotation.y = rand(-0.2, 0.2); shelfE.add(b);
     }
   }
-  const fan = wallFan(); fan.position.set(x1 - 0.32, 2.32, 1.55); fan.rotation.y = -Math.PI / 2;
+  const fan = wallFan(); fan.position.set(x1 - 0.08, 2.32, 1.55); fan.rotation.y = Math.PI / 2;
   g.add(fan); W.animators.push((t, dt) => { if (!W.reduceMotion) fan.userData.animate?.(t, dt); });
 
   // anatomy charts by the counter

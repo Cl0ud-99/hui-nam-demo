@@ -36403,47 +36403,53 @@ void main() {
   }
   function wallFan() {
     const g = new Group();
+    g.name = "shop-wall-fan";
     g.userData.dynamic = true;
     const mount = cyl(0.05, 0.06, 0.12, M.metalGalv, 10);
     mount.rotation.x = Math.PI / 2;
     g.add(mount);
-    const motor = new Mesh(new CylinderGeometry(0.1, 0.11, 0.14, 16), M.metalDark);
+    const motor = new Mesh(new CylinderGeometry(0.07, 0.08, 0.12, 16), M.metalDark);
     motor.rotation.x = Math.PI / 2;
     motor.position.z = -0.09;
     g.add(motor);
     const cage = new Group();
-    cage.position.z = -0.18;
-    for (let i = 0; i < 3; i++) {
-      const r = 0.045 + i * 0.055;
-      const ring = new Mesh(new TorusGeometry(r, 45e-4, 6, 32), M.metalGalv);
-      cage.add(ring);
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = i / 10 * Math.PI * 2;
-      const spoke = new Mesh(new CylinderGeometry(3e-3, 3e-3, 0.16, 4), M.metalGalv);
-      spoke.rotation.z = a;
-      spoke.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0);
-      cage.add(spoke);
-    }
-    const hub = new Mesh(new SphereGeometry(0.045, 12, 10), M.metalGalv);
-    cage.add(hub);
-    const blades = new Group();
-    for (let i = 0; i < 3; i++) {
-      const blade = new Mesh(new BoxGeometry(0.13, 2e-3, 0.055), M.plasticGreen);
-      blade.rotation.z = i / 3 * Math.PI * 2;
-      blade.position.set(0.07, 0, 5e-3);
-      const wrap = new Group();
-      wrap.rotation.z = i / 3 * Math.PI * 2;
-      const b2 = new Mesh(new BoxGeometry(0.13, 2e-3, 0.055), M.plasticGreen);
-      b2.position.set(0.07, 0, 0);
-      wrap.add(b2);
-      blades.add(wrap);
-    }
-    blades.position.z = -0.17;
-    g.add(blades);
+    cage.position.z = -0.23;
     g.add(cage);
-    g.userData.animate = (t) => {
-      blades.rotation.z = t * 5.2;
+    for (const r of [0.045, 0.1, 0.155]) cage.add(new Mesh(new TorusGeometry(r, 3e-3, 6, 32), M.metalGalv));
+    const spokes = new InstancedMesh(new CylinderGeometry(25e-4, 25e-4, 0.16, 4), M.metalGalv, 10);
+    spokes.name = "fan-guard-spokes";
+    const dummy = new Object3D();
+    for (let i = 0; i < spokes.count; i++) {
+      const a = i / spokes.count * Math.PI * 2;
+      dummy.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0);
+      dummy.rotation.z = a - Math.PI / 2;
+      dummy.updateMatrix();
+      spokes.setMatrixAt(i, dummy.matrix);
+    }
+    spokes.instanceMatrix.needsUpdate = true;
+    cage.add(spokes);
+    const hub = new Mesh(new SphereGeometry(0.035, 12, 10), M.metalGalv);
+    hub.scale.z = 0.5;
+    hub.position.z = -0.23;
+    g.add(hub);
+    const blades = new Group();
+    blades.name = "fan-blades";
+    blades.position.z = -0.185;
+    g.add(blades);
+    const outline = new Shape();
+    outline.moveTo(0.025, -0.012);
+    outline.bezierCurveTo(0.055, -0.035, 0.11, -0.038, 0.137, -0.012);
+    outline.quadraticCurveTo(0.144, 0.016, 0.121, 0.037);
+    outline.quadraticCurveTo(0.067, 0.038, 0.025, 0.012);
+    outline.closePath();
+    const geometry = new ExtrudeGeometry(outline, { depth: 6e-3, bevelEnabled: false, curveSegments: 6 });
+    for (let i = 0; i < 3; i++) {
+      const blade = new Mesh(geometry, M.plasticGreen);
+      blade.rotation.z = i * Math.PI * 2 / 3;
+      blades.add(blade);
+    }
+    g.userData.animate = (_time, dt) => {
+      blades.rotation.z = (blades.rotation.z + Math.max(0, dt) * 5.2) % (Math.PI * 2);
     };
     return g;
   }
@@ -38406,8 +38412,8 @@ void main() {
       }
     }
     const fan = wallFan();
-    fan.position.set(x1 - 0.32, 2.32, 1.55);
-    fan.rotation.y = -Math.PI / 2;
+    fan.position.set(x1 - 0.08, 2.32, 1.55);
+    fan.rotation.y = Math.PI / 2;
     g.add(fan);
     W.animators.push((t, dt) => {
       if (!W.reduceMotion) fan.userData.animate?.(t, dt);
