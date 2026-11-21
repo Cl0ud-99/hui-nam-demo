@@ -36598,31 +36598,32 @@ void main() {
   }
   function abacus() {
     const g = new Group();
+    g.name = "shop-abacus";
     const beadMat = M.woodRed.clone();
     beadMat.roughness = 0.4;
     beadMat.color = new Color(9257520);
-    g.add(box(0.34, 0.022, 0.15, M.cabDrawer, 0, 0.011, 0));
+    g.add(box(0.34, 0.022, 0.24, M.cabDrawer, 0, 0.011, 0));
     for (const s2 of [-1, 1]) {
-      g.add(box(0.024, 0.034, 0.15, M.cabDrawer, s2 * 0.158, 0.03, 0));
-      g.add(box(0.34, 0.034, 0.024, M.cabDrawer, 0, 0.03, s2 * 0.063));
+      g.add(box(0.024, 0.034, 0.24, M.cabDrawer, s2 * 0.158, 0.03, 0));
+      g.add(box(0.34, 0.034, 0.024, M.cabDrawer, 0, 0.03, s2 * 0.108));
     }
-    g.add(box(0.32, 0.014, 0.022, M.cabDrawer, 0, 0.042, 0));
+    g.add(box(0.32, 0.014, 0.014, M.cabDrawer, 0, 0.042, 0.025));
     for (let i = 0; i < 8; i++) {
       const x = -0.14 + i * 0.04;
-      const rod = cyl(24e-4, 24e-4, 0.14, M.brass, 4);
+      const rod = cyl(24e-4, 24e-4, 0.22, M.brass, 4);
       rod.rotation.x = Math.PI / 2;
       rod.position.set(x, 0.038, 0);
       g.add(rod);
       for (let k = 0; k < 4; k++) {
         const bead = new Mesh(new SphereGeometry(0.0125, 10, 8), beadMat);
         bead.scale.y = 0.5;
-        bead.position.set(x, 0.045, -0.045 + k * 0.026 + i % 3 * 5e-3);
+        bead.position.set(x, 0.038, -0.078 + k * 0.026);
         g.add(bead);
       }
       for (let k = 0; k < 2; k++) {
         const bead = new Mesh(new SphereGeometry(0.0125, 10, 8), beadMat);
         bead.scale.y = 0.5;
-        bead.position.set(x, 0.045, 0.04 + k * 0.024);
+        bead.position.set(x, 0.038, 0.047 + k * 0.027);
         g.add(bead);
       }
     }
