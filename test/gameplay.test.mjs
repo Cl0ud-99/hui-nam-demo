@@ -62,6 +62,22 @@ test('scene events reach the story only during play and synchronize on start', (
   assert.equal(g.story.flag.apt, true);
 });
 
+test('returning through rooms refreshes the current route without replaying first-visit events',()=>{
+ for(const gentle of [false,true]){
+  const g=game(gentle),objective=()=>g.events.filter(e=>e.name==='objective').at(-1)?.args[0];g.session.start();
+  g.world.setRoom('shop');g.world.setRoom('stairs');g.world.setRoom('shop');assert.match(objective(),/穿過藥行/);
+  g.world.setRoom('alley');assert.match(objective(),/返到三樓/);
+  g.world.setRoom('apt');g.story.lightIncense();g.story.lightIncense();g.world.setRoom('bath');assert.match(objective(),/返出廳.*2\/3/);
+  const jobs=g.story.timeline.jobs.length;g.world.setRoom('apt');assert.match(objective(),/點香.*2\/3/);assert.equal(g.story.timeline.jobs.length,jobs);
+  g.story.lightIncense();g.world.setRoom('bath');assert.match(objective(),/洗手盆.*撳 E/);g.world.setRoom('apt');assert.match(objective(),/去浴室/);
+  g.world.setRoom('bath');g.story.lookMirror();g.world.setRoom('shop');assert.equal(objective(),null,'an active mirror sequence keeps its objective hidden');
+  g.session.update(5.21);assert.match(objective(),/穿過藥行/,'the end of the sequence respects the room reached while it played');
+  g.player.pos.z=2.5;g.world.setRoom('apt');assert.equal(objective(),'入房睇下。');
+  g.world.setRoom('bath');assert.match(objective(),/入睡房/);g.world.setRoom('apt');assert.equal(objective(),'入房睇下。');
+  assert.equal(g.story.flag.incense,3);assert.equal(g.story.flag.mirror,true);assert.equal(g.doorOpen,true);
+ }
+});
+
 test('main story completes once after returning to living room and entering bedroom', () => {
   const g = game(); let ends = 0; g.story.onEnd = () => ends++;
   reachMirror(g);

@@ -89,24 +89,20 @@ export class Story {
     if (id !== 'shop' && this.w.shopRoom?.radioOn) this._setRadio(false);
     if (id === 'shop' && !this.flag.shop) {
       this.flag.shop = true;
-      this.ui.objective('穿過藥行，行後樓梯。');
       this.timeline.after(1800, () => this._ambientSubtitle('藥材味，都蓋唔住牆身滲出嚟嘅霉味。', 5200));
       this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
     }
     if (id === 'stairs' && !this.flag.stairs) {
       this.flag.stairs = true;
-      this.ui.objective('上三樓。');
       this.timeline.after(2200, () => this.ui.subtitle('樓梯好似比記憶中多咗幾級。', 4800));
       this._stairsBeat();
     }
     if (id === 'apt' && !this.flag.apt) {
       this.flag.apt = true;
-      if (!this.flag.incenseDone) this.ui.objective(`去神檯點香（${this.flag.incense}/${INCENSE_LINES.length}）。`);
       this.timeline.after(1400, () => this.ui.subtitle('阿婆，我返嚟喇。', 5200));
       this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
     }
     if (id === 'bath') {
-      if (this.flag.incenseDone && !this.flag.mirror) this.ui.objective('行到洗手盆前，對住塊鏡撳 E。');
       if (!this.flag.bathroom) {
         this.flag.bathroom = true;
         this.timeline.after(1200, () => {
@@ -114,7 +110,24 @@ export class Story {
         });
       }
     }
+    this._syncObjective(id);
     this._checkBedroom();
+  }
+
+  _syncObjective(room = this.w.currentRoom) {
+    if (this.busy || this.flag.ended) { this.ui.objective(null); return; }
+    const downstairs = { alley: '返到三樓。阿婆等緊你。', shop: '穿過藥行，行後樓梯。', stairs: '上三樓。' };
+    if (downstairs[room]) { this.ui.objective(downstairs[room]); return; }
+    if (room !== 'apt' && room !== 'bath') return;
+    if (this.flag.bedroom) {
+      this.ui.objective(room === 'bath' ? '返出廳，入睡房睇下。' : '入房睇下。');
+    } else if (this.flag.mirror) {
+      this.ui.objective('返出廳。');
+    } else if (this.flag.incenseDone) {
+      this.ui.objective(room === 'bath' ? '行到洗手盆前，對住塊鏡撳 E。' : '香已點晒（3/3）。去浴室望鏡。');
+    } else {
+      this.ui.objective(`${room === 'bath' ? '返出廳，' : ''}去神檯點香（${this.flag.incense}/${INCENSE_LINES.length}）。`);
+    }
   }
 
   _stairsBeat() {
@@ -245,7 +258,7 @@ export class Story {
       bath.ghost.visible = false; this.busy = false;
       bath.setTapOn(false);
       this.w.aptRoom?.setBathDoorCue?.(false);
-      this.ui.objective('返出廳。'); this.ui.subtitle('水聲停咗。', 2600);
+      this._syncObjective(); this.ui.subtitle('水聲停咗。', 2600);
       this._checkBedroom();
     });
     return true;

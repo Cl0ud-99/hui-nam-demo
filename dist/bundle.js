@@ -40206,24 +40206,20 @@ void main() {
       if (id !== "shop" && this.w.shopRoom?.radioOn) this._setRadio(false);
       if (id === "shop" && !this.flag.shop) {
         this.flag.shop = true;
-        this.ui.objective("\u7A7F\u904E\u85E5\u884C\uFF0C\u884C\u5F8C\u6A13\u68AF\u3002");
         this.timeline.after(1800, () => this._ambientSubtitle("\u85E5\u6750\u5473\uFF0C\u90FD\u84CB\u5514\u4F4F\u7246\u8EAB\u6EF2\u51FA\u569F\u5605\u9709\u5473\u3002", 5200));
         this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
       }
       if (id === "stairs" && !this.flag.stairs) {
         this.flag.stairs = true;
-        this.ui.objective("\u4E0A\u4E09\u6A13\u3002");
         this.timeline.after(2200, () => this.ui.subtitle("\u6A13\u68AF\u597D\u4F3C\u6BD4\u8A18\u61B6\u4E2D\u591A\u5497\u5E7E\u7D1A\u3002", 4800));
         this._stairsBeat();
       }
       if (id === "apt" && !this.flag.apt) {
         this.flag.apt = true;
-        if (!this.flag.incenseDone) this.ui.objective(`\u53BB\u795E\u6AAF\u9EDE\u9999\uFF08${this.flag.incense}/${INCENSE_LINES.length}\uFF09\u3002`);
         this.timeline.after(1400, () => this.ui.subtitle("\u963F\u5A46\uFF0C\u6211\u8FD4\u569F\u5587\u3002", 5200));
         this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
       }
       if (id === "bath") {
-        if (this.flag.incenseDone && !this.flag.mirror) this.ui.objective("\u884C\u5230\u6D17\u624B\u76C6\u524D\uFF0C\u5C0D\u4F4F\u584A\u93E1\u64B3 E\u3002");
         if (!this.flag.bathroom) {
           this.flag.bathroom = true;
           this.timeline.after(1200, () => {
@@ -40231,7 +40227,29 @@ void main() {
           });
         }
       }
+      this._syncObjective(id);
       this._checkBedroom();
+    }
+    _syncObjective(room2 = this.w.currentRoom) {
+      if (this.busy || this.flag.ended) {
+        this.ui.objective(null);
+        return;
+      }
+      const downstairs = { alley: "\u8FD4\u5230\u4E09\u6A13\u3002\u963F\u5A46\u7B49\u7DCA\u4F60\u3002", shop: "\u7A7F\u904E\u85E5\u884C\uFF0C\u884C\u5F8C\u6A13\u68AF\u3002", stairs: "\u4E0A\u4E09\u6A13\u3002" };
+      if (downstairs[room2]) {
+        this.ui.objective(downstairs[room2]);
+        return;
+      }
+      if (room2 !== "apt" && room2 !== "bath") return;
+      if (this.flag.bedroom) {
+        this.ui.objective(room2 === "bath" ? "\u8FD4\u51FA\u5EF3\uFF0C\u5165\u7761\u623F\u7747\u4E0B\u3002" : "\u5165\u623F\u7747\u4E0B\u3002");
+      } else if (this.flag.mirror) {
+        this.ui.objective("\u8FD4\u51FA\u5EF3\u3002");
+      } else if (this.flag.incenseDone) {
+        this.ui.objective(room2 === "bath" ? "\u884C\u5230\u6D17\u624B\u76C6\u524D\uFF0C\u5C0D\u4F4F\u584A\u93E1\u64B3 E\u3002" : "\u9999\u5DF2\u9EDE\u6652\uFF083/3\uFF09\u3002\u53BB\u6D74\u5BA4\u671B\u93E1\u3002");
+      } else {
+        this.ui.objective(`${room2 === "bath" ? "\u8FD4\u51FA\u5EF3\uFF0C" : ""}\u53BB\u795E\u6AAF\u9EDE\u9999\uFF08${this.flag.incense}/${INCENSE_LINES.length}\uFF09\u3002`);
+      }
     }
     _stairsBeat() {
       this.timeline.after(4200, () => {
@@ -40369,7 +40387,7 @@ void main() {
         this.busy = false;
         bath.setTapOn(false);
         this.w.aptRoom?.setBathDoorCue?.(false);
-        this.ui.objective("\u8FD4\u51FA\u5EF3\u3002");
+        this._syncObjective();
         this.ui.subtitle("\u6C34\u8072\u505C\u5497\u3002", 2600);
         this._checkBedroom();
       });
