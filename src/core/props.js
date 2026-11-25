@@ -241,11 +241,15 @@ export function brassScale() {
   for (const s of [-1, 1]) {
     const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.008, 14), M.brass);
     pan.position.set(s * 0.16, 0.17, 0); g.add(pan);
+    const upper = new THREE.Vector3(s * 0.16, 0.3, 0);
     for (let k = 0; k < 3; k++) {
       const a = k / 3 * Math.PI * 2;
-      const wire = cyl(0.0015, 0.0015, 0.13, M.brass, 4);
-      wire.position.set(s * 0.16 + Math.cos(a) * 0.04, 0.235, Math.sin(a) * 0.04);
-      wire.rotation.z = Math.cos(a) * 0.3; wire.rotation.x = Math.sin(a) * 0.3; g.add(wire);
+      const lower = new THREE.Vector3(s * 0.16 + Math.cos(a) * 0.04, 0.174, Math.sin(a) * 0.04);
+      const direction = upper.clone().sub(lower);
+      const wire = cyl(0.0015, 0.0015, direction.length(), M.brass, 4);
+      wire.position.copy(lower).add(upper).multiplyScalar(0.5);
+      wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      g.add(wire);
     }
   }
   return g;

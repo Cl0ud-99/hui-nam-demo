@@ -36585,12 +36585,14 @@ void main() {
       const pan = new Mesh(new CylinderGeometry(0.055, 0.045, 8e-3, 14), M.brass);
       pan.position.set(s * 0.16, 0.17, 0);
       g.add(pan);
+      const upper2 = new Vector3(s * 0.16, 0.3, 0);
       for (let k = 0; k < 3; k++) {
         const a = k / 3 * Math.PI * 2;
-        const wire = cyl(15e-4, 15e-4, 0.13, M.brass, 4);
-        wire.position.set(s * 0.16 + Math.cos(a) * 0.04, 0.235, Math.sin(a) * 0.04);
-        wire.rotation.z = Math.cos(a) * 0.3;
-        wire.rotation.x = Math.sin(a) * 0.3;
+        const lower2 = new Vector3(s * 0.16 + Math.cos(a) * 0.04, 0.174, Math.sin(a) * 0.04);
+        const direction = upper2.clone().sub(lower2);
+        const wire = cyl(15e-4, 15e-4, direction.length(), M.brass, 4);
+        wire.position.copy(lower2).add(upper2).multiplyScalar(0.5);
+        wire.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
         g.add(wire);
       }
     }
