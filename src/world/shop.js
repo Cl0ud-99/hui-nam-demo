@@ -7,7 +7,7 @@ import { wallGroup } from './buildutil.js';
 import { makeDoor, makeWindow } from './fixtures.js';
 import { createShopLedger } from './shop-ledger.js';
 import {
-  apothecary, shopCounter, herbJar, medicineBottle, brassScale, abacus, radio,
+  apothecary, shopCounter, herbJar, medicineBottle, porcelainCup, brassScale, abacus, radio,
   woodenStool, woodenChair, pictureFrame, poster, stuckPoster, sticker, stackOfBooks,
   newspapers, bulbLamp, fluorescent, wallFan, cardboardBox, crate, bucket, hangingCloth, blobShadow,
 } from '../core/props.js';
@@ -235,7 +235,7 @@ export function buildShop(W) {
     const jar = herbJar(0.06 + i * 0.012, 0.13 + i * 0.02, [0x6a5a32, 0x4e3a24, 0x7a6a42][i]);
     jar.position.set(0.05 + i * 0.16, 1.04, 2.55); g.add(jar);
   }
-  const cup = cyl(0.035, 0.028, 0.07, M.porcelain, 12); cup.position.set(0.58, 1.075, 2.62); g.add(cup);
+  const cup = porcelainCup(); cup.position.set(0.58, 1.04, 2.62); g.add(cup);
 
   // stool behind counter
   const st = woodenStool(0.46); st.position.set(-0.9, 0, 1.55); g.add(st);

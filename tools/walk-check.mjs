@@ -53,6 +53,8 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false,
  const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
  const interact=(it,onUsed)=>{
   const pos=it.mesh.getWorldPosition(new W.THREE.Vector3());
+   // Aim inside a quad, clear of its shared triangle edge where exact-center rays can round outside both faces.
+   if(it.mesh.geometry?.type==='PlaneGeometry'){const {width,height}=it.mesh.geometry.parameters;it.mesh.localToWorld(pos.set(width*.08,height*.02,0));}
   const d=pos.clone().sub(camera.position);player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y/d.length());player.applyCamera(0);camera.updateMatrixWorld();world.root.updateMatrixWorld(true);player.probe();
   const actual=player.hover;interactions.push({wanted:typeof it.prompt==='function'?it.prompt():it.prompt,actual:actual?(typeof actual.prompt==='function'?actual.prompt():actual.prompt):null,distance:camera.position.distanceTo(pos)});
   if(actual!==it)return false;

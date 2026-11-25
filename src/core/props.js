@@ -233,6 +233,16 @@ export function medicineBottle(color = 0x3a2418) {
   return g;
 }
 
+export function porcelainCup() {
+  // One closed shell: base, tapered outer wall, rolled lip and recessed interior.
+  const profile = [
+    [0, 0], [0.027, 0], [0.028, 0.002],
+    [0.0345, 0.0675], [0.035, 0.069], [0.034, 0.07],
+    [0.031, 0.07], [0.030, 0.068], [0.024, 0.006], [0, 0.006],
+  ];
+  return mesh(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 24), M.porcelain);
+}
+
 export function brassScale() {
   const g = new THREE.Group();
   g.add(cyl(0.09, 0.11, 0.02, M.cabRosewood, 16));

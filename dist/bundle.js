@@ -35120,6 +35120,13 @@ void main() {
     uv.needsUpdate = true;
     return g;
   }
+  function mesh(geom, mat, x = 0, y = 0, z = 0) {
+    const m = new Mesh(geom, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
   function box(w, h, d, mat, x = 0, y = 0, z = 0, ry = 0) {
     const m = new Mesh(boxGeo(w, h, d), mat);
     m.position.set(x, y, z);
@@ -36570,6 +36577,21 @@ void main() {
     cap.position.y = 0.126;
     g.add(cap);
     return g;
+  }
+  function porcelainCup() {
+    const profile = [
+      [0, 0],
+      [0.027, 0],
+      [0.028, 2e-3],
+      [0.0345, 0.0675],
+      [0.035, 0.069],
+      [0.034, 0.07],
+      [0.031, 0.07],
+      [0.03, 0.068],
+      [0.024, 6e-3],
+      [0, 6e-3]
+    ];
+    return mesh(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 24), M.porcelain);
   }
   function brassScale() {
     const g = new Group();
@@ -38374,8 +38396,8 @@ void main() {
       jar.position.set(0.05 + i * 0.16, 1.04, 2.55);
       g.add(jar);
     }
-    const cup = cyl(0.035, 0.028, 0.07, M.porcelain, 12);
-    cup.position.set(0.58, 1.075, 2.62);
+    const cup = porcelainCup();
+    cup.position.set(0.58, 1.04, 2.62);
     g.add(cup);
     const st = woodenStool(0.46);
     st.position.set(-0.9, 0, 1.55);
