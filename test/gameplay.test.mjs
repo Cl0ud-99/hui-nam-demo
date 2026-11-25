@@ -50,6 +50,41 @@ function reachMirror(g) {
   assert.equal(g.story.lookMirror(), true);
 }
 
+test('room ambience expires when its visit ends, even after returning before the delay',()=>{
+ for(const gentle of [false,true])for(const room of ['shop','stairs','apt','bath'])for(const outcome of ['leave','return','end']){
+  const g=game(gentle);g.session.start();g.session.update(12);g.world.setRoom(room);g.session.update(.25);
+  if(outcome==='end')g.story.flag.ended=true;else{g.world.setRoom('alley');if(outcome==='return')g.world.setRoom(room);}
+  const start=g.events.length;g.session.update(8);
+  const later=g.events.slice(start).filter(e=>['subtitle','creak','drip','sting','buzzBurst'].includes(e.name));
+  assert.deepEqual(later,[],room+' '+outcome+' cannot revive old room cues');assert.equal(g.story.stairGhost.visible,false);
+ }
+});
+
+test('staying in a room preserves its first-visit ambience and pause does not consume it',()=>{
+ const lines={shop:/藥材味/,stairs:/樓上有人/,apt:/阿婆，我返嚟喇/,bath:/水喉一直滴/};
+ for(const gentle of [false,true])for(const room of Object.keys(lines)){
+  const g=game(gentle);g.session.start();g.session.update(12);g.world.setRoom(room);g.session.update(.25);
+  const time=g.story.timeline.time;g.session.setState('paused');g.session.update(40);assert.equal(g.story.timeline.time,time);
+  const start=g.events.length;g.session.setState('play');g.session.update(8);
+  assert.ok(g.events.slice(start).some(e=>e.name==='subtitle'&&lines[room].test(e.args[0])),room+' still plays during the original visit');
+  if(room==='stairs')assert.equal(g.events.slice(start).filter(e=>e.name==='drip').length,1);
+  g.story.flag.ended=true;g.session.start();const restart=g.events.length;g.session.update(8);
+  assert.ok(g.events.slice(restart).some(e=>e.name==='subtitle'&&lines[room].test(e.args[0])),room+' schedules a fresh visit after restart');
+ }
+});
+
+test('leaving after the stairs apparition always clears it without sending stair cues into the home',()=>{
+ for(const gentle of [false,true])for(const reenter of [false,true]){
+  const g=game(gentle);g.session.start();g.session.update(12);g.world.setRoom('stairs');g.session.update(4.21);
+  assert.equal(g.story.stairGhost.visible,!gentle);g.world.setRoom('apt');
+  assert.equal(g.story.stairGhost.visible,false,'leaving clears the visual immediately');
+  const start=g.events.length;g.session.update(.2);if(reenter)g.world.setRoom('stairs');g.session.update(3);
+  const later=g.events.slice(start);assert.equal(later.filter(e=>e.name==='drip').length,0);
+  assert.equal(later.some(e=>e.name==='subtitle'&&e.args[0]==='樓上有人。'),false);
+  assert.equal(g.story.stairGhost.visible,false);
+ }
+});
+
 test('scene events reach the story only during play and synchronize on start', () => {
   const g = game();
   g.world.setRoom('shop');

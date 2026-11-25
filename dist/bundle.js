@@ -40129,6 +40129,7 @@ void main() {
       this._radioCueId = 0;
       this._ledgerReadUntil = 0;
       this._tapCueId = 0;
+      this._roomVisit = null;
       this._resetMirrorCue();
       this._makeGhosts();
     }
@@ -40169,6 +40170,7 @@ void main() {
     reset() {
       this.timeline.clear();
       this.flag = initialFlags();
+      this._roomVisit = null;
       this.busy = false;
       this.started = false;
       this.photoInspected = false;
@@ -40198,6 +40200,8 @@ void main() {
     }
     onRoom(id) {
       if (this.paused || !this.started || this.flag.ended) return;
+      if (this._roomVisit?.room !== id) this._roomVisit = { room: id };
+      if (id !== "stairs") this.stairGhost.visible = false;
       this._syncMirrorInteraction();
       this._syncFamilyPhotoInteraction();
       if (id !== "bath") {
@@ -40207,23 +40211,23 @@ void main() {
       if (id !== "shop" && this.w.shopRoom?.radioOn) this._setRadio(false);
       if (id === "shop" && !this.flag.shop) {
         this.flag.shop = true;
-        this.timeline.after(1800, () => this._ambientSubtitle("\u85E5\u6750\u5473\uFF0C\u90FD\u84CB\u5514\u4F4F\u7246\u8EAB\u6EF2\u51FA\u569F\u5605\u9709\u5473\u3002", 5200));
-        this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
+        this._afterRoom(1800, () => this._ambientSubtitle("\u85E5\u6750\u5473\uFF0C\u90FD\u84CB\u5514\u4F4F\u7246\u8EAB\u6EF2\u51FA\u569F\u5605\u9709\u5473\u3002", 5200));
+        this._afterRoom(2600, () => this.audio.creak(0.25, 0.4));
       }
       if (id === "stairs" && !this.flag.stairs) {
         this.flag.stairs = true;
-        this.timeline.after(2200, () => this.ui.subtitle("\u6A13\u68AF\u597D\u4F3C\u6BD4\u8A18\u61B6\u4E2D\u591A\u5497\u5E7E\u7D1A\u3002", 4800));
+        this._afterRoom(2200, () => this.ui.subtitle("\u6A13\u68AF\u597D\u4F3C\u6BD4\u8A18\u61B6\u4E2D\u591A\u5497\u5E7E\u7D1A\u3002", 4800));
         this._stairsBeat();
       }
       if (id === "apt" && !this.flag.apt) {
         this.flag.apt = true;
-        this.timeline.after(1400, () => this.ui.subtitle("\u963F\u5A46\uFF0C\u6211\u8FD4\u569F\u5587\u3002", 5200));
-        this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
+        this._afterRoom(1400, () => this.ui.subtitle("\u963F\u5A46\uFF0C\u6211\u8FD4\u569F\u5587\u3002", 5200));
+        this._afterRoom(800, () => this.audio.creak(0.35, 0.2));
       }
       if (id === "bath") {
         if (!this.flag.bathroom) {
           this.flag.bathroom = true;
-          this.timeline.after(1200, () => {
+          this._afterRoom(1200, () => {
             if (this.w.currentRoom === "bath" && !this.flag.mirror) this.ui.subtitle("\u6C34\u5589\u4E00\u76F4\u6EF4\u3002\u5C4B\u4F01\u5187\u4EBA\uFF0C\u908A\u500B\u958B\u904E\uFF1F", 5200);
           });
         }
@@ -40253,7 +40257,7 @@ void main() {
       }
     }
     _stairsBeat() {
-      this.timeline.after(4200, () => {
+      this._afterRoom(4200, () => {
         if (this.w.currentRoom !== "stairs" || this.flag.ended) return;
         if (!this.gentle) {
           this.stairGhost.visible = true;
@@ -40263,9 +40267,15 @@ void main() {
         }
         this.timeline.after(420, () => {
           this.stairGhost.visible = false;
-          this.audio.drip(0.8);
         });
-        this.timeline.after(3020, () => this.ui.subtitle("\u6A13\u4E0A\u6709\u4EBA\u3002", 3600));
+        this._afterRoom(420, () => this.audio.drip(0.8));
+        this._afterRoom(3020, () => this.ui.subtitle("\u6A13\u4E0A\u6709\u4EBA\u3002", 3600));
+      });
+    }
+    _afterRoom(ms, run2) {
+      const visit = this._roomVisit;
+      return this.timeline.after(ms, () => {
+        if (visit === this._roomVisit && visit?.room === this.w.currentRoom && this.started && !this.flag.ended) run2();
       });
     }
     _setRadio(on) {

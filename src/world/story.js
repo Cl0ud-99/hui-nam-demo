@@ -20,6 +20,7 @@ export class Story {
     this._radioCueId = 0;
     this._ledgerReadUntil = 0;
     this._tapCueId = 0;
+    this._roomVisit = null;
     this._resetMirrorCue();
     this._makeGhosts();
   }
@@ -55,6 +56,7 @@ export class Story {
 
   reset() {
     this.timeline.clear(); this.flag = initialFlags();
+    this._roomVisit = null;
     this.busy = false; this.started = false; this.photoInspected = false;
     this._resetMirrorCue();
     this._syncMirrorInteraction();
@@ -83,29 +85,31 @@ export class Story {
 
   onRoom(id) {
     if (this.paused || !this.started || this.flag.ended) return;
+    if (this._roomVisit?.room !== id) this._roomVisit = { room: id };
+    if (id !== 'stairs') this.stairGhost.visible = false;
     this._syncMirrorInteraction();
     this._syncFamilyPhotoInteraction();
     if (id !== 'bath') { this._resetMirrorCue(); this._tapCueId++; }
     if (id !== 'shop' && this.w.shopRoom?.radioOn) this._setRadio(false);
     if (id === 'shop' && !this.flag.shop) {
       this.flag.shop = true;
-      this.timeline.after(1800, () => this._ambientSubtitle('藥材味，都蓋唔住牆身滲出嚟嘅霉味。', 5200));
-      this.timeline.after(2600, () => this.audio.creak(0.25, 0.4));
+      this._afterRoom(1800, () => this._ambientSubtitle('藥材味，都蓋唔住牆身滲出嚟嘅霉味。', 5200));
+      this._afterRoom(2600, () => this.audio.creak(0.25, 0.4));
     }
     if (id === 'stairs' && !this.flag.stairs) {
       this.flag.stairs = true;
-      this.timeline.after(2200, () => this.ui.subtitle('樓梯好似比記憶中多咗幾級。', 4800));
+      this._afterRoom(2200, () => this.ui.subtitle('樓梯好似比記憶中多咗幾級。', 4800));
       this._stairsBeat();
     }
     if (id === 'apt' && !this.flag.apt) {
       this.flag.apt = true;
-      this.timeline.after(1400, () => this.ui.subtitle('阿婆，我返嚟喇。', 5200));
-      this.timeline.after(800, () => this.audio.creak(0.35, 0.2));
+      this._afterRoom(1400, () => this.ui.subtitle('阿婆，我返嚟喇。', 5200));
+      this._afterRoom(800, () => this.audio.creak(0.35, 0.2));
     }
     if (id === 'bath') {
       if (!this.flag.bathroom) {
         this.flag.bathroom = true;
-        this.timeline.after(1200, () => {
+        this._afterRoom(1200, () => {
           if (this.w.currentRoom === 'bath' && !this.flag.mirror) this.ui.subtitle('水喉一直滴。屋企冇人，邊個開過？', 5200);
         });
       }
@@ -131,16 +135,24 @@ export class Story {
   }
 
   _stairsBeat() {
-    this.timeline.after(4200, () => {
+    this._afterRoom(4200, () => {
       if (this.w.currentRoom !== 'stairs' || this.flag.ended) return;
       if (!this.gentle) {
         this.stairGhost.visible = true;
         this.audio.buzzBurst(1.2); this.audio.sting(); this.player.shake = 0.02;
       }
-      this.timeline.after(420, () => {
-        this.stairGhost.visible = false; this.audio.drip(0.8);
-      });
-      this.timeline.after(3020, () => this.ui.subtitle('樓上有人。', 3600));
+      // Visual cleanup must run even if this visit has expired.
+      this.timeline.after(420, () => { this.stairGhost.visible = false; });
+      this._afterRoom(420, () => this.audio.drip(0.8));
+      this._afterRoom(3020, () => this.ui.subtitle('樓上有人。', 3600));
+    });
+  }
+
+  _afterRoom(ms, run) {
+    const visit = this._roomVisit;
+    return this.timeline.after(ms, () => {
+      if (visit === this._roomVisit && visit?.room === this.w.currentRoom &&
+          this.started && !this.flag.ended) run();
     });
   }
 
