@@ -752,12 +752,27 @@ export function acUnit() {
 
 export function bucket(r = 0.17, h = 0.3, mat = M.plasticBlue) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, h, 18, 1, true), mat);
-  body.position.y = h / 2; g.add(body);
-  const bottom = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 0.82, 0.01, 18), mat);
-  bottom.position.y = 0.005; g.add(bottom);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 5, 20), mat);
-  rim.rotation.x = Math.PI / 2; rim.position.y = h; g.add(rim);
+  const baseR = r * 0.82;
+  const wall = Math.min(0.012, r * 0.07);
+  const innerRimR = r - wall;
+  const innerBaseR = Math.max(0.02, baseR - wall);
+  const floorY = Math.min(0.016, h * 0.08);
+  // Watertight lathe shell so overhead views show an opaque inner wall and solid floor.
+  const pts = [
+    [0, 0],
+    [baseR, 0],
+    [r, h - 0.008],
+    [r + 0.008, h - 0.004],
+    [r + 0.006, h + 0.006],
+    [innerRimR - 0.003, h + 0.006],
+    [innerRimR, h - 0.006],
+    [innerBaseR, floorY],
+    [0, floorY],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  const shell = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), mat);
+  shell.castShadow = true;
+  shell.receiveShadow = true;
+  g.add(shell);
   return g;
 }
 

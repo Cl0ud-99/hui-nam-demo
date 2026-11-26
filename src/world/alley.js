@@ -350,19 +350,43 @@ export function buildAlley(W) {
       const st = sticker('stain', sw, sh, 0.4); st.position.set(sx, sy, z0 + 0.031); g.add(st);
     }
 
-    // ---- wall washers: one over the sign, one mid-storey
+    // ---- wall washers: mounted cleanly to the brick wall with solid downward hoods clear of canopy/neon
+    const addWallWasher = (x, y, reach, rOuter, height) => {
+      const wg = new THREE.Group();
+      wg.name = 'alley-wall-washer';
+      wg.position.set(x, y, z0 + 0.025);
+      wg.add(box(0.06, 0.08, 0.016, M.metalGalv, 0, 0.01, 0.008));
+      wg.add(cyl(0.011, 0.011, reach, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(0.01).translateZ(reach / 2));
+      const rInner = rOuter - 0.01;
+      // Lathe order: inner ceiling -> inner cone down -> rim lip -> outer cone up -> top cap keeps outward normals.
+      const pts = [
+        [0, height / 2 - 0.012],
+        [0.026, height / 2 - 0.012],
+        [rInner, -height / 2],
+        [rOuter, -height / 2],
+        [rOuter, -height / 2 + 0.006],
+        [0.036, height / 2],
+        [0, height / 2],
+      ].map(([rx, ry]) => new THREE.Vector2(rx, ry));
+      const hood = new THREE.Mesh(new THREE.LatheGeometry(pts, 18), M.metalDark);
+      hood.position.set(0, -height / 2 + 0.01, reach);
+      hood.castShadow = true;
+      wg.add(hood);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), M.bulb);
+      bulb.position.set(0, -height / 2 - 0.01, reach);
+      wg.add(bulb);
+      g.add(wg);
+    };
     W.addLight('alley', (() => {
       const l = new THREE.PointLight(0xffa868, 16, 7.5, 2);
-      l.position.set(0.55, 3.95, z0 + 0.5); return l;
+      l.position.set(0.55, 3.9, z0 + 0.34); return l;
     })(), { keep: true });
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.09, 12, 1, true), M.metalDark);
-    shade.position.set(0.55, 4.02, z0 + 0.44); g.add(shade);
+    addWallWasher(0.55, 3.96, 0.24, 0.145, 0.085);
     W.addLight('alley', (() => {
       const l = new THREE.PointLight(0xffb070, 11, 7, 2);
       l.position.set(-2.2, 6.95, z0 + 0.5); return l;
     })(), { keep: true });
-    const shade2 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.085, 0.08, 12, 1, true), M.metalDark);
-    shade2.position.set(-2.2, 7.1, z0 + 0.4); g.add(shade2);
+    addWallWasher(-2.2, 7.08, 0.36, 0.13, 0.08);
 
     // roof lip so the top edge is not a razor line
     g.add(box(bx * 2 + 0.3, 0.28, 0.36, M.concreteDark, 0, topY + 0.04, z0 + 0.02));

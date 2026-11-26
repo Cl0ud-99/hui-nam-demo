@@ -37152,16 +37152,26 @@ void main() {
   }
   function bucket(r = 0.17, h = 0.3, mat = M.plasticBlue) {
     const g = new Group();
-    const body = new Mesh(new CylinderGeometry(r, r * 0.82, h, 18, 1, true), mat);
-    body.position.y = h / 2;
-    g.add(body);
-    const bottom2 = new Mesh(new CylinderGeometry(r * 0.82, r * 0.82, 0.01, 18), mat);
-    bottom2.position.y = 5e-3;
-    g.add(bottom2);
-    const rim = new Mesh(new TorusGeometry(r, 0.012, 5, 20), mat);
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = h;
-    g.add(rim);
+    const baseR = r * 0.82;
+    const wall = Math.min(0.012, r * 0.07);
+    const innerRimR = r - wall;
+    const innerBaseR = Math.max(0.02, baseR - wall);
+    const floorY = Math.min(0.016, h * 0.08);
+    const pts = [
+      [0, 0],
+      [baseR, 0],
+      [r, h - 8e-3],
+      [r + 8e-3, h - 4e-3],
+      [r + 6e-3, h + 6e-3],
+      [innerRimR - 3e-3, h + 6e-3],
+      [innerRimR, h - 6e-3],
+      [innerBaseR, floorY],
+      [0, floorY]
+    ].map(([x, y]) => new Vector2(x, y));
+    const shell = new Mesh(new LatheGeometry(pts, 20), mat);
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    g.add(shell);
     return g;
   }
   function mop() {
@@ -37642,22 +37652,43 @@ void main() {
         st.position.set(sx, sy, z0 + 0.031);
         g.add(st);
       }
+      const addWallWasher = (x, y, reach, rOuter, height) => {
+        const wg = new Group();
+        wg.name = "alley-wall-washer";
+        wg.position.set(x, y, z0 + 0.025);
+        wg.add(box(0.06, 0.08, 0.016, M.metalGalv, 0, 0.01, 8e-3));
+        wg.add(cyl(0.011, 0.011, reach, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(0.01).translateZ(reach / 2));
+        const rInner = rOuter - 0.01;
+        const pts = [
+          [0, height / 2 - 0.012],
+          [0.026, height / 2 - 0.012],
+          [rInner, -height / 2],
+          [rOuter, -height / 2],
+          [rOuter, -height / 2 + 6e-3],
+          [0.036, height / 2],
+          [0, height / 2]
+        ].map(([rx, ry]) => new Vector2(rx, ry));
+        const hood = new Mesh(new LatheGeometry(pts, 18), M.metalDark);
+        hood.position.set(0, -height / 2 + 0.01, reach);
+        hood.castShadow = true;
+        wg.add(hood);
+        const bulb = new Mesh(new SphereGeometry(0.028, 10, 8), M.bulb);
+        bulb.position.set(0, -height / 2 - 0.01, reach);
+        wg.add(bulb);
+        g.add(wg);
+      };
       W.addLight("alley", (() => {
         const l = new PointLight(16754792, 16, 7.5, 2);
-        l.position.set(0.55, 3.95, z0 + 0.5);
+        l.position.set(0.55, 3.9, z0 + 0.34);
         return l;
       })(), { keep: true });
-      const shade = new Mesh(new CylinderGeometry(0.16, 0.1, 0.09, 12, 1, true), M.metalDark);
-      shade.position.set(0.55, 4.02, z0 + 0.44);
-      g.add(shade);
+      addWallWasher(0.55, 3.96, 0.24, 0.145, 0.085);
       W.addLight("alley", (() => {
         const l = new PointLight(16756848, 11, 7, 2);
         l.position.set(-2.2, 6.95, z0 + 0.5);
         return l;
       })(), { keep: true });
-      const shade22 = new Mesh(new CylinderGeometry(0.13, 0.085, 0.08, 12, 1, true), M.metalDark);
-      shade22.position.set(-2.2, 7.1, z0 + 0.4);
-      g.add(shade22);
+      addWallWasher(-2.2, 7.08, 0.36, 0.13, 0.08);
       g.add(box(bx * 2 + 0.3, 0.28, 0.36, M.concreteDark, 0, topY + 0.04, z0 + 0.02));
     }
     for (const [sx, ex] of [[x0 + 0.05, -4.02], [4.02, x1 - 0.05]]) {
