@@ -39263,33 +39263,34 @@ void main() {
     const sbase = new Mesh(new CylinderGeometry(0.1, 0.11, 0.04, 12), gold);
     sbase.position.y = 0.02;
     statue.add(sbase);
-    for (const [dx, dz, hh] of [[-0.36, 0.08, 0.18], [0.36, 0.08, 0.16], [-0.22, 0.16, 0.1], [0.24, 0.17, 0.12]]) {
+    for (const [dx, dz, hh] of [[-0.36, 0.08, 0.18], [0.36, 0.08, 0.16], [-0.25, 0.14, 0.1], [0.27, 0.14, 0.12]]) {
       const c = candle(hh);
       c.position.set(dx, 0.83, dz);
       altar.add(c);
       W.animators.push((t, dt) => c.userData.animate?.(W.reduceFlashes || W.reduceMotion ? 0 : t, dt));
     }
     const burner = incenseBurner(0.1, { sticks: 3, lit: 0 });
-    burner.position.set(0, 0.83, 0.22);
+    burner.position.set(0, 0.83, 0.21);
     altar.add(burner);
     const incense = burner.userData.incense;
     const oranges = new Group();
-    oranges.position.set(0.02, 0.83, 0.33);
+    oranges.position.set(0.19, 0.83, 0.24);
     altar.add(oranges);
-    for (let i = 0; i < 3; i++) {
-      const o = new Mesh(new SphereGeometry(0.042, 10, 8), new MeshStandardMaterial({ color: 10111510, roughness: 0.5 }));
-      o.position.set(-0.1 + i * 0.1, 0.042, i % 2 * 0.05);
+    const darkOrangeMat = new MeshStandardMaterial({ color: 10111510, roughness: 0.5 });
+    for (const [ox, oz] of [[-0.04, -0.02], [0.04, -0.02], [0, 0.028]]) {
+      const o = new Mesh(new SphereGeometry(0.035, 10, 8), darkOrangeMat);
+      o.position.set(ox, 0.035, oz);
       oranges.add(o);
     }
     const stack = stackOfBooks(3);
-    stack.position.set(-0.42, 0.83, 0.3);
+    stack.position.set(-0.82, 0.83, 0.14);
     altar.add(stack);
     const papers = newspapers(5);
-    papers.position.set(0.44, 0.83, 0.28);
-    papers.scale.set(0.8, 1, 0.8);
+    papers.position.set(0.5, 0.83, 0.18);
+    papers.scale.set(0.72, 1, 0.72);
     altar.add(papers);
     const clockG = new Group();
-    clockG.position.set(0.62, 0.83, 0.02);
+    clockG.position.set(0.62, 0.83, -0.02);
     altar.add(clockG);
     clockG.add(box(0.09, 0.12, 0.06, M.woodBlack, 0, 0.06, 0));
     const face = new Mesh(new CircleGeometry(0.038, 16), new MeshStandardMaterial({ color: 14208436, roughness: 0.6, emissive: 3811864, emissiveIntensity: 0.4 }));
@@ -39298,18 +39299,24 @@ void main() {
     const hand = box(3e-3, 0.03, 2e-3, M.blackMetal, 0, 0.075, 0.034);
     clockG.add(hand);
     const plate = new Mesh(new CylinderGeometry(0.12, 0.1, 0.02, 16), M.porcelain);
-    plate.position.set(-0.62, 0.84, 0.16);
+    plate.position.set(-0.54, 0.84, 0.16);
     altar.add(plate);
-    for (let i = 0; i < 4; i++) {
-      const o = new Mesh(new SphereGeometry(0.038, 10, 8), new MeshStandardMaterial({ color: 12081690, roughness: 0.5 }));
-      o.position.set(-0.75 + i % 2 * 0.14, 0.89, 0.1 + Math.floor(i / 2) * 0.12);
+    const plateOrangeMat = new MeshStandardMaterial({ color: 12081690, roughness: 0.5 });
+    for (let i = 0; i < 3; i++) {
+      const angle = i * (Math.PI * 2 / 3);
+      const o = new Mesh(new SphereGeometry(0.036, 10, 8), plateOrangeMat);
+      o.position.set(-0.54 + Math.cos(angle) * 0.044, 0.886, 0.16 + Math.sin(angle) * 0.044);
       altar.add(o);
     }
-    const tea = cyl(0.035, 0.028, 0.07, M.porcelain, 12);
-    tea.position.set(-0.25, 0.855, 0.24);
+    const topOrange = new Mesh(new SphereGeometry(0.036, 10, 8), plateOrangeMat);
+    topOrange.position.set(-0.54, 0.941, 0.16);
+    altar.add(topOrange);
+    const tea = porcelainCup();
+    tea.position.set(-0.15, 0.83, 0.22);
     altar.add(tea);
     const bks2 = stackOfBooks(5);
-    bks2.position.set(0.45, 0.83, 0.3);
+    bks2.position.set(0.81, 0.83, 0.14);
+    bks2.scale.set(0.88, 0.88, 0.88);
     altar.add(bks2);
     const bann = new Mesh(new PlaneGeometry(0.42, 1.9), posterMat("banner_red", { emissive: 0.08 }));
     bann.position.set(-2.95, y0 + 1.95, -0.55);
@@ -39375,7 +39382,9 @@ void main() {
     const coffee = box(0.95, 0.05, 0.5, M.woodTable, 1.25, y0 + 0.36, 1.55);
     g.add(coffee);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.018, 0.022, 0.36, M.woodTable, 6).translateX(1.25 + sx * 0.4).translateY(y0 + 0.18).translateZ(1.55 + sz * 0.2));
-    g.add(cyl(0.035, 0.028, 0.07, M.porcelain, 12).translateX(1.1).translateY(y0 + 0.42).translateZ(1.45));
+    const ccup = porcelainCup();
+    ccup.position.set(1.1, y0 + 0.385, 1.45);
+    g.add(ccup);
     g.add(cyl(0.05, 0.05, 0.018, M.ceramicGreen, 14).translateX(1.35).translateY(y0 + 0.39).translateZ(1.62));
     const cab = box(1.1, 0.55, 0.42, M.plyLight, x0 + 0.28, y0 + 0.275, 2.55);
     g.add(cab);
@@ -39402,11 +39411,23 @@ void main() {
       ring.position.set(-0.25 + s * 0.12, 0.95, 0.02);
       kt.add(ring);
     }
-    const kettle = new Mesh(new SphereGeometry(0.09, 14, 10), M.metalGalv);
-    kettle.scale.y = 0.85;
-    kettle.position.set(-0.45, 1, 0.02);
-    kt.add(kettle);
-    kt.add(cyl(8e-3, 0.012, 0.16, M.metalDark, 6).translateX(-0.45).translateY(1.05).translateZ(0.12).rotateX(0.8));
+    const kettleG = new Group();
+    kettleG.position.set(-0.37, 0.955, 0.02);
+    kt.add(kettleG);
+    const kettle = new Mesh(new SphereGeometry(0.09, 16, 12), M.metalGalv);
+    kettle.scale.y = 0.82;
+    kettle.position.y = 0.074;
+    kettle.castShadow = true;
+    kettleG.add(kettle);
+    kettleG.add(cyl(0.02, 0.024, 0.018, M.metalDark, 10).translateY(0.152));
+    const spout = cyl(8e-3, 0.014, 0.11, M.metalGalv, 8);
+    spout.position.set(0, 0.09, 0.085);
+    spout.rotation.x = 0.78;
+    kettleG.add(spout);
+    const kHandle = new Mesh(new TorusGeometry(0.068, 7e-3, 6, 16, Math.PI), M.metalDark);
+    kHandle.rotation.y = Math.PI / 2;
+    kHandle.position.y = 0.115;
+    kettleG.add(kHandle);
     for (let i = 0; i < 3; i++) {
       const jar = herbJar(0.055, 0.13, [6969906, 8014378, 4872762][i]);
       jar.position.set(0.2 + i * 0.15, 0.905, 0.1);
@@ -40406,7 +40427,9 @@ void main() {
           if (!this.gentle) this.player.shake = 6e-3;
         });
         this.timeline.after(4800, () => {
-          if (!this.flag.mirror) this.ui.subtitle("\u300C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 4200);
+          if (!this.flag.mirror && !this.flag.ended && (this.w.currentRoom === "apt" || this.w.currentRoom === "bath")) {
+            this.ui.subtitle("\u300C\u5514\u597D\u671B\u584A\u93E1\u3002\u300D", 4200);
+          }
         });
       }
     }

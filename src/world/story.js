@@ -235,7 +235,9 @@ export class Story {
         if (!this.gentle) this.player.shake = 0.006;
       });
       this.timeline.after(4800, () => {
-        if (!this.flag.mirror) this.ui.subtitle('「唔好望塊鏡。」', 4200);
+        if (!this.flag.mirror && !this.flag.ended && (this.w.currentRoom === 'apt' || this.w.currentRoom === 'bath')) {
+          this.ui.subtitle('「唔好望塊鏡。」', 4200);
+        }
       });
     }
   }

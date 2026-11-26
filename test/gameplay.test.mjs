@@ -438,3 +438,33 @@ test('room lighting keeps global environment fill while maintaining point light 
     assert.equal(g.world.scene.getObjectsByProperty('isPointLight', true).filter(l => l.visible).length, 14);
   }
 });
+
+test('delayed third-incense mirror warning never leaks downstairs when leaving apt', () => {
+  for (const gentle of [false, true]) {
+    const away = game(gentle);
+    away.session.start();
+    away.world.setRoom('apt');
+    for (let i = 0; i < 3; i++) away.story.lightIncense();
+    away.world.setRoom('shop');
+    const fromMark = away.events.length;
+    away.session.update(6);
+    assert.equal(
+      away.events.slice(fromMark).some(e => e.name === 'subtitle' && /唔好望塊鏡/.test(e.args[0])),
+      false,
+      'leaving downstairs suppresses the upstairs mirror warning',
+    );
+
+    const upstairs = game(gentle);
+    upstairs.session.start();
+    upstairs.world.setRoom('apt');
+    for (let i = 0; i < 3; i++) upstairs.story.lightIncense();
+    upstairs.world.setRoom('bath');
+    const bathMark = upstairs.events.length;
+    upstairs.session.update(5);
+    assert.equal(
+      upstairs.events.slice(bathMark).some(e => e.name === 'subtitle' && /唔好望塊鏡/.test(e.args[0])),
+      true,
+      'continuing from apt into bath before looking at the mirror still hears the warning',
+    );
+  }
+});

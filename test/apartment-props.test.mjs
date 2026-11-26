@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { M, buildMaterials } from '../src/core/materials.js';
+import { T, ART } from '../src/core/textures.js';
+import { buildApartment } from '../src/world/apartment.js';
+import { World } from '../src/world/world.js';
+
+for (const key of ART) T.art[key] = new THREE.Texture();
+buildMaterials();
+
+function makeApt(t) {
+  const oldDoc = globalThis.document;
+  const oldWin = globalThis.window;
+  const ctxStub = new Proxy(
+    { createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) },
+    { get: (target, k) => (k in target ? target[k] : () => {}) },
+  );
+  globalThis.window = { innerWidth: 800, innerHeight: 600 };
+  globalThis.document = { createElement: () => ({ getContext: () => ctxStub }) };
+  const world = new World(new THREE.Scene(), { renderer: {} });
+  t.after(() => {
+    world.groundMirror.rt.dispose();
+    world.upperMirror.rt.dispose();
+    if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc;
+    if (oldWin === undefined) delete globalThis.window; else globalThis.window = oldWin;
+  });
+  buildApartment(world);
+  world.root.updateMatrixWorld(true);
+  return { world };
+}
+
+test('altar offerings, books and newspapers sit cleanly on the altar without overlapping', t => {
+  const { world } = makeApt(t);
+  let altar = null;
+  world.root.traverse((o) => {
+    if (o.isGroup && Math.abs(o.position.x - (-3.58)) < 1e-4 && Math.abs(o.position.z - 0.12) < 1e-4) {
+      altar = o;
+    }
+  });
+  assert.ok(altar, 'altar group stays at west living room wall');
+
+  // Measure tabletop in altar-local coordinates (x in [-0.975, 0.975], z in [-0.31, 0.31], yTop = 0.83).
+  const toLocalBox = (obj) => {
+    const b = new THREE.Box3();
+    obj.updateMatrixWorld(true);
+    const wb = new THREE.Box3().setFromObject(obj);
+    const pts = [
+      new THREE.Vector3(wb.min.x, wb.min.y, wb.min.z),
+      new THREE.Vector3(wb.max.x, wb.max.y, wb.max.z),
+    ];
+    for (const p of pts) b.expandByPoint(altar.worldToLocal(p));
+    return b;
+  };
+
+  // Book stacks + newspapers + clock + loose oranges must all fit strictly inside front ledge z <= 0.315 and not overlap.
+  const books = altar.children.filter(c => c.isGroup && Math.abs(c.position.y - 0.83) < 1e-4 && c.children.length >= 3 && c.children.every(m => m.geometry?.type === 'BoxGeometry'));
+  const papers = altar.children.find(c => c.isGroup && Math.abs(c.position.y - 0.83) < 1e-4 && c.children.length >= 5 && c.children.every(m => m.geometry?.type === 'PlaneGeometry'));
+  assert.equal(books.length, 2, 'left 3-book stack and right 5-book stack exist on altar top');
+  assert.ok(papers, 'newspapers stack exists on altar top');
+
+  const box3 = toLocalBox(books[0]);
+  const box5 = toLocalBox(books[1]);
+  const paperBox = toLocalBox(papers);
+  for (const [label, b] of [['stack3', box3], ['stack5', box5], ['papers', paperBox]]) {
+    assert.ok(b.max.z <= 0.315 && b.min.z >= -0.315, `${label} z [${b.min.z.toFixed(3)}, ${b.max.z.toFixed(3)}] stays inside altar ledge`);
+    assert.ok(b.min.y >= 0.828, `${label} rests cleanly on 0.83 altar surface`);
+  }
+  const paperXClear = box5.min.x > paperBox.max.x + 0.02 || paperBox.min.x > box5.max.x + 0.02;
+  assert.ok(paperXClear, 'right book stack and newspapers no longer occupy the same footprint');
+
+  // Plate oranges must all stay inside the porcelain plate disk around (-0.54, 0.16) radius 0.12.
+  const plateOranges = altar.children.filter(c => c.isMesh && c.geometry?.type === 'SphereGeometry' && c.position.x < -0.3);
+  assert.equal(plateOranges.length, 4, 'four offerings form a stacked pyramid on the plate');
+  for (const o of plateOranges) {
+    const r = Math.hypot(o.position.x - (-0.54), o.position.z - 0.16);
+    assert.ok(r + 0.036 <= 0.12, `orange at (${o.position.x.toFixed(3)}, ${o.position.z.toFixed(3)}) must fit inside 0.12m plate (dist+r=${(r + 0.036).toFixed(4)})`);
+  }
+
+  // Hollow porcelain cups sit flush on altar (0.83 -> world 4.43) and coffee table (y0 + 0.385 -> world 3.985).
+  const altarCup = altar.children.find(c => c.isMesh && c.geometry?.type === 'LatheGeometry' && c.material === M.porcelain);
+  assert.ok(altarCup, 'altar uses recessed porcelainCup rather than sunken solid cylinder');
+  const altarCupBox = new THREE.Box3().setFromObject(altarCup);
+  assert.ok(Math.abs(altarCupBox.min.y - 4.43) < 0.002, 'altar cup base rests flush at 4.43m');
+  const altarCupCenter = altarCupBox.getCenter(new THREE.Vector3());
+  const altarCupDown = new THREE.Raycaster(new THREE.Vector3(altarCupCenter.x, 4.7, altarCupCenter.z), new THREE.Vector3(0, -1, 0)).intersectObject(altarCup, false)[0];
+  assert.ok(altarCupDown && altarCupDown.point.y < 4.455, 'altar cup opens into its recessed inner floor');
+
+  let coffeeCup = null;
+  world.root.traverse((o) => {
+    if (o.isMesh && o.geometry?.type === 'LatheGeometry' && o.material === M.porcelain && Math.abs(o.position.x - 1.1) < 1e-4) coffeeCup = o;
+  });
+  assert.ok(coffeeCup, 'coffee table uses recessed porcelainCup');
+  const coffeeCupBox = new THREE.Box3().setFromObject(coffeeCup);
+  assert.ok(Math.abs(coffeeCupBox.min.y - 3.985) < 0.002, 'coffee table cup rests flush on tabletop at 3.985m');
+  const coffeeCupDown = new THREE.Raycaster(new THREE.Vector3(1.1, 4.3, 1.45), new THREE.Vector3(0, -1, 0)).intersectObject(coffeeCup, false)[0];
+  assert.ok(coffeeCupDown && coffeeCupDown.point.y < 4.01, 'coffee cup opens into its recessed inner floor');
+});
+
+test('kitchenette kettle rests centered on the stove burner ring with connected spout and handle', t => {
+  const { world } = makeApt(t);
+  let kettleG = null;
+  world.root.traverse((o) => {
+    if (o.isGroup && o.children.length === 4 && Math.abs(o.position.x - (-0.37)) < 1e-4 && Math.abs(o.position.y - 0.955) < 1e-4) {
+      kettleG = o;
+    }
+  });
+  assert.ok(kettleG, 'kettle group aligns centered on left stove burner at x=-0.37');
+  const spout = kettleG.children.find(c => c.geometry?.type === 'CylinderGeometry' && c.rotation.x > 0.5);
+  const body = kettleG.children.find(c => c.geometry?.type === 'SphereGeometry');
+  assert.ok(spout && body, 'kettle body and angled spout exist inside kettle group');
+  assert.equal(spout.material, M.metalGalv);
+  assert.ok(Math.abs(spout.position.x) < 0.01 && spout.position.z < 0.11, 'spout remains attached cleanly to kettle body');
+});
