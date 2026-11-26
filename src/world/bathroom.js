@@ -313,20 +313,25 @@ export function buildBathroom(W) {
   toilet.add(cyl(0.03, 0.03, 0.02, M.metalGalv, 12).translateY(0.936).translateZ(-0.31));
   W.colliders.push({ minX: 3.1, maxX: 3.95, minZ: 4.35, maxZ: 5.25, minY: y0, maxY: y0 + 0.9, enabled: true });
 
-  // shower: head, pipe, curtain rail
-  const sh = new THREE.Group(); sh.position.set(2.15, y0, z1 - 0.06); sh.rotation.y = Math.PI; g.add(sh);
-  sh.add(cyl(0.014, 0.014, 1.0, M.metalGalv, 8).translateY(1.65).translateZ(0.02));
-  sh.add(cyl(0.014, 0.014, 0.28, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.14));
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.075, 0.05, 16), M.metalGalv);
-  head.position.set(0, 2.1, 0.27); sh.add(head);
-  for (let i = 0; i < 12; i++) {
-    const a = i / 12 * Math.PI * 2;
-    sh.add(cyl(0.002, 0.002, 0.2, M.glass, 3).translateX(Math.cos(a) * 0.05).translateY(1.98).translateZ(0.27 + Math.sin(a) * 0.05));
-  }
+  // shower: mixer valve, riser pipe, wall flanges and stepped spray rose without frozen vertical icicles
+  const sh = new THREE.Group(); sh.name = 'bath-shower'; sh.position.set(2.15, y0, z1 - 0.06); sh.rotation.y = Math.PI; g.add(sh);
+  sh.add(box(0.18, 0.05, 0.05, M.metalGalv, 0, 1.15, 0.025));
+  for (const sx of [-0.065, 0.065]) sh.add(cyl(0.018, 0.018, 0.032, M.chrome, 10).rotateX(Math.PI / 2).translateX(sx).translateY(1.15).translateZ(0.062));
+  sh.add(cyl(0.032, 0.032, 0.014, M.metalGalv, 12).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.007));
+  sh.add(cyl(0.014, 0.014, 1.0, M.metalGalv, 8).translateY(1.65).translateZ(0.025));
+  sh.add(cyl(0.014, 0.014, 0.25, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.145));
+  sh.add(cyl(0.012, 0.012, 0.04, M.metalGalv, 8).translateY(2.13).translateZ(0.27));
+  const headPts = [
+    [0, 0.005], [0.08, 0.005], [0.084, 0], [0.095, 0],
+    [0.095, 0.014], [0.028, 0.048], [0, 0.048],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const head = new THREE.Mesh(new THREE.LatheGeometry(headPts, 18), M.metalGalv);
+  head.position.set(0, 2.075, 0.27); head.castShadow = true; sh.add(head);
+  sh.add(cyl(0.078, 0.078, 0.004, M.blackMetal, 16).translateY(2.077).translateZ(0.27));
   // (the translucent plastic curtain and its rail were removed: it read as a floating sheet)
-  // drain
-  g.add(cyl(0.06, 0.06, 0.006, M.metalRust, 12).translateX(2.1).translateY(y0 + 0.012).translateZ(4.9));
-  for (let i = 0; i < 5; i++) g.add(box(0.1, 0.004, 0.006, M.blackMetal, 2.1, y0 + 0.016, 4.86 + i * 0.018));
+  // floor drain seated cleanly above the raised y0+0.016 tile surface
+  g.add(cyl(0.065, 0.065, 0.006, M.metalRust, 14).translateX(2.1).translateY(y0 + 0.019).translateZ(4.9));
+  for (let i = 0; i < 5; i++) g.add(box(0.095, 0.004, 0.006, M.blackMetal, 2.1, y0 + 0.0225, 4.864 + i * 0.018));
 
   // water heater: flat tank + a proud front cover. The old single box used the tiled
   // enamel material, whose UV scale made the front face read as an open cupboard door.

@@ -366,15 +366,19 @@ export function buildApartment(W) {
   bedShadow.position.set(-3.15, y0 + 0.018, 4.85); g.add(bedShadow);
   W.colliders.push({ minX: -3.75, maxX: -2.55, minZ: 3.85, maxZ: 5.85, minY: y0, maxY: y0 + 0.6, enabled: true });
   const night = box(0.42, 0.5, 0.4, M.plyLight, -2.25, y0 + 0.25, 4.3); g.add(night);
-  const nlamp = new THREE.Group(); nlamp.position.set(-2.25, y0 + 0.5, 4.3); g.add(nlamp);
-  nlamp.add(cyl(0.05, 0.07, 0.02, M.brass, 12));
-  nlamp.add(cyl(0.012, 0.012, 0.2, M.brass, 6).translateY(0.1));
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.14, 16, 1, true), M.fabricCream);
+  const nlamp = new THREE.Group(); nlamp.position.set(-2.34, y0 + 0.5, 4.21); g.add(nlamp);
+  nlamp.add(cyl(0.05, 0.07, 0.02, M.brass, 12).translateY(0.01));
+  nlamp.add(cyl(0.012, 0.012, 0.2, M.brass, 6).translateY(0.11));
+  const nbulb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), M.bulb);
+  nbulb.position.y = 0.215; nlamp.add(nbulb);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.13, 16, 1, true), M.fabricCream);
   shade.position.y = 0.24; shade.material = shade.material.clone(); shade.material.side = THREE.DoubleSide;
   shade.material.emissive = new THREE.Color(0xffb070); shade.material.emissiveIntensity = 0.6;
   nlamp.add(shade);
-  g.add(pictureFrame(T.art.photo_4, 0.16, 0.2).translateX(-2.25).translateY(y0 + 0.58).translateZ(4.2).rotateY(0.2));
-  g.add(stackOfBooks(2).translateX(-2.3).translateY(y0 + 0.5).translateZ(4.42));
+  const nightPhoto = pictureFrame(T.art.photo_4, 0.12, 0.15);
+  nightPhoto.position.set(-2.13, y0 + 0.6, 4.2); nightPhoto.rotation.y = -0.32; g.add(nightPhoto);
+  const nightBooks = stackOfBooks(2);
+  nightBooks.position.set(-2.18, y0 + 0.5, 4.4); nightBooks.scale.set(0.65, 0.72, 0.65); g.add(nightBooks);
 
   // window + curtain + rain glass
   // the bedroom window sits inside the bedroom (x -4..1.75); at x 1.65 it ran behind the

@@ -39491,19 +39491,28 @@ void main() {
     const night = box(0.42, 0.5, 0.4, M.plyLight, -2.25, y0 + 0.25, 4.3);
     g.add(night);
     const nlamp = new Group();
-    nlamp.position.set(-2.25, y0 + 0.5, 4.3);
+    nlamp.position.set(-2.34, y0 + 0.5, 4.21);
     g.add(nlamp);
-    nlamp.add(cyl(0.05, 0.07, 0.02, M.brass, 12));
-    nlamp.add(cyl(0.012, 0.012, 0.2, M.brass, 6).translateY(0.1));
-    const shade = new Mesh(new CylinderGeometry(0.09, 0.12, 0.14, 16, 1, true), M.fabricCream);
+    nlamp.add(cyl(0.05, 0.07, 0.02, M.brass, 12).translateY(0.01));
+    nlamp.add(cyl(0.012, 0.012, 0.2, M.brass, 6).translateY(0.11));
+    const nbulb = new Mesh(new SphereGeometry(0.026, 10, 8), M.bulb);
+    nbulb.position.y = 0.215;
+    nlamp.add(nbulb);
+    const shade = new Mesh(new CylinderGeometry(0.085, 0.11, 0.13, 16, 1, true), M.fabricCream);
     shade.position.y = 0.24;
     shade.material = shade.material.clone();
     shade.material.side = DoubleSide;
     shade.material.emissive = new Color(16756848);
     shade.material.emissiveIntensity = 0.6;
     nlamp.add(shade);
-    g.add(pictureFrame(T.art.photo_4, 0.16, 0.2).translateX(-2.25).translateY(y0 + 0.58).translateZ(4.2).rotateY(0.2));
-    g.add(stackOfBooks(2).translateX(-2.3).translateY(y0 + 0.5).translateZ(4.42));
+    const nightPhoto = pictureFrame(T.art.photo_4, 0.12, 0.15);
+    nightPhoto.position.set(-2.13, y0 + 0.6, 4.2);
+    nightPhoto.rotation.y = -0.32;
+    g.add(nightPhoto);
+    const nightBooks = stackOfBooks(2);
+    nightBooks.position.set(-2.18, y0 + 0.5, 4.4);
+    nightBooks.scale.set(0.65, 0.72, 0.65);
+    g.add(nightBooks);
     const winFrame = new Group();
     winFrame.position.set(0.35, y0 + 0.95, z1 - 0.03);
     g.add(winFrame);
@@ -40006,20 +40015,32 @@ void main() {
     toilet.add(cyl(0.03, 0.03, 0.02, M.metalGalv, 12).translateY(0.936).translateZ(-0.31));
     W.colliders.push({ minX: 3.1, maxX: 3.95, minZ: 4.35, maxZ: 5.25, minY: y0, maxY: y0 + 0.9, enabled: true });
     const sh = new Group();
+    sh.name = "bath-shower";
     sh.position.set(2.15, y0, z1 - 0.06);
     sh.rotation.y = Math.PI;
     g.add(sh);
-    sh.add(cyl(0.014, 0.014, 1, M.metalGalv, 8).translateY(1.65).translateZ(0.02));
-    sh.add(cyl(0.014, 0.014, 0.28, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.14));
-    const head = new Mesh(new CylinderGeometry(0.1, 0.075, 0.05, 16), M.metalGalv);
-    head.position.set(0, 2.1, 0.27);
+    sh.add(box(0.18, 0.05, 0.05, M.metalGalv, 0, 1.15, 0.025));
+    for (const sx of [-0.065, 0.065]) sh.add(cyl(0.018, 0.018, 0.032, M.chrome, 10).rotateX(Math.PI / 2).translateX(sx).translateY(1.15).translateZ(0.062));
+    sh.add(cyl(0.032, 0.032, 0.014, M.metalGalv, 12).rotateX(Math.PI / 2).translateY(2.15).translateZ(7e-3));
+    sh.add(cyl(0.014, 0.014, 1, M.metalGalv, 8).translateY(1.65).translateZ(0.025));
+    sh.add(cyl(0.014, 0.014, 0.25, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.145));
+    sh.add(cyl(0.012, 0.012, 0.04, M.metalGalv, 8).translateY(2.13).translateZ(0.27));
+    const headPts = [
+      [0, 5e-3],
+      [0.08, 5e-3],
+      [0.084, 0],
+      [0.095, 0],
+      [0.095, 0.014],
+      [0.028, 0.048],
+      [0, 0.048]
+    ].map(([r, y]) => new Vector2(r, y));
+    const head = new Mesh(new LatheGeometry(headPts, 18), M.metalGalv);
+    head.position.set(0, 2.075, 0.27);
+    head.castShadow = true;
     sh.add(head);
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2;
-      sh.add(cyl(2e-3, 2e-3, 0.2, M.glass, 3).translateX(Math.cos(a) * 0.05).translateY(1.98).translateZ(0.27 + Math.sin(a) * 0.05));
-    }
-    g.add(cyl(0.06, 0.06, 6e-3, M.metalRust, 12).translateX(2.1).translateY(y0 + 0.012).translateZ(4.9));
-    for (let i = 0; i < 5; i++) g.add(box(0.1, 4e-3, 6e-3, M.blackMetal, 2.1, y0 + 0.016, 4.86 + i * 0.018));
+    sh.add(cyl(0.078, 0.078, 4e-3, M.blackMetal, 16).translateY(2.077).translateZ(0.27));
+    g.add(cyl(0.065, 0.065, 6e-3, M.metalRust, 14).translateX(2.1).translateY(y0 + 0.019).translateZ(4.9));
+    for (let i = 0; i < 5; i++) g.add(box(0.095, 4e-3, 6e-3, M.blackMetal, 2.1, y0 + 0.0225, 4.864 + i * 0.018));
     const whMat = new MeshStandardMaterial({ color: 14472646, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.26 });
     const wh = new Group();
     wh.position.set(x1 - 0.076, y0 + 1.62, 3.4);

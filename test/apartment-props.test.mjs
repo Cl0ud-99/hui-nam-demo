@@ -112,3 +112,27 @@ test('kitchenette kettle rests centered on the stove burner ring with connected 
   assert.equal(spout.material, M.metalGalv);
   assert.ok(Math.abs(spout.position.x) < 0.01 && spout.position.z < 0.11, 'spout remains attached cleanly to kettle body');
 });
+
+test('bedroom nightstand props stay grounded within the tabletop and clear each other', t => {
+  const { world } = makeApt(t);
+  const items = { night: null, lamp: null, photo: null, books: null };
+  world.root.traverse((o) => {
+    if (o.isMesh && o.geometry?.type === 'BoxGeometry' && Math.abs(o.position.x - (-2.25)) < 1e-4 && Math.abs(o.position.z - 4.3) < 1e-4) items.night = o;
+    if (o.isGroup && Math.abs(o.position.x - (-2.34)) < 1e-4 && Math.abs(o.position.z - 4.21) < 1e-4) items.lamp = o;
+    if (o.isGroup && Math.abs(o.position.x - (-2.13)) < 1e-4 && Math.abs(o.position.z - 4.2) < 1e-4) items.photo = o;
+    if (o.isGroup && Math.abs(o.position.x - (-2.18)) < 1e-4 && Math.abs(o.position.z - 4.4) < 1e-4) items.books = o;
+  });
+  assert.ok(items.night && items.lamp && items.photo && items.books, 'nightstand and its three props exist');
+  const topBox = new THREE.Box3().setFromObject(items.night);
+  const lampBox = new THREE.Box3().setFromObject(items.lamp);
+  const photoBox = new THREE.Box3().setFromObject(items.photo);
+  const booksBox = new THREE.Box3().setFromObject(items.books);
+  assert.ok(items.lamp.children.some(c => c.material === M.bulb), 'bedside lamp houses an emissive bulb');
+  for (const [label, b] of [['lamp', lampBox], ['photo', photoBox], ['books', booksBox]]) {
+    assert.ok(Math.abs(b.min.y - topBox.max.y) < 0.003, `${label} rests cleanly on nightstand top (${b.min.y.toFixed(4)} vs ${topBox.max.y.toFixed(4)})`);
+    assert.ok(b.min.x >= topBox.min.x - 0.008 && b.max.x <= topBox.max.x + 0.008, `${label} stays within nightstand X bounds`);
+    assert.ok(b.min.z >= topBox.min.z - 0.008 && b.max.z <= topBox.max.z + 0.008, `${label} stays within nightstand Z bounds`);
+  }
+  assert.ok(photoBox.min.x > lampBox.max.x + 0.005, 'framed photo clears bedside shade without clipping');
+  assert.ok(booksBox.min.z > photoBox.max.z + 0.02, 'book stack stays in front of photo frame');
+});

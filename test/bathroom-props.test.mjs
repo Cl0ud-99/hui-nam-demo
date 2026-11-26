@@ -106,3 +106,17 @@ test('bathroom red bucket has a solid base, inner wall and survives static batch
   const after = new THREE.Raycaster(new THREE.Vector3(2.0, 4.3, 3.55), new THREE.Vector3(0, -1, 0)).intersectObject(world.root, true)[0];
   assert.ok(after && after.object.material === M.plasticRed && after.point.y > 3.625, 'bucket floor survives static batching cleanly above the tile plane');
 });
+
+test('bathroom shower has a wall mixer, stepped rose without frozen icicles, and an exposed floor drain', t => {
+  const { world } = makeBath(t);
+  const shower = world.root.getObjectByName('bath-shower');
+  assert.ok(shower, 'named bath-shower group exists');
+  assert.equal(shower.children.some(c => c.material === M.glass), false, 'frozen glass spikes under showerhead are removed');
+  assert.ok(shower.children.some(c => c.geometry?.type === 'LatheGeometry' && c.material === M.metalGalv), 'shower uses a stepped lathe spray rose');
+  assert.equal(shower.children.filter(c => c.material === M.chrome).length, 2, 'twin mixer knobs sit on the shower riser block');
+
+  // Verify the floor drain plate sits proud above the 3.616m tile surface at (2.1, 4.9).
+  const drainHit = new THREE.Raycaster(new THREE.Vector3(2.1, 4.2, 4.9), new THREE.Vector3(0, -1, 0)).intersectObject(world.root, true)[0];
+  assert.ok(drainHit && drainHit.point.y > 3.619, `floor drain sits visible above 3.616m tiles, got ${drainHit?.point?.y}`);
+  assert.ok(drainHit.object.material === M.metalRust || drainHit.object.material === M.blackMetal, 'drain grate/plate intercepts downward ray first');
+});
