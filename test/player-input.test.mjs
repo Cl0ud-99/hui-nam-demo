@@ -312,3 +312,88 @@ test('probe skips disabled interactables and hidden ancestry, preserves invisibl
   g.player.enabled = false; g.player.tryInteract(); assert.equal(it.uses, 0);
   g.player.probe(); assert.equal(g.player.hover, null);
 });
+
+test('probe recovers from two-triangle quad seams and tight edge grazes without bypassing walls', t => {
+  const g = fixture(t);
+  Object.assign(g.world, {
+    colliders: [],
+    interactionOccluders: [],
+    _interactionBlockerBox: new THREE.Box3(),
+    _interactionBlockerPoint: new THREE.Vector3(),
+    interactionRayBlocked: World.prototype.interactionRayBlocked,
+  });
+
+  // Search for a genuine Three.js PlaneGeometry diagonal-seam miss angle at realistic ledger size/tilt.
+  const ledgerMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.515, 0.375), ledgerMat);
+  plane.position.set(-0.75, 1.0615, 2.89);
+  plane.rotation.set(-Math.PI / 2, 0.16, 0, 'YXZ');
+  g.world.root.add(plane);
+  const ledgerIt = { mesh: plane, enabled: true, range: 2.0, uses: 0, use() { this.uses++; } };
+  plane.userData.interact = ledgerIt;
+  g.world.interactables.push(ledgerIt);
+  t.after(() => { plane.geometry.dispose(); ledgerMat.dispose(); });
+
+  const probeTarget = new THREE.Vector3();
+  plane.updateWorldMatrix(true, false);
+  plane.getWorldPosition(probeTarget);
+  const rawRay = new THREE.Raycaster();
+  const centerNdc = new THREE.Vector2(0, 0);
+  let missedAtCenter = null;
+  for (let dx = -0.35; dx <= 0.35 && !missedAtCenter; dx += 0.05) {
+    for (let dy = 0.52; dy <= 0.72 && !missedAtCenter; dy += 0.02) {
+      for (let dz = 0.72; dz <= 1.05 && !missedAtCenter; dz += 0.03) {
+        const camPos = new THREE.Vector3(probeTarget.x + dx, probeTarget.y + dy, probeTarget.z + dz);
+        g.player.pos.set(camPos.x, camPos.y - g.player.eye, camPos.z);
+        g.camera.position.copy(camPos);
+        g.camera.lookAt(probeTarget);
+        g.camera.updateMatrixWorld(true);
+        rawRay.setFromCamera(centerNdc, g.camera);
+        if (rawRay.intersectObject(plane, false).length === 0) {
+          missedAtCenter = camPos;
+        }
+      }
+    }
+  }
+  assert.ok(missedAtCenter, 'test fixture must reproduce an exact center-ray quad seam miss');
+  g.player.probe();
+  assert.equal(g.player.hover, ledgerIt, 'probe recovers the ledger across a diagonal seam miss');
+  g.player.tryInteract();
+  assert.equal(ledgerIt.uses, 1);
+
+  // Narrow target slightly off-center (within inner reticle ring) latches, while larger aim error misses,
+  // and an occluding wall in front of the crosshair still blocks interaction.
+  g.world.interactables.length = 0;
+  g.player.pos.set(0, 0, 0);
+  g.player.setView(0, 0);
+  g.player.applyCamera(0);
+  const stripMat = new THREE.MeshBasicMaterial({ visible: false });
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.02), stripMat);
+  strip.position.set(0.018, g.player.eye, -1.2);
+  g.world.root.add(strip);
+  const stripIt = { mesh: strip, enabled: true, range: 2.5, uses: 0, use() { this.uses++; } };
+  strip.userData.interact = stripIt;
+  g.world.interactables.push(stripIt);
+  t.after(() => { strip.geometry.dispose(); stripMat.dispose(); });
+
+  g.player.probe();
+  assert.equal(g.player.hover, stripIt, 'slight aim offset within 0.014 NDC latches onto narrow target');
+  g.world.colliders.push({ minX: -0.005, maxX: 0.005, minY: 0, maxY: 3, minZ: -0.9, maxZ: -0.8, enabled: true, blocksInteractionSight: true });
+  g.player.probe();
+  assert.equal(g.player.hover, null, 'offset grace must not peek past a wall obstructing center crosshair');
+  g.world.colliders.length = 0;
+  strip.position.x = 0.08;
+  g.player.probe();
+  assert.equal(g.player.hover, null, 'targets clearly outside the reticle grace radius must not latch');
+});
+
+test('Arrow keys match WASD acceleration kinematics', t => {
+  const runInput = (code) => {
+    const g = fixture(t);
+    g.key(code);
+    for (let i = 0; i < 6; i++) g.player.update(1 / 60);
+    return g.player.vel.z;
+  };
+  near(runInput('ArrowUp'), runInput('KeyW'));
+  near(runInput('ArrowDown'), runInput('KeyS'));
+});

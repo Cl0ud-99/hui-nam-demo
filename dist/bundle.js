@@ -40528,6 +40528,17 @@ void main() {
 
   // src/core/player.js
   init_three_module();
+  var PROBE_OFFSETS = [
+    [0, 0],
+    [4e-3, 2e-3],
+    [-4e-3, -2e-3],
+    [4e-3, -2e-3],
+    [-4e-3, 2e-3],
+    [0.014, 0],
+    [-0.014, 0],
+    [0, 0.014],
+    [0, -0.014]
+  ];
   var Player = class {
     constructor(camera, world, audio) {
       this.camera = camera;
@@ -40557,6 +40568,8 @@ void main() {
       this.flashOn = false;
       this.ray = new Raycaster();
       this.ray.far = 2.6;
+      this._ndc = new Vector2();
+      this._centerRay = new Ray();
       this._tmp = new Vector3();
       this._dir = new Vector3();
       this._lastInteract = 0;
@@ -40644,7 +40657,8 @@ void main() {
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
       const wx = fx * cy + fz * sy;
       const wz = fx * -sy + fz * cy;
-      const accel = k.KeyW || k.KeyS || k.KeyA || k.KeyD ? 10 : 14;
+      const movingInput = k.KeyW || k.KeyS || k.KeyA || k.KeyD || k.ArrowUp || k.ArrowDown || k.ArrowLeft || k.ArrowRight;
+      const accel = movingInput ? 10 : 14;
       this.vel.x = damp2(this.vel.x, wx * targetSpeed, accel, dt);
       this.vel.z = damp2(this.vel.z, wz * targetSpeed, accel, dt);
       const nx = this.pos.x + this.vel.x * dt;
@@ -40677,7 +40691,6 @@ void main() {
         return;
       }
       this.camera.updateWorldMatrix(true, false);
-      this.ray.setFromCamera(new Vector2(0, 0), this.camera);
       const meshes = this.world.interactables.filter((i) => i.enabled && (!i.room || i.room === this.world.currentRoom)).map((i) => i.mesh).filter((mesh2) => {
         for (let object = mesh2; object; object = object.parent) {
           if (!object.visible) return false;
@@ -40685,14 +40698,27 @@ void main() {
         mesh2.updateWorldMatrix(true, false);
         return true;
       });
-      const hits = this.ray.intersectObjects(meshes, false);
       let found = null;
-      for (const h of hits) {
-        const it = h.object.userData.interact;
-        if (it && it.enabled && h.distance < it.range) {
-          if (this.world.interactionRayBlocked?.(this.ray.ray, h.distance)) break;
-          found = it;
-          break;
+      if (meshes.length) {
+        let centerBlockedDirectly = false;
+        for (let i = 0; i < PROBE_OFFSETS.length && !found; i++) {
+          const [ox, oy] = PROBE_OFFSETS[i];
+          this._ndc.set(ox, oy);
+          this.ray.setFromCamera(this._ndc, this.camera);
+          if (i === 0) this._centerRay.copy(this.ray.ray);
+          const hits = this.ray.intersectObjects(meshes, false);
+          for (const h of hits) {
+            const it = h.object.userData.interact;
+            if (!it || !it.enabled || h.distance >= it.range) continue;
+            const blocked = this.world.interactionRayBlocked?.(this.ray.ray, h.distance) || i > 0 && this.world.interactionRayBlocked?.(this._centerRay, h.distance);
+            if (blocked) {
+              if (i === 0) centerBlockedDirectly = true;
+              break;
+            }
+            found = it;
+            break;
+          }
+          if (centerBlockedDirectly) break;
         }
       }
       if (found !== this.hover) this.hover = found;
