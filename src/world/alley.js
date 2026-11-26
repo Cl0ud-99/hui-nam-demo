@@ -301,7 +301,10 @@ export function buildAlley(W) {
 
     // ---- laundry: bamboo pole + mixed cloths
     for (const [lx, ly, lw] of [[-0.5, 7.3, 2.0], [2.3, 8.95, 1.5]]) {
-      g.add(cyl(0.018, 0.018, lw + 0.3, M.woodRaw, 6).rotateZ(Math.PI / 2).translateX(lx).translateY(ly).translateZ(z0 + 0.3));
+      const pole = cyl(0.018, 0.018, lw + 0.3, M.woodRaw, 6);
+      pole.rotation.z = Math.PI / 2;
+      pole.position.set(lx, ly, z0 + 0.3);
+      g.add(pole);
       for (const bxp of [-lw / 2 - 0.12, lw / 2 + 0.12]) g.add(box(0.03, 0.03, 0.3, M.metalRust, lx + bxp, ly, z0 + 0.15));
       const mats = [M.fabricCream, M.fabricBlue, M.fabricCream, M.fabricGreen];
       for (let i = 0; i < 4; i++) {
@@ -356,7 +359,10 @@ export function buildAlley(W) {
       wg.name = 'alley-wall-washer';
       wg.position.set(x, y, z0 + 0.025);
       wg.add(box(0.06, 0.08, 0.016, M.metalGalv, 0, 0.01, 0.008));
-      wg.add(cyl(0.011, 0.011, reach, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(0.01).translateZ(reach / 2));
+      const arm = cyl(0.011, 0.011, reach, M.metalGalv, 8);
+      arm.rotation.x = Math.PI / 2;
+      arm.position.set(0, 0.01, reach / 2);
+      wg.add(arm);
       const rInner = rOuter - 0.01;
       // Lathe order: inner ceiling -> inner cone down -> rim lip -> outer cone up -> top cap keeps outward normals.
       const pts = [

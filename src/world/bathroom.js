@@ -316,10 +316,15 @@ export function buildBathroom(W) {
   // shower: mixer valve, riser pipe, wall flanges and stepped spray rose without frozen vertical icicles
   const sh = new THREE.Group(); sh.name = 'bath-shower'; sh.position.set(2.15, y0, z1 - 0.06); sh.rotation.y = Math.PI; g.add(sh);
   sh.add(box(0.18, 0.05, 0.05, M.metalGalv, 0, 1.15, 0.025));
-  for (const sx of [-0.065, 0.065]) sh.add(cyl(0.018, 0.018, 0.032, M.chrome, 10).rotateX(Math.PI / 2).translateX(sx).translateY(1.15).translateZ(0.062));
-  sh.add(cyl(0.032, 0.032, 0.014, M.metalGalv, 12).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.007));
+  for (const sx of [-0.065, 0.065]) {
+    const knob = cyl(0.018, 0.018, 0.032, M.chrome, 10);
+    knob.rotation.x = Math.PI / 2; knob.position.set(sx, 1.15, 0.062); sh.add(knob);
+  }
+  const flange = cyl(0.032, 0.032, 0.014, M.metalGalv, 12);
+  flange.rotation.x = Math.PI / 2; flange.position.set(0, 2.15, 0.007); sh.add(flange);
   sh.add(cyl(0.014, 0.014, 1.0, M.metalGalv, 8).translateY(1.65).translateZ(0.025));
-  sh.add(cyl(0.014, 0.014, 0.25, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.145));
+  const arm = cyl(0.014, 0.014, 0.25, M.metalGalv, 8);
+  arm.rotation.x = Math.PI / 2; arm.position.set(0, 2.15, 0.145); sh.add(arm);
   sh.add(cyl(0.012, 0.012, 0.04, M.metalGalv, 8).translateY(2.13).translateZ(0.27));
   const headPts = [
     [0, 0.005], [0.08, 0.005], [0.084, 0], [0.095, 0],

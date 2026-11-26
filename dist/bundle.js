@@ -37603,7 +37603,10 @@ void main() {
       dish.add(dm);
       dish.add(cyl(0.02, 0.02, 0.5, M.metalRust, 6).translateY(-0.22));
       for (const [lx, ly, lw2] of [[-0.5, 7.3, 2], [2.3, 8.95, 1.5]]) {
-        g.add(cyl(0.018, 0.018, lw2 + 0.3, M.woodRaw, 6).rotateZ(Math.PI / 2).translateX(lx).translateY(ly).translateZ(z0 + 0.3));
+        const pole = cyl(0.018, 0.018, lw2 + 0.3, M.woodRaw, 6);
+        pole.rotation.z = Math.PI / 2;
+        pole.position.set(lx, ly, z0 + 0.3);
+        g.add(pole);
         for (const bxp of [-lw2 / 2 - 0.12, lw2 / 2 + 0.12]) g.add(box(0.03, 0.03, 0.3, M.metalRust, lx + bxp, ly, z0 + 0.15));
         const mats = [M.fabricCream, M.fabricBlue, M.fabricCream, M.fabricGreen];
         for (let i = 0; i < 4; i++) {
@@ -37657,7 +37660,10 @@ void main() {
         wg.name = "alley-wall-washer";
         wg.position.set(x, y, z0 + 0.025);
         wg.add(box(0.06, 0.08, 0.016, M.metalGalv, 0, 0.01, 8e-3));
-        wg.add(cyl(0.011, 0.011, reach, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(0.01).translateZ(reach / 2));
+        const arm2 = cyl(0.011, 0.011, reach, M.metalGalv, 8);
+        arm2.rotation.x = Math.PI / 2;
+        arm2.position.set(0, 0.01, reach / 2);
+        wg.add(arm2);
         const rInner = rOuter - 0.01;
         const pts = [
           [0, height / 2 - 0.012],
@@ -38808,7 +38814,10 @@ void main() {
     for (let i = 0; i < 7; i++) {
       g.add(cyl(0.014, 0.014, 1, M.metalDark, 6).translateX(well2.x).translateY(top2 + 0.5).translateZ(well2.z0 + i * 0.42));
     }
-    g.add(cyl(0.02, 0.02, well2.z1 - well2.z0 + 0.05, M.metalDark, 8).rotateX(Math.PI / 2).translateX(well2.x).translateY(top2 + 1).translateZ((well2.z0 + well2.z1) / 2 + 0.025));
+    const wellRail = cyl(0.02, 0.02, well2.z1 - well2.z0 + 0.05, M.metalDark, 8);
+    wellRail.rotation.x = Math.PI / 2;
+    wellRail.position.set(well2.x, top2 + 1, (well2.z0 + well2.z1) / 2 + 0.025);
+    g.add(wellRail);
     W.colliders.push(...StairSpec.colliders.map((bounds) => ({ ...bounds, enabled: true })));
     const railMat = M.metalDark;
     for (const sx of [x0 + 0.09, x1 - 0.09]) {
@@ -38865,7 +38874,10 @@ void main() {
       ring.position.set(x0 + 0.14, 0.4 + i * 0.9, -1.1);
       g.add(ring);
     }
-    g.add(cyl(0.018, 0.018, 4.2, M.metalGalv, 6).rotateX(Math.PI / 2).translateX(x1 - 0.12).translateY(3).translateZ(-3.4));
+    const conduit = cyl(0.018, 0.018, 4.2, M.metalGalv, 6);
+    conduit.rotation.x = Math.PI / 2;
+    conduit.position.set(x1 - 0.12, 3, -3.4);
+    g.add(conduit);
     const mb = new Group();
     mb.position.set(x1 - 0.12, 1.35, -1.9);
     mb.rotation.y = -Math.PI / 2;
@@ -40020,10 +40032,21 @@ void main() {
     sh.rotation.y = Math.PI;
     g.add(sh);
     sh.add(box(0.18, 0.05, 0.05, M.metalGalv, 0, 1.15, 0.025));
-    for (const sx of [-0.065, 0.065]) sh.add(cyl(0.018, 0.018, 0.032, M.chrome, 10).rotateX(Math.PI / 2).translateX(sx).translateY(1.15).translateZ(0.062));
-    sh.add(cyl(0.032, 0.032, 0.014, M.metalGalv, 12).rotateX(Math.PI / 2).translateY(2.15).translateZ(7e-3));
+    for (const sx of [-0.065, 0.065]) {
+      const knob = cyl(0.018, 0.018, 0.032, M.chrome, 10);
+      knob.rotation.x = Math.PI / 2;
+      knob.position.set(sx, 1.15, 0.062);
+      sh.add(knob);
+    }
+    const flange = cyl(0.032, 0.032, 0.014, M.metalGalv, 12);
+    flange.rotation.x = Math.PI / 2;
+    flange.position.set(0, 2.15, 7e-3);
+    sh.add(flange);
     sh.add(cyl(0.014, 0.014, 1, M.metalGalv, 8).translateY(1.65).translateZ(0.025));
-    sh.add(cyl(0.014, 0.014, 0.25, M.metalGalv, 8).rotateX(Math.PI / 2).translateY(2.15).translateZ(0.145));
+    const arm = cyl(0.014, 0.014, 0.25, M.metalGalv, 8);
+    arm.rotation.x = Math.PI / 2;
+    arm.position.set(0, 2.15, 0.145);
+    sh.add(arm);
     sh.add(cyl(0.012, 0.012, 0.04, M.metalGalv, 8).translateY(2.13).translateZ(0.27));
     const headPts = [
       [0, 5e-3],

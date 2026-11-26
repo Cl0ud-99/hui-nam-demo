@@ -94,7 +94,11 @@ export function buildStairs(W) {
   for (let i = 0; i < 7; i++) {
     g.add(cyl(0.014, 0.014, 1.0, M.metalDark, 6).translateX(well.x).translateY(top + 0.5).translateZ(well.z0 + i * 0.42));
   }
-  g.add(cyl(0.02, 0.02, well.z1 - well.z0 + 0.05, M.metalDark, 8).rotateX(Math.PI / 2).translateX(well.x).translateY(top + 1).translateZ((well.z0 + well.z1) / 2 + 0.025));
+  // Use position.set + rotation so local axes are not rotated before world translation.
+  const wellRail = cyl(0.02, 0.02, well.z1 - well.z0 + 0.05, M.metalDark, 8);
+  wellRail.rotation.x = Math.PI / 2;
+  wellRail.position.set(well.x, top + 1, (well.z0 + well.z1) / 2 + 0.025);
+  g.add(wellRail);
 
   // Clone the shared shell, well and clutter bounds; runtime collider state stays local to this world.
   // Smooth ramps are handled by groundAt using the same StairSpec.
@@ -148,7 +152,10 @@ export function buildStairs(W) {
     ring.rotation.x = Math.PI / 2; ring.position.set(x0 + 0.14, 0.4 + i * 0.9, -1.1); g.add(ring);
   }
   // conduit on east wall
-  g.add(cyl(0.018, 0.018, 4.2, M.metalGalv, 6).rotateX(Math.PI / 2).translateX(x1 - 0.12).translateY(3.0).translateZ(-3.4));
+  const conduit = cyl(0.018, 0.018, 4.2, M.metalGalv, 6);
+  conduit.rotation.x = Math.PI / 2;
+  conduit.position.set(x1 - 0.12, 3.0, -3.4);
+  g.add(conduit);
 
   // mailboxes near the shop door
   const mb = new THREE.Group(); mb.position.set(x1 - 0.12, 1.35, -1.9); mb.rotation.y = -Math.PI / 2; g.add(mb);
