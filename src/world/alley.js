@@ -136,11 +136,11 @@ export function buildAlley(W) {
   rightBase.position.set(rc, 0.7, z0 + 0.01); rightBase.receiveShadow = true; g.add(rightBase);
   W.colliders.push({ minX: 4.05, maxX: x1, minZ: z0 - 0.2, maxZ: z0 + 0.1, minY: 0, maxY: 11, enabled: true });
 
-  // window assemblies sitting on the facade
+  // window assemblies sitting on the facade (clear of doorway openings & lower skirt rail)
   const winPos = [
-    [-7.3, 1.25, 1.0, 1.45, false], [-5.4, 1.3, 1.1, 1.5, true],
+    [-5.1, 1.72, 0.9, 1.25, true],
     [-7.3, 4.7, 1.05, 1.55, true], [-5.3, 4.7, 1.1, 1.6, false],
-    [5.2, 1.25, 1.1, 1.5, false], [7.2, 1.3, 1.0, 1.45, true],
+    [5.15, 1.72, 0.92, 1.25, false],
     [5.2, 4.7, 1.1, 1.6, true], [7.3, 4.7, 1.05, 1.55, false],
   ];
   for (const [wx, wy, ww, wh, boarded] of winPos) {
@@ -167,7 +167,7 @@ export function buildAlley(W) {
     }
   }
   // a few warm lit windows for depth
-  for (const [wx, wy, ww, wh] of [[7.2, 1.3, 1.0, 1.45], [-5.3, 4.7, 1.1, 1.6], [5.2, 1.25, 1.1, 1.5]]) {
+  for (const [wx, wy, ww, wh] of [[7.3, 4.7, 1.05, 1.55], [-5.3, 4.7, 1.1, 1.6], [5.15, 1.72, 0.92, 1.25]]) {
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww * 0.86, wh * 0.86), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.38, 0.2) }));
     pane.position.set(wx, wy, z0 + 0.028); g.add(pane);
     const pf = new THREE.Group(); pf.position.set(wx, wy, z0 + 0.05); g.add(pf);
@@ -418,11 +418,12 @@ export function buildAlley(W) {
     }
     g.add(cyl(0.075, 0.075, 0.12, M.metalRust, 8).translateY(0.06).translateX(px).translateZ(z0 + 0.16));
   }
-  // meter boxes, junction boxes and conduit
-  for (const [mx, my, mw, mh] of [[-7.9, 1.9, 0.42, 0.55], [-4.55, 2.2, 0.3, 0.4], [4.55, 2.15, 0.34, 0.46], [7.9, 1.95, 0.4, 0.52]]) {
+  // meter boxes, junction boxes and conduit (positioned clear of windows & doorways)
+  for (const [mx, my, mw, mh] of [[-7.75, 1.45, 0.38, 0.48], [-4.68, 2.72, 0.3, 0.4], [4.62, 2.72, 0.34, 0.44], [7.8, 1.95, 0.38, 0.5]]) {
     g.add(box(mw, mh, 0.16, M.metalGalv, mx, my, z0 + 0.12));
     g.add(box(mw * 0.7, mh * 0.5, 0.02, M.blackMetal, mx, my, z0 + 0.205));
-    g.add(cyl(0.018, 0.018, 1.6, M.metalGalv, 6).translateX(mx).translateY(my - 1.1).translateZ(z0 + 0.12));
+    const conduitH = Math.max(0.4, my - mh / 2);
+    g.add(cyl(0.018, 0.018, conduitH, M.metalGalv, 6).translateX(mx).translateY(conduitH / 2).translateZ(z0 + 0.12));
   }
   // recessed doorways with steps and a dim lamp
   for (const [dx, lit] of [[-6.3, true], [6.5, false]]) {
@@ -437,14 +438,14 @@ export function buildAlley(W) {
       W.addLight('alley', (() => { const l = new THREE.PointLight(0xffb070, 6, 4, 2); l.position.set(dx, 2.15, z0 + 0.45); return l; })());
     }
   }
-  // posters, notices and graffiti at eye level
+  // posters, notices and charts on solid masonry piers & lower wainscot
   for (const [px, py, nm, pw, ph, rot] of [
-    [-7.6, 1.55, 'notice', 0.34, 0.46, 0.03], [-4.75, 1.7, 'calendar', 0.3, 0.42, -0.04],
-    [4.7, 1.6, 'price_board', 0.34, 0.48, 0.02], [7.5, 1.5, 'notice', 0.3, 0.4, -0.03],
-    [-5.6, 1.9, 'meridian', 0.4, 0.56, 0.01], [6.9, 1.85, 'poster_buddha', 0.36, 0.5, 0.04],
+    [-7.18, 1.5, 'notice', 0.32, 0.44, 0.03], [-5.1, 0.54, 'calendar', 0.3, 0.42, -0.04],
+    [4.85, 0.52, 'price_board', 0.34, 0.48, 0.02], [7.32, 1.55, 'notice', 0.34, 0.46, -0.03],
+    [-6.3, 2.75, 'meridian', 0.38, 0.5, 0.01], [7.32, 2.32, 'poster_buddha', 0.34, 0.46, 0.04],
   ]) {
     const po = poster(nm, pw, ph, { tint: 0xc8bda6 });
-    po.position.set(px, py, z0 + 0.1); po.rotation.z = rot; g.add(po);
+    po.position.set(px, py, z0 + 0.11); po.rotation.z = rot; g.add(po);
   }
   for (let i = 0; i < 6; i++) {
     const sw = rand(0.4, 0.9), sh = rand(0.5, 1.2);
@@ -466,14 +467,27 @@ export function buildAlley(W) {
     st.rotation.z = rand(0, 6); g.add(st);
   }
 
-  // balconies + laundry on the left block
+  // balconies + suspended drying rods + laundry on the left block
   for (const [bx, by, bw] of [[-7.0, 3.6, 1.6], [-5.2, 3.6, 1.4]]) {
     g.add(box(bw, 0.08, 0.75, M.concreteDark, bx, by, z0 + 0.38));
     for (let i = 0; i < 6; i++) g.add(box(0.02, 0.85, 0.02, M.metalRust, bx - bw / 2 + i * bw / 5, by + 0.44, z0 + 0.72));
     g.add(box(bw, 0.03, 0.03, M.metalRust, bx, by + 0.87, z0 + 0.72));
+    const rod = cyl(0.012, 0.012, bw - 0.16, M.metalRust, 6);
+    rod.rotation.z = Math.PI / 2;
+    rod.position.set(bx, by - 0.09, z0 + 0.42);
+    g.add(rod);
+    for (const sx of [-1, 1]) {
+      g.add(box(0.024, 0.08, 0.024, M.metalRust, bx + sx * (bw / 2 - 0.12), by - 0.045, z0 + 0.42));
+    }
     for (let i = 0; i < 2; i++) {
-      const cl = hangingCloth(0.34, 0.55, i ? M.fabricCream : M.fabricBlue);
-      cl.position.set(bx - 0.5 + i * 0.6, by - 0.32, z0 + 0.4); cl.rotation.y = rand(-0.1, 0.1); g.add(cl);
+      const cx = bx - 0.34 + i * 0.68;
+      const cl = hangingCloth(0.32, 0.52, i ? M.fabricCream : M.fabricBlue);
+      cl.position.set(cx, by - 0.35, z0 + 0.42);
+      cl.rotation.y = (i ? 1 : -1) * 0.06;
+      g.add(cl);
+      for (const px of [-0.09, 0.09]) {
+        g.add(box(0.016, 0.028, 0.026, M.metalDark, cx + px, by - 0.09, z0 + 0.42));
+      }
     }
   }
 
@@ -523,21 +537,28 @@ export function buildAlley(W) {
   }
   dump.add(box(0.06, 0.35, 0.5, M.metalRust, 0.86, 0.8, 0));
   W.colliders.push({ minX: -7.8, maxX: -6.0, minZ: 12.0, maxZ: 13.1, minY: 0, maxY: 1.1, enabled: true });
-  // pallets + crates on the other side
-  for (let i = 0; i < 4; i++) {
-    const c = crate(rand(0.45, 0.6), rand(0.3, 0.4), rand(0.35, 0.5));
-    c.position.set(6.4 + (i % 2) * 0.1, Math.floor(i / 2) * 0.38, 11.4 + (i % 2) * 0.55);
-    c.rotation.y = rand(-0.2, 0.2); g.add(c);
-  }
+  // pallets + deterministically stacked crates on the other side
   const pallet = box(1.1, 0.12, 0.9, M.cratePine, 6.2, 0.06, 12.6); g.add(pallet);
+  const eastCrates = [
+    [6.35, 0, 11.35, 0.54, 0.34, 0.42, 0.08],
+    [6.37, 0.34, 11.36, 0.48, 0.3, 0.38, -0.09],
+    [5.96, 0.12, 12.56, 0.48, 0.32, 0.4, 0.14],
+    [6.48, 0.12, 12.62, 0.44, 0.28, 0.36, -0.11],
+  ];
+  for (const [cx0, cy0, cz0, cw, ch, cd, ry] of eastCrates) {
+    const c = crate(cw, ch, cd);
+    c.position.set(cx0, cy0, cz0);
+    c.rotation.y = ry;
+    g.add(c);
+  }
   W.colliders.push({ minX: 5.6, maxX: 7.1, minZ: 11.0, maxZ: 13.0, minY: 0, maxY: 0.9, enabled: true });
-  // cardboard stack and a broken chair by the shop wall
+  // cardboard stack and a grounded wooden chair
   for (let i = 0; i < 5; i++) {
     const b = cardboardBox(rand(0.4, 0.6), rand(0.3, 0.42), rand(0.35, 0.5));
     b.position.set(-3.65 + (i % 2) * 0.12, Math.floor(i / 2) * 0.38, 6.55 + (i % 3) * 0.12);
     b.rotation.y = rand(-0.3, 0.3); g.add(b);
   }
-  const chair = woodenChair(); chair.position.set(4.55, 0, 12.2); chair.rotation.y = 1.2; chair.rotation.z = 0.12; g.add(chair);
+  const chair = woodenChair(); chair.position.set(4.55, 0, 12.2); chair.rotation.y = 1.2; g.add(chair);
   // gas cylinders and buckets
   for (const [gx, gz] of [[-4.4, 13.2], [-4.0, 13.35], [3.9, 13.15]]) {
     const gas = new THREE.Group(); gas.position.set(gx, 0, gz); g.add(gas);
@@ -681,9 +702,12 @@ export function buildAlley(W) {
     g.add(cable([-3.9 + i * 0.12, 4.2, 6.08], [-3.6 + i * 0.15, 2.1, 6.12], 0.15, 0.007));
   }
 
-  // hanging sign for a neighbouring shop
-  const sign2 = new THREE.Group(); sign2.position.set(-7.5, 3.2, 6.25); g.add(sign2);
-  sign2.add(box(0.12, 1.0, 0.04, M.woodBlack, 0, 0, 0));
+  // hanging sign for a neighbouring shop, bracketed to the north wall below the left balcony
+  const sign2 = new THREE.Group(); sign2.name = 'alley-neighbour-sign'; sign2.position.set(-7.5, 2.35, 6.24); g.add(sign2);
+  sign2.add(box(0.14, 0.9, 0.04, M.woodBlack, 0, 0, 0));
+  for (const sy of [-0.3, 0.3]) {
+    sign2.add(box(0.035, 0.035, 0.28, M.metalRust, 0, sy, -0.14));
+  }
 
 
   // ---------------------------------------------------------------- lighting
@@ -701,31 +725,12 @@ export function buildAlley(W) {
   })());
   W.flicker(doorLight, { min: 0.2, max: 1, speed: 1.1, pattern: 'tube' });
 
-  const lampL = W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0x88b0b8, 10, 8, 2);
-    l.position.set(-10.6, 4.0, 12.6); return l;
-  })());
-  // wall lamp fixture
-  const arm = box(1.0, 0.05, 0.05, M.metalRust, -11.5, 4.0, 13.9); g.add(arm);
-  const shadeM = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.14, 12, 1, true), M.metalRust);
-  shadeM.rotation.x = Math.PI; shadeM.position.set(-11.0, 3.92, 13.9); g.add(shadeM);
-  const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), M.bulb);
-  lampBulb.position.set(-11.0, 3.86, 13.9); g.add(lampBulb);
-
-  W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffb070, 9, 6, 2);
-    l.position.set(-5.0, 2.2, 6.5); return l;
-  })());
-  const porch = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.65, 0.4, 0.22) }));
-  porch.position.set(-5.0, 2.2, 6.06); g.add(porch);
-
   // volumetric shafts
   W.volumetric({ x: -6.2, y: 3.3, z: 6.5, w: 0.5, h: 0.4, len: 2.6, color: 0xff4a30, intensity: 0.16, dir: new THREE.Vector3(0, -1, 0.1).normalize() });
   W.volumetric({ x: 1.2, y: 2.4, z: 6.35, w: 1.1, h: 2.0, len: 2.6, color: 0xbcd8c8, intensity: 0.4, dir: new THREE.Vector3(0, -1, 0.25).normalize() });
-  W.volumetric({ x: -11.0, y: 3.8, z: 13.7, w: 0.6, h: 0.4, len: 4.0, color: 0x9fc0c8, intensity: 0.35, dir: new THREE.Vector3(0, -1, -0.4).normalize() });
 
-  // left-wall cage lamp
-  const wallLamp = new THREE.Group(); wallLamp.position.set(-5.4, 3.35, z0 + 0.12); g.add(wallLamp);
+  // left-wall cage lamp mounted on pier clear above window lintels and below hanging laundry
+  const wallLamp = new THREE.Group(); wallLamp.position.set(-5.4, 2.72, z0 + 0.12); g.add(wallLamp);
   wallLamp.add(box(0.06, 0.06, 0.5, M.metalRust, 0, 0, 0.22));
   const shade2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 14, 1, true), M.metalRust);
   shade2.rotation.x = Math.PI; shade2.position.set(0, -0.04, 0.42); wallLamp.add(shade2);
@@ -733,7 +738,7 @@ export function buildAlley(W) {
   lb2.position.set(0, -0.1, 0.42); wallLamp.add(lb2);
   W.addLight('alley', (() => {
     const l = new THREE.PointLight(0xffb070, 16, 7.5, 2);
-    l.position.set(-5.4, 3.05, z0 + 0.55); return l;
+    l.position.set(-5.4, 2.48, z0 + 0.55); return l;
   })());
   // cold spill from the opposite building, gives the yard a second colour
   W.addLight('alley', (() => {

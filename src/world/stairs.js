@@ -151,20 +151,47 @@ export function buildStairs(W) {
   }));
   graf.position.set(-0.01, 1.5, z0 + 0.02); g.add(graf);
 
-  // red pipes running along the wall and up the stairwell
+  // red pipes running along the wall and elbowing down separate vertical risers
   const pipeMat = M.pipeRed;
-  for (const yy of [2.55, 2.72]) {
-    const p = cyl(0.035, 0.035, z1 - z0 - 0.1, pipeMat, 10);
-    p.rotation.x = Math.PI / 2; p.position.set(x0 + 0.14, yy, (z0 + z1) / 2); g.add(p);
-  }
-  for (const xx of [2.5, 2.72]) {
-    const p = cyl(0.03, 0.03, h - 0.2, pipeMat, 8);
-    p.position.set(x0 + 0.14 + (xx - 2.5) * 0.12, h / 2, -1.1); g.add(p);
-  }
-  // vertical pipe clamp detail
-  for (let i = 0; i < 6; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.008, 5, 10), M.metalRust);
-    ring.rotation.x = Math.PI / 2; ring.position.set(x0 + 0.14, 0.4 + i * 0.9, -1.1); g.add(ring);
+  const pipeX = x0 + 0.065;
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xc46a1e, roughness: 0.55 });
+  for (const [yy, endZ] of [[2.72, -1.12], [2.55, -1.28]]) {
+    const hLen = endZ - (z0 + 0.02);
+    const hp = cyl(0.03, 0.03, hLen, pipeMat, 10);
+    hp.rotation.x = Math.PI / 2;
+    hp.position.set(pipeX, yy, (z0 + 0.02 + endZ) / 2);
+    g.add(hp);
+
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), pipeMat);
+    elbow.position.set(pipeX, yy, endZ);
+    g.add(elbow);
+
+    const wallCollar = cyl(0.052, 0.052, 0.024, M.metalRust, 10);
+    wallCollar.rotation.x = Math.PI / 2;
+    wallCollar.position.set(pipeX, yy, z0 + 0.012);
+    g.add(wallCollar);
+
+    const vp = cyl(0.028, 0.028, yy, pipeMat, 8);
+    vp.position.set(pipeX, yy / 2, endZ);
+    g.add(vp);
+
+    const floorCollar = cyl(0.05, 0.05, 0.024, M.metalRust, 10);
+    floorCollar.position.set(pipeX, 0.022, endZ);
+    g.add(floorCollar);
+
+    for (const cz of [-2.2, -3.9, -5.6]) {
+      const hRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.008, 5, 10), M.metalRust);
+      hRing.position.set(pipeX, yy, cz);
+      g.add(hRing);
+      g.add(box(0.06, 0.022, 0.022, M.metalRust, x0 + 0.03, yy, cz));
+    }
+    for (const cy of [0.55, 1.4, 2.25]) {
+      const vRing = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 5, 10), M.metalRust);
+      vRing.rotation.x = Math.PI / 2;
+      vRing.position.set(pipeX, cy, endZ);
+      g.add(vRing);
+      g.add(box(0.06, 0.022, 0.022, M.metalRust, x0 + 0.03, cy, endZ));
+    }
   }
   // conduit on east wall
   const conduit = cyl(0.018, 0.018, 4.2, M.metalGalv, 6);
@@ -172,29 +199,32 @@ export function buildStairs(W) {
   conduit.position.set(x1 - 0.12, 3.0, -3.4);
   g.add(conduit);
 
-  // mailboxes near the shop door
-  const mb = new THREE.Group(); mb.position.set(x1 - 0.12, 1.35, -1.9); mb.rotation.y = -Math.PI / 2; g.add(mb);
+  // mailboxes near the shop door, mounted flush on east wall above the lower handrail
+  const mb = new THREE.Group(); mb.position.set(x1 - 0.06, 1.9, -1.85); mb.rotation.y = -Math.PI / 2; g.add(mb);
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
     const b = box(0.22, 0.26, 0.12, M.metalGalv, -0.33 + c * 0.22, -0.26 + r * 0.26, 0);
     mb.add(b);
     mb.add(box(0.16, 0.012, 0.01, M.blackMetal, -0.33 + c * 0.22, -0.2 + r * 0.26, 0.065));
   }
-  mb.add(box(0.95, 0.03, 0.02, M.metalRust, 0, 0.14, 0.04));
+  mb.add(box(0.88, 0.03, 0.04, M.metalRust, 0, 0.405, 0.03));
 
-  // shrine on the landing
+  // shrine on the landing, with offering ledge and corbels flush against body top
   const sh = new THREE.Group(); sh.position.set(-1.35, landing.y, -6.35); sh.rotation.y = 0.25; g.add(sh);
-  sh.add(box(0.4, 0.55, 0.24, M.shrineRed, 0, 0.28, 0));
+  sh.add(box(0.4, 0.55, 0.24, M.shrineRed, 0, 0.275, 0));
   const glowM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.12, 0.06) });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), glowM);
-  glow.position.set(0, 0.32, 0.121); sh.add(glow);
+  glow.position.set(0, 0.3, 0.121); sh.add(glow);
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.05, 12), M.brass);
-  bowl.position.set(0, 0.62, 0.05); sh.add(bowl);
-  // oranges
-  for (const dx of [-0.13, 0.13]) {
-    const o = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc46a1e, roughness: 0.55 }));
-    o.position.set(dx, 0.66, 0.18); sh.add(o);
+  bowl.position.set(0, 0.575, 0.02); sh.add(bowl);
+  sh.add(box(0.36, 0.024, 0.13, M.shrineDark, 0, 0.538, 0.155));
+  for (const sx of [-1, 1]) {
+    sh.add(box(0.026, 0.09, 0.11, M.shrineDark, sx * 0.15, 0.481, 0.145));
   }
-  sh.add(box(0.34, 0.02, 0.1, M.shrineDark, 0, 0.62, 0.16));
+  // oranges resting directly atop the offering ledge
+  for (const dx of [-0.125, 0.125]) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), orangeMat);
+    o.position.set(dx, 0.595, 0.16); sh.add(o);
+  }
 
   // Keep the bucket on the clear landing, outside the upper treads and the walking route.
   const leak = createLandingLeak(W, { x: -.65, y: landing.y + .001, z: -5.9, ceilingY: h });

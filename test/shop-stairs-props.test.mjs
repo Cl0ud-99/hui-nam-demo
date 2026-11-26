@@ -95,3 +95,114 @@ test('stairwell lower handrails align vertically with all five support posts wit
     }
   }
 });
+
+test('shop west-shelf shrine seats cleanly between shelf levels and back crates avoid mutual overlap', t => {
+  const world = makeWorld(t);
+  buildShop(world);
+  world.root.updateMatrixWorld(true);
+
+  let westShrine = null;
+  const candles = [];
+  const shelfBoxes = [];
+  const crates = [];
+  world.root.traverse((o) => {
+    if (o.isGroup && o.position.x < -3.7 && Math.abs(o.position.z - 1.0) < 0.05 && o.children.some(c => c.material === M.shrineRed)) {
+      westShrine = o;
+      for (const c of o.children) {
+        if (c.material === M.candleWax) candles.push(new THREE.Box3().setFromObject(c));
+      }
+    }
+    if (o.isGroup && o.position.x < -2.0 && o.position.z > 0.4 && o.position.z < 0.9 && o.children.length === 5 && o.children.every(c => c.geometry?.type === 'BoxGeometry')) {
+      crates.push({ group: o, box: new THREE.Box3().setFromObject(o) });
+    }
+    if (o.isMesh && o.material === M.woodDark && o.geometry?.type === 'BoxGeometry' && o.geometry.parameters.depth > 3.0) {
+      shelfBoxes.push(new THREE.Box3().setFromObject(o));
+    }
+  });
+
+  assert.ok(westShrine, 'west-shelf shrine group exists');
+  shelfBoxes.sort((a, b) => a.min.y - b.min.y);
+  const shelf1Top = shelfBoxes[1].max.y;
+  const shelf2Bottom = shelfBoxes[2].min.y;
+  const shrineBox = new THREE.Box3().setFromObject(westShrine);
+  assert.ok(Math.abs(shrineBox.min.y - shelf1Top) < 0.002, `shrine sits flush on shelf 1 top (${shrineBox.min.y.toFixed(4)} vs ${shelf1Top.toFixed(4)})`);
+  assert.ok(shrineBox.max.y < shelf2Bottom - 0.05, `shrine roof clears shelf 2 underside (${shrineBox.max.y.toFixed(4)} < ${shelf2Bottom.toFixed(4)})`);
+  assert.equal(candles.length, 2, 'two wax candles sit on shrine base');
+  for (const c of candles) {
+    assert.ok(Math.abs(c.min.y - shelf1Top) < 0.002 && c.max.y < shelf2Bottom - 0.1, 'shrine candles rest on shrine and clear shelf 2');
+  }
+
+  assert.equal(crates.length, 4, 'four back-area crates exist');
+  const floorCrates = crates.filter(c => c.box.min.y < 0.05);
+  const topCrate = crates.find(c => c.box.min.y >= 0.05);
+  assert.equal(floorCrates.length, 3, 'three floor crates sit grounded in back corner');
+  assert.ok(topCrate, 'one stacked crate rests on base crate');
+  const under = floorCrates.reduce((best, c) => (Math.abs(c.box.max.y - topCrate.box.min.y) < 0.005 ? c : best), null);
+  assert.ok(under, 'stacked crate bottom touches its base crate top cleanly');
+  for (let i = 0; i < floorCrates.length; i++) {
+    for (let j = i + 1; j < floorCrates.length; j++) {
+      const overlapX = Math.min(floorCrates[i].box.max.x, floorCrates[j].box.max.x) - Math.max(floorCrates[i].box.min.x, floorCrates[j].box.min.x);
+      const overlapZ = Math.min(floorCrates[i].box.max.z, floorCrates[j].box.max.z) - Math.max(floorCrates[i].box.min.z, floorCrates[j].box.min.z);
+      assert.ok(overlapX <= 0 || overlapZ <= 0, 'floor crates remain disjoint in X/Z');
+    }
+  }
+});
+
+test('stairwell landing shrine offerings, red fire pipes and east mailboxes seat cleanly without floating or intersection', t => {
+  const world = makeWorld(t);
+  buildStairs(world);
+  world.root.updateMatrixWorld(true);
+
+  const { room: { x0, x1 }, landing, flights: [lower] } = StairSpec;
+  let shrine = null;
+  let mailbox = null;
+  const pipeVerts = [];
+  const elbows = [];
+  world.root.traverse((o) => {
+    if (o.isGroup && Math.abs(o.position.x - (-1.35)) < 1e-4 && Math.abs(o.position.y - landing.y) < 1e-4) shrine = o;
+    if (o.isGroup && Math.abs(o.position.z - (-1.85)) < 1e-4 && o.position.x > 1.6) mailbox = o;
+    if (o.isMesh && o.material === M.pipeRed) {
+      if (o.geometry?.type === 'CylinderGeometry' && o.rotation.x === 0) pipeVerts.push(new THREE.Box3().setFromObject(o));
+      if (o.geometry?.type === 'SphereGeometry') elbows.push(o);
+    }
+  });
+
+  assert.ok(shrine, 'landing shrine exists');
+  const body = shrine.children.find(c => c.material === M.shrineRed);
+  const ledge = shrine.children.find(c => c.material === M.shrineDark && c.geometry?.parameters?.width > 0.3);
+  const corbels = shrine.children.filter(c => c.material === M.shrineDark && c.geometry?.parameters?.width < 0.05);
+  const bowl = shrine.children.find(c => c.material === M.brass);
+  const oranges = shrine.children.filter(c => c.geometry?.type === 'SphereGeometry');
+  const bodyBox = new THREE.Box3().setFromObject(body);
+  const ledgeBox = new THREE.Box3().setFromObject(ledge);
+  const bowlBox = new THREE.Box3().setFromObject(bowl);
+  assert.ok(Math.abs(bodyBox.min.y - landing.y) < 0.002, 'shrine body sits flush on landing slab');
+  assert.ok(Math.abs(ledgeBox.max.y - bodyBox.max.y) < 0.002, 'offering ledge sits flush with shrine top instead of hovering');
+  assert.equal(corbels.length, 2, 'two side corbels support the overhanging offering ledge');
+  for (const corbel of corbels) {
+    const cb = new THREE.Box3().setFromObject(corbel);
+    assert.ok(cb.max.y >= ledgeBox.min.y - 0.002, 'corbel meets underside of offering ledge');
+  }
+  assert.ok(Math.abs(bowlBox.min.y - bodyBox.max.y) < 0.002, `brass bowl rests directly on shrine top (${bowlBox.min.y.toFixed(4)} vs ${bodyBox.max.y.toFixed(4)})`);
+  assert.equal(oranges.length, 2);
+  for (const orange of oranges) {
+    const ob = new THREE.Box3().setFromObject(orange);
+    assert.ok(Math.abs(ob.min.y - ledgeBox.max.y) < 0.002, `orange sits flush atop offering ledge (${ob.min.y.toFixed(4)} vs ${ledgeBox.max.y.toFixed(4)})`);
+  }
+
+  assert.equal(elbows.length, 2, 'both horizontal fire pipes terminate into vertical elbow fittings');
+  assert.equal(pipeVerts.length, 2, 'two separate vertical risers descend to floor');
+  assert.ok(pipeVerts[0].max.z < pipeVerts[1].min.z - 0.08 || pipeVerts[1].max.z < pipeVerts[0].min.z - 0.08, 'vertical fire risers are cleanly separated along Z');
+  for (const vp of pipeVerts) {
+    assert.ok(vp.min.y <= 0.01 && vp.min.x > x0 + 0.01, 'vertical fire riser bottoms at floor inside west wall');
+  }
+
+  assert.ok(mailbox, 'east wall mailbox bank exists');
+  const mbBox = new THREE.Box3().setFromObject(mailbox);
+  assert.ok(Math.abs(mbBox.max.x - x1) < 0.01, `mailbox bank mounts flush against east wall (${mbBox.max.x.toFixed(4)} vs ${x1})`);
+  const railStartZ = lower.bottom.z + 0.15;
+  const railEndZ = lower.top.z + 0.05;
+  const fMinZ = (mbBox.min.z - railStartZ) / (railEndZ - railStartZ);
+  const railTopAtMailbox = lower.bottom.y + 0.95 + fMinZ * (landing.y - lower.bottom.y) + 0.02;
+  assert.ok(mbBox.min.y > railTopAtMailbox + 0.01, `mailbox bank (${mbBox.min.y.toFixed(4)}) clears lower east handrail (${railTopAtMailbox.toFixed(4)})`);
+});

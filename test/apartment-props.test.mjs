@@ -180,3 +180,31 @@ test('living room red banner, altar talisman, wall corners and TV calendar avoid
   assert.ok(tvCal.box.max.z >= 2.85, 'TV wall calendar shifts clear past TV aerial base');
   assert.ok(tvCal.box.max.y < 3.6 + 1.69, 'TV wall calendar stays cleanly below notice above');
 });
+
+test('kitchenette hanging utensils connect to a wall-mounted horizontal rail', t => {
+  const { world } = makeApt(t);
+  let kt = null;
+  world.root.traverse((o) => {
+    if (o.isGroup && Math.abs(o.position.x - 3.7) < 1e-4 && Math.abs(o.position.z - (-0.35)) < 1e-4) {
+      kt = o;
+    }
+  });
+  assert.ok(kt, 'kitchenette group exists on east wall');
+
+  const rail = kt.children.find(c => c.material === M.metalDark && c.geometry?.type === 'BoxGeometry' && c.geometry.parameters.width > 0.5 && Math.abs(c.position.y - 1.35) < 1e-4);
+  const standoffs = kt.children.filter(c => c.material === M.metalDark && c.geometry?.type === 'BoxGeometry' && c.geometry.parameters.depth > 0.05 && Math.abs(c.position.y - 1.35) < 1e-4);
+  const rods = kt.children.filter(c => c.material === M.metalDark && c.geometry?.type === 'CylinderGeometry' && Math.abs(c.geometry.parameters.height - 0.3) < 1e-4);
+  assert.ok(rail, 'horizontal utensil rail exists');
+  assert.equal(standoffs.length, 2, 'two wall brackets anchor the utensil rail to the east wall');
+  assert.equal(rods.length, 4, 'four utensil rods hang from the rail');
+
+  const railBox = new THREE.Box3().setFromObject(rail);
+  for (const standoff of standoffs) {
+    const sb = new THREE.Box3().setFromObject(standoff);
+    assert.ok(sb.max.x >= 3.99, `rail bracket anchors into east wall (${sb.max.x.toFixed(4)})`);
+  }
+  for (const rod of rods) {
+    const rb = new THREE.Box3().setFromObject(rod);
+    assert.ok(rb.max.y >= railBox.min.y - 0.002 && rb.min.z >= railBox.min.z && rb.max.z <= railBox.max.z, 'utensil rod connects into horizontal rail');
+  }
+});

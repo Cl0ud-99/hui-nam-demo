@@ -37442,12 +37442,10 @@ void main() {
     g.add(rightBase);
     W.colliders.push({ minX: 4.05, maxX: x1, minZ: z0 - 0.2, maxZ: z0 + 0.1, minY: 0, maxY: 11, enabled: true });
     const winPos = [
-      [-7.3, 1.25, 1, 1.45, false],
-      [-5.4, 1.3, 1.1, 1.5, true],
+      [-5.1, 1.72, 0.9, 1.25, true],
       [-7.3, 4.7, 1.05, 1.55, true],
       [-5.3, 4.7, 1.1, 1.6, false],
-      [5.2, 1.25, 1.1, 1.5, false],
-      [7.2, 1.3, 1, 1.45, true],
+      [5.15, 1.72, 0.92, 1.25, false],
       [5.2, 4.7, 1.1, 1.6, true],
       [7.3, 4.7, 1.05, 1.55, false]
     ];
@@ -37481,7 +37479,7 @@ void main() {
         }
       }
     }
-    for (const [wx, wy, ww, wh] of [[7.2, 1.3, 1, 1.45], [-5.3, 4.7, 1.1, 1.6], [5.2, 1.25, 1.1, 1.5]]) {
+    for (const [wx, wy, ww, wh] of [[7.3, 4.7, 1.05, 1.55], [-5.3, 4.7, 1.1, 1.6], [5.15, 1.72, 0.92, 1.25]]) {
       const pane = new Mesh(new PlaneGeometry(ww * 0.86, wh * 0.86), new MeshBasicMaterial({ color: new Color(0.6, 0.38, 0.2) }));
       pane.position.set(wx, wy, z0 + 0.028);
       g.add(pane);
@@ -37660,10 +37658,10 @@ void main() {
         wg.name = "alley-wall-washer";
         wg.position.set(x, y, z0 + 0.025);
         wg.add(box(0.06, 0.08, 0.016, M.metalGalv, 0, 0.01, 8e-3));
-        const arm2 = cyl(0.011, 0.011, reach, M.metalGalv, 8);
-        arm2.rotation.x = Math.PI / 2;
-        arm2.position.set(0, 0.01, reach / 2);
-        wg.add(arm2);
+        const arm = cyl(0.011, 0.011, reach, M.metalGalv, 8);
+        arm.rotation.x = Math.PI / 2;
+        arm.position.set(0, 0.01, reach / 2);
+        wg.add(arm);
         const rInner = rOuter - 0.01;
         const pts = [
           [0, height / 2 - 0.012],
@@ -37718,10 +37716,11 @@ void main() {
       }
       g.add(cyl(0.075, 0.075, 0.12, M.metalRust, 8).translateY(0.06).translateX(px2).translateZ(z0 + 0.16));
     }
-    for (const [mx, my, mw, mh] of [[-7.9, 1.9, 0.42, 0.55], [-4.55, 2.2, 0.3, 0.4], [4.55, 2.15, 0.34, 0.46], [7.9, 1.95, 0.4, 0.52]]) {
+    for (const [mx, my, mw, mh] of [[-7.75, 1.45, 0.38, 0.48], [-4.68, 2.72, 0.3, 0.4], [4.62, 2.72, 0.34, 0.44], [7.8, 1.95, 0.38, 0.5]]) {
       g.add(box(mw, mh, 0.16, M.metalGalv, mx, my, z0 + 0.12));
       g.add(box(mw * 0.7, mh * 0.5, 0.02, M.blackMetal, mx, my, z0 + 0.205));
-      g.add(cyl(0.018, 0.018, 1.6, M.metalGalv, 6).translateX(mx).translateY(my - 1.1).translateZ(z0 + 0.12));
+      const conduitH = Math.max(0.4, my - mh / 2);
+      g.add(cyl(0.018, 0.018, conduitH, M.metalGalv, 6).translateX(mx).translateY(conduitH / 2).translateZ(z0 + 0.12));
     }
     for (const [dx, lit2] of [[-6.3, true], [6.5, false]]) {
       const rec = new Mesh(new PlaneGeometry(1, 2.15), new MeshBasicMaterial({ color: lit2 ? 2365968 : 657930 }));
@@ -37743,15 +37742,15 @@ void main() {
       }
     }
     for (const [px2, py2, nm, pw, ph, rot] of [
-      [-7.6, 1.55, "notice", 0.34, 0.46, 0.03],
-      [-4.75, 1.7, "calendar", 0.3, 0.42, -0.04],
-      [4.7, 1.6, "price_board", 0.34, 0.48, 0.02],
-      [7.5, 1.5, "notice", 0.3, 0.4, -0.03],
-      [-5.6, 1.9, "meridian", 0.4, 0.56, 0.01],
-      [6.9, 1.85, "poster_buddha", 0.36, 0.5, 0.04]
+      [-7.18, 1.5, "notice", 0.32, 0.44, 0.03],
+      [-5.1, 0.54, "calendar", 0.3, 0.42, -0.04],
+      [4.85, 0.52, "price_board", 0.34, 0.48, 0.02],
+      [7.32, 1.55, "notice", 0.34, 0.46, -0.03],
+      [-6.3, 2.75, "meridian", 0.38, 0.5, 0.01],
+      [7.32, 2.32, "poster_buddha", 0.34, 0.46, 0.04]
     ]) {
       const po = poster(nm, pw, ph, { tint: 13155750 });
-      po.position.set(px2, py2, z0 + 0.1);
+      po.position.set(px2, py2, z0 + 0.11);
       po.rotation.z = rot;
       g.add(po);
     }
@@ -37776,11 +37775,22 @@ void main() {
       g.add(box(bw, 0.08, 0.75, M.concreteDark, bx, by, z0 + 0.38));
       for (let i = 0; i < 6; i++) g.add(box(0.02, 0.85, 0.02, M.metalRust, bx - bw / 2 + i * bw / 5, by + 0.44, z0 + 0.72));
       g.add(box(bw, 0.03, 0.03, M.metalRust, bx, by + 0.87, z0 + 0.72));
+      const rod = cyl(0.012, 0.012, bw - 0.16, M.metalRust, 6);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(bx, by - 0.09, z0 + 0.42);
+      g.add(rod);
+      for (const sx of [-1, 1]) {
+        g.add(box(0.024, 0.08, 0.024, M.metalRust, bx + sx * (bw / 2 - 0.12), by - 0.045, z0 + 0.42));
+      }
       for (let i = 0; i < 2; i++) {
-        const cl = hangingCloth(0.34, 0.55, i ? M.fabricCream : M.fabricBlue);
-        cl.position.set(bx - 0.5 + i * 0.6, by - 0.32, z0 + 0.4);
-        cl.rotation.y = rand(-0.1, 0.1);
+        const cx = bx - 0.34 + i * 0.68;
+        const cl = hangingCloth(0.32, 0.52, i ? M.fabricCream : M.fabricBlue);
+        cl.position.set(cx, by - 0.35, z0 + 0.42);
+        cl.rotation.y = (i ? 1 : -1) * 0.06;
         g.add(cl);
+        for (const px2 of [-0.09, 0.09]) {
+          g.add(box(0.016, 0.028, 0.026, M.metalDark, cx + px2, by - 0.09, z0 + 0.42));
+        }
       }
     }
     const opp = new Mesh(planeGeo(x1 - x0, 10), M.corrugated);
@@ -37845,14 +37855,20 @@ void main() {
     }
     dump.add(box(0.06, 0.35, 0.5, M.metalRust, 0.86, 0.8, 0));
     W.colliders.push({ minX: -7.8, maxX: -6, minZ: 12, maxZ: 13.1, minY: 0, maxY: 1.1, enabled: true });
-    for (let i = 0; i < 4; i++) {
-      const c = crate(rand(0.45, 0.6), rand(0.3, 0.4), rand(0.35, 0.5));
-      c.position.set(6.4 + i % 2 * 0.1, Math.floor(i / 2) * 0.38, 11.4 + i % 2 * 0.55);
-      c.rotation.y = rand(-0.2, 0.2);
-      g.add(c);
-    }
     const pallet = box(1.1, 0.12, 0.9, M.cratePine, 6.2, 0.06, 12.6);
     g.add(pallet);
+    const eastCrates = [
+      [6.35, 0, 11.35, 0.54, 0.34, 0.42, 0.08],
+      [6.37, 0.34, 11.36, 0.48, 0.3, 0.38, -0.09],
+      [5.96, 0.12, 12.56, 0.48, 0.32, 0.4, 0.14],
+      [6.48, 0.12, 12.62, 0.44, 0.28, 0.36, -0.11]
+    ];
+    for (const [cx0, cy0, cz0, cw, ch, cd, ry] of eastCrates) {
+      const c = crate(cw, ch, cd);
+      c.position.set(cx0, cy0, cz0);
+      c.rotation.y = ry;
+      g.add(c);
+    }
     W.colliders.push({ minX: 5.6, maxX: 7.1, minZ: 11, maxZ: 13, minY: 0, maxY: 0.9, enabled: true });
     for (let i = 0; i < 5; i++) {
       const b = cardboardBox(rand(0.4, 0.6), rand(0.3, 0.42), rand(0.35, 0.5));
@@ -37863,7 +37879,6 @@ void main() {
     const chair = woodenChair();
     chair.position.set(4.55, 0, 12.2);
     chair.rotation.y = 1.2;
-    chair.rotation.z = 0.12;
     g.add(chair);
     for (const [gx, gz] of [[-4.4, 13.2], [-4, 13.35], [3.9, 13.15]]) {
       const gas2 = new Group();
@@ -38066,9 +38081,13 @@ void main() {
       g.add(cable([-3.9 + i * 0.12, 4.2, 6.08], [-3.6 + i * 0.15, 2.1, 6.12], 0.15, 7e-3));
     }
     const sign2 = new Group();
-    sign2.position.set(-7.5, 3.2, 6.25);
+    sign2.name = "alley-neighbour-sign";
+    sign2.position.set(-7.5, 2.35, 6.24);
     g.add(sign2);
-    sign2.add(box(0.12, 1, 0.04, M.woodBlack, 0, 0, 0));
+    sign2.add(box(0.14, 0.9, 0.04, M.woodBlack, 0, 0, 0));
+    for (const sy of [-0.3, 0.3]) {
+      sign2.add(box(0.035, 0.035, 0.28, M.metalRust, 0, sy, -0.14));
+    }
     const neon = W.addLight("alley", (() => {
       const l = new PointLight(16726562, 22, 9, 2);
       l.position.set(3.05, 4.2, 6.9);
@@ -38084,33 +38103,10 @@ void main() {
       return l;
     })());
     W.flicker(doorLight, { min: 0.2, max: 1, speed: 1.1, pattern: "tube" });
-    const lampL = W.addLight("alley", (() => {
-      const l = new PointLight(8958136, 10, 8, 2);
-      l.position.set(-10.6, 4, 12.6);
-      return l;
-    })());
-    const arm = box(1, 0.05, 0.05, M.metalRust, -11.5, 4, 13.9);
-    g.add(arm);
-    const shadeM = new Mesh(new ConeGeometry(0.18, 0.14, 12, 1, true), M.metalRust);
-    shadeM.rotation.x = Math.PI;
-    shadeM.position.set(-11, 3.92, 13.9);
-    g.add(shadeM);
-    const lampBulb = new Mesh(new SphereGeometry(0.055, 10, 8), M.bulb);
-    lampBulb.position.set(-11, 3.86, 13.9);
-    g.add(lampBulb);
-    W.addLight("alley", (() => {
-      const l = new PointLight(16756848, 9, 6, 2);
-      l.position.set(-5, 2.2, 6.5);
-      return l;
-    })());
-    const porch = new Mesh(new PlaneGeometry(0.9, 0.5), new MeshBasicMaterial({ color: new Color(0.65, 0.4, 0.22) }));
-    porch.position.set(-5, 2.2, 6.06);
-    g.add(porch);
     W.volumetric({ x: -6.2, y: 3.3, z: 6.5, w: 0.5, h: 0.4, len: 2.6, color: 16730672, intensity: 0.16, dir: new Vector3(0, -1, 0.1).normalize() });
     W.volumetric({ x: 1.2, y: 2.4, z: 6.35, w: 1.1, h: 2, len: 2.6, color: 12376264, intensity: 0.4, dir: new Vector3(0, -1, 0.25).normalize() });
-    W.volumetric({ x: -11, y: 3.8, z: 13.7, w: 0.6, h: 0.4, len: 4, color: 10469576, intensity: 0.35, dir: new Vector3(0, -1, -0.4).normalize() });
     const wallLamp = new Group();
-    wallLamp.position.set(-5.4, 3.35, z0 + 0.12);
+    wallLamp.position.set(-5.4, 2.72, z0 + 0.12);
     g.add(wallLamp);
     wallLamp.add(box(0.06, 0.06, 0.5, M.metalRust, 0, 0, 0.22));
     const shade2 = new Mesh(new ConeGeometry(0.2, 0.16, 14, 1, true), M.metalRust);
@@ -38122,7 +38118,7 @@ void main() {
     wallLamp.add(lb2);
     W.addLight("alley", (() => {
       const l = new PointLight(16756848, 16, 7.5, 2);
-      l.position.set(-5.4, 3.05, z0 + 0.55);
+      l.position.set(-5.4, 2.48, z0 + 0.55);
       return l;
     })());
     W.addLight("alley", (() => {
@@ -38499,10 +38495,16 @@ void main() {
     const tb = sticker("talisman", 0.19, 0.66, 0.95);
     tb.position.set(-0.78, 1.85, z0 + 0.02);
     g.add(tb);
-    for (let i = 0; i < 4; i++) {
-      const c = crate(rand(0.35, 0.5), rand(0.25, 0.36), rand(0.3, 0.4));
-      c.position.set(-3.1 + i * 0.32, 0, 0.45 + i % 2 * 0.4);
-      c.rotation.y = rand(-0.3, 0.3);
+    const backCrates = [
+      [-3.32, 0, 0.56, 0.46, 0.32, 0.38, 0.08],
+      [-2.74, 0, 0.72, 0.44, 0.28, 0.36, -0.14],
+      [-3.26, 0.32, 0.58, 0.38, 0.26, 0.34, -0.08],
+      [-2.18, 0, 0.58, 0.42, 0.3, 0.36, 0.12]
+    ];
+    for (const [cx0, cy0, cz0, cw, ch, cd, ry] of backCrates) {
+      const c = crate(cw, ch, cd);
+      c.position.set(cx0, cy0, cz0);
+      c.rotation.y = ry;
       g.add(c);
     }
     const bx = cardboardBox(0.55, 0.45, 0.45);
@@ -38582,15 +38584,15 @@ void main() {
       return l;
     })(), { keep: true });
     const sh = new Group();
-    sh.position.set(x0 + 0.2, 1.55, 1);
+    sh.position.set(x0 + 0.2, 1.1925, 1);
     sh.rotation.y = Math.PI / 2;
     g.add(sh);
     sh.add(box(0.3, 0.4, 0.16, M.shrineRed, 0, 0.2, 0));
     const shGlow = new Mesh(new PlaneGeometry(0.17, 0.22), new MeshBasicMaterial({ color: new Color(1, 0.12, 0.06) }));
     shGlow.position.set(0, 0.22, 0.081);
     sh.add(shGlow);
-    sh.add(cyl(6e-3, 6e-3, 0.14, M.candleWax, 6).translateX(0.1).translateY(0.07));
-    sh.add(cyl(6e-3, 6e-3, 0.11, M.candleWax, 6).translateX(-0.1).translateY(0.055));
+    sh.add(cyl(6e-3, 6e-3, 0.11, M.candleWax, 6).translateX(0.1).translateY(0.055));
+    sh.add(cyl(6e-3, 6e-3, 0.09, M.candleWax, 6).translateX(-0.1).translateY(0.045));
     for (let i = 0; i < 7; i++) {
       const sw = rand(0.5, 1.1), sh2 = rand(0.6, 1.4);
       const s = sticker("stain", sw, sh2, rand(0.25, 0.5));
@@ -38871,29 +38873,47 @@ void main() {
     graf.position.set(-0.01, 1.5, z0 + 0.02);
     g.add(graf);
     const pipeMat = M.pipeRed;
-    for (const yy of [2.55, 2.72]) {
-      const p = cyl(0.035, 0.035, z1 - z0 - 0.1, pipeMat, 10);
-      p.rotation.x = Math.PI / 2;
-      p.position.set(x0 + 0.14, yy, (z0 + z1) / 2);
-      g.add(p);
-    }
-    for (const xx of [2.5, 2.72]) {
-      const p = cyl(0.03, 0.03, h - 0.2, pipeMat, 8);
-      p.position.set(x0 + 0.14 + (xx - 2.5) * 0.12, h / 2, -1.1);
-      g.add(p);
-    }
-    for (let i = 0; i < 6; i++) {
-      const ring = new Mesh(new TorusGeometry(0.042, 8e-3, 5, 10), M.metalRust);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(x0 + 0.14, 0.4 + i * 0.9, -1.1);
-      g.add(ring);
+    const pipeX = x0 + 0.065;
+    const orangeMat = new MeshStandardMaterial({ color: 12872222, roughness: 0.55 });
+    for (const [yy, endZ] of [[2.72, -1.12], [2.55, -1.28]]) {
+      const hLen = endZ - (z0 + 0.02);
+      const hp = cyl(0.03, 0.03, hLen, pipeMat, 10);
+      hp.rotation.x = Math.PI / 2;
+      hp.position.set(pipeX, yy, (z0 + 0.02 + endZ) / 2);
+      g.add(hp);
+      const elbow = new Mesh(new SphereGeometry(0.036, 10, 8), pipeMat);
+      elbow.position.set(pipeX, yy, endZ);
+      g.add(elbow);
+      const wallCollar = cyl(0.052, 0.052, 0.024, M.metalRust, 10);
+      wallCollar.rotation.x = Math.PI / 2;
+      wallCollar.position.set(pipeX, yy, z0 + 0.012);
+      g.add(wallCollar);
+      const vp = cyl(0.028, 0.028, yy, pipeMat, 8);
+      vp.position.set(pipeX, yy / 2, endZ);
+      g.add(vp);
+      const floorCollar = cyl(0.05, 0.05, 0.024, M.metalRust, 10);
+      floorCollar.position.set(pipeX, 0.022, endZ);
+      g.add(floorCollar);
+      for (const cz of [-2.2, -3.9, -5.6]) {
+        const hRing = new Mesh(new TorusGeometry(0.038, 8e-3, 5, 10), M.metalRust);
+        hRing.position.set(pipeX, yy, cz);
+        g.add(hRing);
+        g.add(box(0.06, 0.022, 0.022, M.metalRust, x0 + 0.03, yy, cz));
+      }
+      for (const cy of [0.55, 1.4, 2.25]) {
+        const vRing = new Mesh(new TorusGeometry(0.036, 8e-3, 5, 10), M.metalRust);
+        vRing.rotation.x = Math.PI / 2;
+        vRing.position.set(pipeX, cy, endZ);
+        g.add(vRing);
+        g.add(box(0.06, 0.022, 0.022, M.metalRust, x0 + 0.03, cy, endZ));
+      }
     }
     const conduit = cyl(0.018, 0.018, 4.2, M.metalGalv, 6);
     conduit.rotation.x = Math.PI / 2;
     conduit.position.set(x1 - 0.12, 3, -3.4);
     g.add(conduit);
     const mb = new Group();
-    mb.position.set(x1 - 0.12, 1.35, -1.9);
+    mb.position.set(x1 - 0.06, 1.9, -1.85);
     mb.rotation.y = -Math.PI / 2;
     g.add(mb);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
@@ -38901,25 +38921,28 @@ void main() {
       mb.add(b);
       mb.add(box(0.16, 0.012, 0.01, M.blackMetal, -0.33 + c * 0.22, -0.2 + r * 0.26, 0.065));
     }
-    mb.add(box(0.95, 0.03, 0.02, M.metalRust, 0, 0.14, 0.04));
+    mb.add(box(0.88, 0.03, 0.04, M.metalRust, 0, 0.405, 0.03));
     const sh = new Group();
     sh.position.set(-1.35, landing3.y, -6.35);
     sh.rotation.y = 0.25;
     g.add(sh);
-    sh.add(box(0.4, 0.55, 0.24, M.shrineRed, 0, 0.28, 0));
+    sh.add(box(0.4, 0.55, 0.24, M.shrineRed, 0, 0.275, 0));
     const glowM = new MeshBasicMaterial({ color: new Color(1.2, 0.12, 0.06) });
     const glow = new Mesh(new PlaneGeometry(0.24, 0.3), glowM);
-    glow.position.set(0, 0.32, 0.121);
+    glow.position.set(0, 0.3, 0.121);
     sh.add(glow);
     const bowl = new Mesh(new CylinderGeometry(0.07, 0.05, 0.05, 12), M.brass);
-    bowl.position.set(0, 0.62, 0.05);
+    bowl.position.set(0, 0.575, 0.02);
     sh.add(bowl);
-    for (const dx of [-0.13, 0.13]) {
-      const o = new Mesh(new SphereGeometry(0.045, 10, 8), new MeshStandardMaterial({ color: 12872222, roughness: 0.55 }));
-      o.position.set(dx, 0.66, 0.18);
+    sh.add(box(0.36, 0.024, 0.13, M.shrineDark, 0, 0.538, 0.155));
+    for (const sx of [-1, 1]) {
+      sh.add(box(0.026, 0.09, 0.11, M.shrineDark, sx * 0.15, 0.481, 0.145));
+    }
+    for (const dx of [-0.125, 0.125]) {
+      const o = new Mesh(new SphereGeometry(0.045, 10, 8), orangeMat);
+      o.position.set(dx, 0.595, 0.16);
       sh.add(o);
     }
-    sh.add(box(0.34, 0.02, 0.1, M.shrineDark, 0, 0.62, 0.16));
     const leak = createLandingLeak(W, { x: -0.65, y: landing3.y + 1e-3, z: -5.9, ceilingY: h });
     g.add(leak.root);
     const b1 = cardboardBox(0.5, 0.4, 0.42);
@@ -39490,7 +39513,12 @@ void main() {
       jar.position.set(0.2 + i * 0.15, 0.905, 0.1);
       kt.add(jar);
     }
+    kt.add(box(0.54, 0.022, 0.022, M.metalDark, 0.295, 1.35, -0.24));
+    for (const sx of [0.06, 0.53]) {
+      kt.add(box(0.024, 0.024, 0.065, M.metalDark, sx, 1.35, -0.27));
+    }
     for (let i = 0; i < 4; i++) {
+      kt.add(box(0.018, 0.026, 0.026, M.metalDark, 0.1 + i * 0.13, 1.35, -0.24));
       kt.add(cyl(4e-3, 4e-3, 0.3, M.metalDark, 4).translateX(0.1 + i * 0.13).translateY(1.2).translateZ(-0.24));
       kt.add(box(0.03, 0.12, 0.01, M.metalGalv, 0.1 + i * 0.13, 1, -0.24));
     }

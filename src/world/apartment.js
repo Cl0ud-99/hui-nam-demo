@@ -339,8 +339,13 @@ export function buildApartment(W) {
     const jar = herbJar(0.055, 0.13, [0x6a5a32, 0x7a4a2a, 0x4a5a3a][i]);
     jar.position.set(0.2 + i * 0.15, 0.905, 0.1); kt.add(jar);
   }
-  // hanging utensils
+  // hanging utensils mounted on an anchored horizontal rail
+  kt.add(box(0.54, 0.022, 0.022, M.metalDark, 0.295, 1.35, -0.24));
+  for (const sx of [0.06, 0.53]) {
+    kt.add(box(0.024, 0.024, 0.065, M.metalDark, sx, 1.35, -0.27));
+  }
   for (let i = 0; i < 4; i++) {
+    kt.add(box(0.018, 0.026, 0.026, M.metalDark, 0.1 + i * 0.13, 1.35, -0.24));
     kt.add(cyl(0.004, 0.004, 0.3, M.metalDark, 4).translateX(0.1 + i * 0.13).translateY(1.2).translateZ(-0.24));
     kt.add(box(0.03, 0.12, 0.01, M.metalGalv, 0.1 + i * 0.13, 1.0, -0.24));
   }

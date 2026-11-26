@@ -282,10 +282,18 @@ export function buildShop(W) {
   // beside the back door, not across it: the doorway is x -0.54..0.54 and this used to hang in the gap
   const tb = sticker('talisman', 0.19, 0.66, 0.95); tb.position.set(-0.78, 1.85, z0 + 0.02); g.add(tb);
 
-  // back area: crates, boxes, kettle
-  for (let i = 0; i < 4; i++) {
-    const c = crate(rand(0.35, 0.5), rand(0.25, 0.36), rand(0.3, 0.4));
-    c.position.set(-3.1 + i * 0.32, 0, 0.45 + (i % 2) * 0.4); c.rotation.y = rand(-0.3, 0.3); g.add(c);
+  // back area: deterministically spaced crates clear of west apothecary shelves
+  const backCrates = [
+    [-3.32, 0, 0.56, 0.46, 0.32, 0.38, 0.08],
+    [-2.74, 0, 0.72, 0.44, 0.28, 0.36, -0.14],
+    [-3.26, 0.32, 0.58, 0.38, 0.26, 0.34, -0.08],
+    [-2.18, 0, 0.58, 0.42, 0.3, 0.36, 0.12],
+  ];
+  for (const [cx0, cy0, cz0, cw, ch, cd, ry] of backCrates) {
+    const c = crate(cw, ch, cd);
+    c.position.set(cx0, cy0, cz0);
+    c.rotation.y = ry;
+    g.add(c);
   }
   const bx = cardboardBox(0.55, 0.45, 0.45); bx.position.set(2.9, 0, 0.7); g.add(bx);
   const bx2 = cardboardBox(0.45, 0.35, 0.4); bx2.position.set(2.85, 0.45, 0.72); bx2.rotation.y = 0.2; g.add(bx2);
@@ -352,13 +360,13 @@ export function buildShop(W) {
     l.position.set(2.4, 1.9, 1.35); return l;
   })(), { keep: true });
 
-  // shrine on the west shelf
-  const sh = new THREE.Group(); sh.position.set(x0 + 0.2, 1.55, 1.0); sh.rotation.y = Math.PI / 2; g.add(sh);
+  // shrine seated cleanly atop shelf level 1 (y = 1.17 + 0.0225 = 1.1925), clear below shelf 2 (1.6675)
+  const sh = new THREE.Group(); sh.position.set(x0 + 0.2, 1.1925, 1.0); sh.rotation.y = Math.PI / 2; g.add(sh);
   sh.add(box(0.3, 0.4, 0.16, M.shrineRed, 0, 0.2, 0));
   const shGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.22), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.12, 0.06) }));
   shGlow.position.set(0, 0.22, 0.081); sh.add(shGlow);
-  sh.add(cyl(0.006, 0.006, 0.14, M.candleWax, 6).translateX(0.1).translateY(0.07));
-  sh.add(cyl(0.006, 0.006, 0.11, M.candleWax, 6).translateX(-0.1).translateY(0.055));
+  sh.add(cyl(0.006, 0.006, 0.11, M.candleWax, 6).translateX(0.1).translateY(0.055));
+  sh.add(cyl(0.006, 0.006, 0.09, M.candleWax, 6).translateX(-0.1).translateY(0.045));
 
   // spider web corners (cheap planes with alpha)
   // dust/stains on walls
