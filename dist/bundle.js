@@ -39909,30 +39909,45 @@ void main() {
     foot.position.set(0, 0.025, 0.05);
     foot.scale.z = 1.2;
     toilet.add(foot);
-    const bowl = new Mesh(new CylinderGeometry(0.2, 0.14, 0.17, 28), M.porcelain);
-    bowl.position.set(0, 0.32, 0.17);
+    const bowlPts = [
+      [0, 0.235],
+      [0.14, 0.235],
+      [0.176, 0.305],
+      [0.2, 0.39],
+      [0.205, 0.392],
+      [0.205, 0.422],
+      [0.198, 0.426],
+      [0.162, 0.426],
+      [0.152, 0.418],
+      [0.145, 0.392],
+      [0.122, 0.33],
+      [0.086, 0.282],
+      [0.058, 0.264],
+      [0, 0.264]
+    ].map(([r, y]) => new Vector2(r, y));
+    const bowl = new Mesh(new LatheGeometry(bowlPts, 30), M.porcelain);
+    bowl.position.set(0, 0, 0.17);
     bowl.scale.z = 1.25;
     bowl.castShadow = true;
+    bowl.receiveShadow = true;
     toilet.add(bowl);
-    const rim = new Mesh(new CylinderGeometry(0.205, 0.205, 0.036, 30), M.porcelain);
-    rim.scale.z = 1.25;
-    rim.position.set(0, 0.408, 0.17);
-    toilet.add(rim);
-    const seat = new Mesh(new TorusGeometry(0.174, 0.029, 10, 30), M.porcelain);
+    const seat = new Mesh(new TorusGeometry(0.174, 0.028, 12, 32), M.porcelain);
     seat.rotation.x = Math.PI / 2;
-    seat.scale.z = 1.22;
+    seat.scale.y = 1.25;
     seat.position.set(0, 0.443, 0.17);
+    seat.castShadow = true;
     toilet.add(seat);
     const lid = new Mesh(new CylinderGeometry(0.186, 0.186, 0.026, 30), M.porcelain);
     lid.scale.z = 1.2;
-    lid.position.set(0, 0.575, -0.02);
-    lid.rotation.x = -1.28;
+    lid.position.set(0, 0.658, -0.135);
+    lid.rotation.x = -1.78;
+    lid.castShadow = true;
     toilet.add(lid);
-    const hinge = new Mesh(new CylinderGeometry(0.022, 0.022, 0.26, 10), M.porcelain);
+    const hinge = new Mesh(new CylinderGeometry(0.02, 0.02, 0.24, 10), M.porcelain);
     hinge.rotation.z = Math.PI / 2;
-    hinge.position.set(0, 0.452, -0.02);
+    hinge.position.set(0, 0.448, -0.09);
     toilet.add(hinge);
-    toilet.add(box(0.32, 0.26, 0.26, M.porcelain, 0, 0.52, -0.06));
+    toilet.add(box(0.32, 0.16, 0.28, M.porcelain, 0, 0.345, -0.2));
     toilet.add(box(0.46, 0.35, 0.2, M.porcelain, 0, 0.725, -0.31));
     toilet.add(box(0.5, 0.032, 0.24, M.porcelain, 0, 0.916, -0.31));
     toilet.add(cyl(0.036, 0.036, 0.2, M.porcelain, 12).translateY(0.5).translateZ(-0.28));
@@ -40022,8 +40037,21 @@ void main() {
       b.position.set(3.15 + i * 0.13, y0 + 1.82, z1 - 0.12);
       g.add(b);
     }
-    const bk = new Mesh(new CylinderGeometry(0.16, 0.13, 0.3, 16, 1, true), M.plasticRed);
-    bk.position.set(2, y0 + 0.15, 3.55);
+    const bkPts = [
+      [0, 0],
+      [0.13, 0],
+      [0.16, 0.292],
+      [0.166, 0.296],
+      [0.163, 0.304],
+      [0.151, 0.304],
+      [0.148, 0.295],
+      [0.12, 0.015],
+      [0, 0.015]
+    ].map(([r, y]) => new Vector2(r, y));
+    const bk = new Mesh(new LatheGeometry(bkPts, 20), M.plasticRed);
+    bk.position.set(2, y0 + 0.016, 3.55);
+    bk.castShadow = true;
+    bk.receiveShadow = true;
     g.add(bk);
     const towel = new Mesh(new PlaneGeometry(0.34, 0.6, 6, 10), M.fabricCream);
     const tp = towel.geometry.attributes.position;
