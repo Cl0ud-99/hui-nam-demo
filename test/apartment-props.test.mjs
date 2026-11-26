@@ -136,3 +136,47 @@ test('bedroom nightstand props stay grounded within the tabletop and clear each 
   assert.ok(photoBox.min.x > lampBox.max.x + 0.005, 'framed photo clears bedside shade without clipping');
   assert.ok(booksBox.min.z > photoBox.max.z + 0.02, 'book stack stays in front of photo frame');
 });
+
+test('living room red banner, altar talisman, wall corners and TV calendar avoid floating or clipping', t => {
+  const { world } = makeApt(t);
+  const byTex = {};
+  let backCloth = null;
+  let tvBox = null;
+  world.root.traverse((o) => {
+    if (o.isGroup && o.children.length > 10 && o.children.some(c => c.material?.emissiveMap)) {
+      const b = new THREE.Box3().setFromObject(o);
+      if (Math.abs(o.position.x - (-3.7)) < 0.05 && Math.abs(o.position.z - 2.55) < 0.05) tvBox = b;
+    }
+    if (!o.isMesh) return;
+    if (o.material === M.fabricRed && o.geometry?.type === 'PlaneGeometry' && Math.abs(o.position.x - (-3.986)) < 1e-4) {
+      backCloth = new THREE.Box3().setFromObject(o);
+    }
+    const map = o.material?.map;
+    if (!map) return;
+    for (const k of ['banner_red', 'talisman', 'calendar']) {
+      if (map === T.art[k]) {
+        byTex[k] ||= [];
+        byTex[k].push({ obj: o, box: new THREE.Box3().setFromObject(o) });
+      }
+    }
+  });
+  assert.ok(byTex.banner_red?.length === 1, 'one red vertical banner exists');
+  const bannerBox = byTex.banner_red[0].box;
+  assert.ok(bannerBox.min.z >= -1.0 && bannerBox.max.z <= -0.92, `red banner sits flush on north wall instead of floating (z=${bannerBox.min.z.toFixed(3)}..${bannerBox.max.z.toFixed(3)})`);
+  assert.ok(bannerBox.min.x > -3.20, 'red banner clears altar table right edge');
+
+  assert.ok(byTex.talisman?.length === 1, 'altar talisman exists');
+  const talBox = byTex.talisman[0].box;
+  assert.ok(talBox.min.y >= 3.6 + 1.35 + 0.05, `talisman sits cleanly above shrine roof (min.y=${talBox.min.y.toFixed(3)})`);
+
+  assert.ok(backCloth && backCloth.min.z >= -0.99, `altar backCloth clears north corner (min.z=${backCloth?.min?.z?.toFixed(3)})`);
+  for (const c of byTex.calendar) {
+    assert.ok(c.box.min.z >= -0.99, `calendar keeps inside north corner (min.z=${c.box.min.z.toFixed(3)})`);
+  }
+  const tvCal = byTex.calendar.find(c => c.box.max.z > 2.4);
+  assert.ok(tvCal && tvBox, 'TV and TV-wall calendar exist');
+  const tvCaseTopY = 3.6 + 0.55 + 0.355;
+  assert.ok(tvCal.box.min.y > tvCaseTopY + 0.3, `TV wall calendar clears TV case top (cal=${tvCal.box.min.y.toFixed(3)}, tvCase=${tvCaseTopY.toFixed(3)})`);
+  assert.ok(tvCal.box.max.z >= 2.85, 'TV wall calendar shifts clear past TV aerial base');
+  assert.ok(tvCal.box.max.y < 3.6 + 1.69, 'TV wall calendar stays cleanly below notice above');
+});

@@ -234,8 +234,8 @@ export function buildBathroom(W) {
 
   W.colliders.push({ minX: 2.12, maxX: 2.78, minZ: z0 + 0.02, maxZ: z0 + 0.68, minY: y0, maxY: y0 + 1.0, enabled: true }); // vanity
 
-  // mirror above sink (real planar reflection)
-  const mirror = W.makeMirror({ width: 0.66, height: 0.88, x: 2.45, y: y0 + 1.32, z: z0 + 0.045, ry: 0, room: 'bath' });
+  // mirror above sink (real planar reflection), raised clear of the porcelain rear rim
+  const mirror = W.makeMirror({ width: 0.66, height: 0.88, x: 2.45, y: y0 + 1.38, z: z0 + 0.045, ry: 0, room: 'bath' });
   const mirrorBack = beveledBox(0.76, 0.97, 0.035, M.metalGalv, { bevel: 0.007, bevelSegments: 2 });
   mirrorBack.position.z = -0.037; mirrorBack.castShadow = false; mirror.group.add(mirrorBack);
   const mirrorClips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.metalGalv, 4);
@@ -263,18 +263,18 @@ export function buildBathroom(W) {
   const silveringWear = new THREE.Mesh(new THREE.ShapeGeometry(chips), M.metalDark);
   silveringWear.position.z = 0.002; mirror.group.add(silveringWear);
   // mirror light (a small warm tube above the glass)
-  g.add(box(0.8, 0.05, 0.08, M.metalGalv, 2.45, y0 + 1.82, z0 + 0.1));
+  g.add(box(0.8, 0.05, 0.08, M.metalGalv, 2.45, y0 + 1.88, z0 + 0.1));
   const mTube = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.7, 10), M.tube);
-  mTube.rotation.z = Math.PI / 2; mTube.position.set(2.45, y0 + 1.79, z0 + 0.12); g.add(mTube);
+  mTube.rotation.z = Math.PI / 2; mTube.position.set(2.45, y0 + 1.85, z0 + 0.12); g.add(mTube);
   // frosted cover: softens the hard white bar and kills the green rim
   const diffuser = new THREE.Mesh(
     new THREE.CylinderGeometry(0.026, 0.026, 0.74, 12, 1, true),
     M.tubeDiffuser
   );
-  diffuser.rotation.z = Math.PI / 2; diffuser.position.set(2.45, y0 + 1.79, z0 + 0.12); g.add(diffuser);
+  diffuser.rotation.z = Math.PI / 2; diffuser.position.set(2.45, y0 + 1.85, z0 + 0.12); g.add(diffuser);
   W.addLight('bath', (() => {
     const l = new THREE.PointLight(0xffd9b0, 6, 3.2, 2);
-    l.position.set(2.45, y0 + 1.72, z0 + 0.24); return l;
+    l.position.set(2.45, y0 + 1.78, z0 + 0.24); return l;
   })());
   g.add(mirror.group);
 
@@ -341,7 +341,7 @@ export function buildBathroom(W) {
   // water heater: flat tank + a proud front cover. The old single box used the tiled
   // enamel material, whose UV scale made the front face read as an open cupboard door.
   const whMat = new THREE.MeshStandardMaterial({ color: 0xdcd5c6, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.26 });
-  const wh = new THREE.Group(); wh.position.set(x1 - 0.076, y0 + 1.62, 3.4); wh.rotation.y = -Math.PI / 2; g.add(wh);
+  const wh = new THREE.Group(); wh.position.set(x1 - 0.092, y0 + 1.62, 3.4); wh.rotation.y = -Math.PI / 2; g.add(wh);
   wh.add(box(0.42, 0.52, 0.15, whMat, 0, 0, 0));
   const heaterCover = beveledBox(0.385, 0.475, 0.02, whMat, { bevel: 0.003, bevelSegments: 2 });
   heaterCover.position.set(0, 0, 0.082); heaterCover.castShadow = false; wh.add(heaterCover);
@@ -376,8 +376,8 @@ export function buildBathroom(W) {
   const collar = [[-0.269, 0.032, 0.018], [-0.286, 0.041, 0.017], [-0.308, 0.028, 0.028]];
   let unionIdx = 0;
   for (const px of [-0.062, 0.062]) {
-    wh.add(cyl(0.010, 0.010, 1.33, M.metalGalv, 6).translateX(px).translateY(-0.925));
-    wh.add(box(0.05, 0.012, 0.012, M.metalRust, px, -1.20, 0.014));
+    wh.add(cyl(0.010, 0.010, 1.345, M.metalGalv, 6).translateX(px).translateY(-0.9325));
+    wh.add(box(0.05, 0.012, 0.09, M.metalRust, px, -1.20, -0.042));
     for (const [y, diameter, length] of collar) {
       mount.position.set(px, y, 0);
       mount.scale.set(diameter, length, diameter);

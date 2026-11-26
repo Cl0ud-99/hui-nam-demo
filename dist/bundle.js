@@ -38493,7 +38493,7 @@ void main() {
     cal.rotation.y = -Math.PI / 2;
     g.add(cal);
     const pb = poster("price_board", 0.38, 0.56);
-    pb.position.set(x0 + 0.02, 1.55, 4.3);
+    pb.position.set(x0 + 0.02, 1.55, 4.65);
     pb.rotation.y = Math.PI / 2;
     g.add(pb);
     const tb = sticker("talisman", 0.19, 0.66, 0.95);
@@ -38525,7 +38525,7 @@ void main() {
       const hb = new Mesh(new CylinderGeometry(0.03, 0.05, 0.4, 6), M.fabricGreen);
       hb.position.set(-3.2 + i * 0.22, 2.55, z1 - 0.55);
       g.add(hb);
-      g.add(cyl(2e-3, 2e-3, 0.35, M.rubber, 4).translateY(2.92).translateX(-3.2 + i * 0.22).translateZ(z1 - 0.55));
+      g.add(cyl(2e-3, 2e-3, 0.71, M.rubber, 4).translateY(3.1).translateX(-3.2 + i * 0.22).translateZ(z1 - 0.55));
     }
     const tube2 = fluorescent(1.3, { green: true });
     tube2.position.set(-1.7, 3.35, 1.9);
@@ -38820,14 +38820,28 @@ void main() {
     g.add(wellRail);
     W.colliders.push(...StairSpec.colliders.map((bounds) => ({ ...bounds, enabled: true })));
     const railMat = M.metalDark;
+    const railStartY = lower2.bottom.y + 0.95;
+    const railEndY = landing3.y + 0.95;
+    const railStartZ = lower2.bottom.z - 0.15;
+    const railEndZ = lower2.top.z + 0.05;
     for (const sx of [x0 + 0.09, x1 - 0.09]) {
+      const slopePts = [];
       for (let i = 0; i < 5; i++) {
         const t = i / 4;
-        const z = lower2.bottom.z - 0.15 + t * (lower2.top.z - lower2.bottom.z + 0.2);
-        const y = lower2.bottom.y + t * (lower2.top.y - lower2.bottom.y) + 0.95;
-        g.add(cyl(0.012, 0.012, 0.9, railMat, 6).translateX(sx).translateY(y - 0.42).translateZ(z));
+        const z = railStartZ + t * (railEndZ - railStartZ);
+        const y = railStartY + t * (railEndY - railStartY);
+        slopePts.push(new Vector3(sx, y, z));
+        g.add(cyl(0.012, 0.012, 0.87, railMat, 6).translateX(sx).translateY(y - 0.435).translateZ(z));
       }
-      const railPts = [new Vector3(sx, lower2.bottom.y + 0.95, lower2.bottom.z - 0.05), new Vector3(sx, landing3.y + 0.95, lower2.support.endZ), new Vector3(sx, landing3.y + 0.95, landing3.z0 + 0.15)];
+      const railPts = [
+        new Vector3(sx, railStartY - 0.064, railStartZ + 0.1),
+        ...slopePts.slice(0, 4),
+        new Vector3(sx, railEndY - 0.09, railEndZ + 0.14),
+        new Vector3(sx, railEndY, railEndZ),
+        new Vector3(sx, railEndY, railEndZ - 0.18),
+        new Vector3(sx, railEndY, (railEndZ + landing3.z0) / 2),
+        new Vector3(sx, railEndY, landing3.z0 + 0.15)
+      ];
       g.add(tube(railPts, 0.02, railMat, 8));
     }
     for (let i = 0; i < 10; i++) {
@@ -39362,8 +39376,8 @@ void main() {
     bks2.scale.set(0.88, 0.88, 0.88);
     altar.add(bks2);
     const bann = new Mesh(new PlaneGeometry(0.42, 1.9), posterMat("banner_red", { emissive: 0.08 }));
-    bann.position.set(-2.95, y0 + 1.95, -0.55);
-    bann.rotation.y = Math.PI / 2 - 0.04;
+    bann.position.set(-2.85, y0 + 1.82, z0 + 0.028);
+    bann.rotation.z = -0.02;
     g.add(bann);
     const bud = new Mesh(new PlaneGeometry(0.5, 0.72), posterMat("poster_buddha", { emissive: 0.05 }));
     bud.position.set(-3.96, y0 + 1.72, 0.55);
@@ -39374,14 +39388,14 @@ void main() {
     mer.rotation.y = Math.PI / 2;
     g.add(mer);
     const cal2 = new Mesh(new PlaneGeometry(0.32, 0.46), posterMat("calendar"));
-    cal2.position.set(-3.96, y0 + 1.35, -0.85);
+    cal2.position.set(-3.96, y0 + 1.35, -0.78);
     cal2.rotation.y = Math.PI / 2;
     g.add(cal2);
-    const backCloth = new Mesh(new PlaneGeometry(1.9, 1.5, 10, 10), M.fabricRed);
+    const backCloth = new Mesh(new PlaneGeometry(1.7, 1.5, 10, 10), M.fabricRed);
     const bp = backCloth.geometry.attributes.position;
     for (let i = 0; i < bp.count; i++) bp.setZ(i, Math.sin(bp.getX(i) * 5) * 0.012);
     backCloth.geometry.computeVertexNormals();
-    backCloth.position.set(-3.986, y0 + 1.05, -0.15);
+    backCloth.position.set(-3.986, y0 + 1.05, -0.05);
     backCloth.rotation.y = Math.PI / 2;
     g.add(backCloth);
     const pA = stuckPoster("poster_buddha", 0.34, 0.46, { tint: 12103060 });
@@ -39389,7 +39403,7 @@ void main() {
     pA.rotation.y = Math.PI / 2;
     g.add(pA);
     const pB = stuckPoster("meridian", 0.3, 0.42, { tint: 12629404 });
-    pB.position.set(-3.93, y0 + 0.85, 0.95);
+    pB.position.set(-3.93, y0 + 1.06, 1.18);
     pB.rotation.y = Math.PI / 2;
     g.add(pB);
     const pC = poster("notice", 0.26, 0.34, { tint: 13287336 });
@@ -39406,12 +39420,12 @@ void main() {
     pE.rotation.z = 0.03;
     g.add(pE);
     const pF = poster("calendar", 0.3, 0.44, { tint: 13287334 });
-    pF.position.set(-3.952, y0 + 1.15, 2.6);
+    pF.position.set(-3.952, y0 + 1.44, 2.74);
     pF.rotation.y = Math.PI / 2;
     g.add(pF);
     const { familyPhoto, setFamilyPhotoChanged } = hangFamilyPhotos(g, y0);
     const tal = sticker("talisman", 0.17, 0.6, 0.95);
-    tal.position.set(-3.94, y0 + 1.55, -0.15);
+    tal.position.set(-3.94, y0 + 1.72, 0);
     tal.rotation.y = Math.PI / 2;
     g.add(tal);
     const sf = sofa(2.05);
@@ -39918,7 +39932,7 @@ void main() {
     sink.add(sinkMounts);
     W.colliders.push({ minX: 2.1, maxX: 2.8, minZ: z0, maxZ: z0 + 0.5, minY: y0, maxY: y0 + 1, enabled: true });
     W.colliders.push({ minX: 2.12, maxX: 2.78, minZ: z0 + 0.02, maxZ: z0 + 0.68, minY: y0, maxY: y0 + 1, enabled: true });
-    const mirror = W.makeMirror({ width: 0.66, height: 0.88, x: 2.45, y: y0 + 1.32, z: z0 + 0.045, ry: 0, room: "bath" });
+    const mirror = W.makeMirror({ width: 0.66, height: 0.88, x: 2.45, y: y0 + 1.38, z: z0 + 0.045, ry: 0, room: "bath" });
     const mirrorBack = beveledBox(0.76, 0.97, 0.035, M.metalGalv, { bevel: 7e-3, bevelSegments: 2 });
     mirrorBack.position.z = -0.037;
     mirrorBack.castShadow = false;
@@ -39948,21 +39962,21 @@ void main() {
     const silveringWear = new Mesh(new ShapeGeometry(chips), M.metalDark);
     silveringWear.position.z = 2e-3;
     mirror.group.add(silveringWear);
-    g.add(box(0.8, 0.05, 0.08, M.metalGalv, 2.45, y0 + 1.82, z0 + 0.1));
+    g.add(box(0.8, 0.05, 0.08, M.metalGalv, 2.45, y0 + 1.88, z0 + 0.1));
     const mTube = new Mesh(new CylinderGeometry(0.013, 0.013, 0.7, 10), M.tube);
     mTube.rotation.z = Math.PI / 2;
-    mTube.position.set(2.45, y0 + 1.79, z0 + 0.12);
+    mTube.position.set(2.45, y0 + 1.85, z0 + 0.12);
     g.add(mTube);
     const diffuser = new Mesh(
       new CylinderGeometry(0.026, 0.026, 0.74, 12, 1, true),
       M.tubeDiffuser
     );
     diffuser.rotation.z = Math.PI / 2;
-    diffuser.position.set(2.45, y0 + 1.79, z0 + 0.12);
+    diffuser.position.set(2.45, y0 + 1.85, z0 + 0.12);
     g.add(diffuser);
     W.addLight("bath", (() => {
       const l2 = new PointLight(16767408, 6, 3.2, 2);
-      l2.position.set(2.45, y0 + 1.72, z0 + 0.24);
+      l2.position.set(2.45, y0 + 1.78, z0 + 0.24);
       return l2;
     })());
     g.add(mirror.group);
@@ -40066,7 +40080,7 @@ void main() {
     for (let i = 0; i < 5; i++) g.add(box(0.095, 4e-3, 6e-3, M.blackMetal, 2.1, y0 + 0.0225, 4.864 + i * 0.018));
     const whMat = new MeshStandardMaterial({ color: 14472646, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.26 });
     const wh = new Group();
-    wh.position.set(x1 - 0.076, y0 + 1.62, 3.4);
+    wh.position.set(x1 - 0.092, y0 + 1.62, 3.4);
     wh.rotation.y = -Math.PI / 2;
     g.add(wh);
     wh.add(box(0.42, 0.52, 0.15, whMat, 0, 0, 0));
@@ -40108,8 +40122,8 @@ void main() {
     const collar = [[-0.269, 0.032, 0.018], [-0.286, 0.041, 0.017], [-0.308, 0.028, 0.028]];
     let unionIdx = 0;
     for (const px2 of [-0.062, 0.062]) {
-      wh.add(cyl(0.01, 0.01, 1.33, M.metalGalv, 6).translateX(px2).translateY(-0.925));
-      wh.add(box(0.05, 0.012, 0.012, M.metalRust, px2, -1.2, 0.014));
+      wh.add(cyl(0.01, 0.01, 1.345, M.metalGalv, 6).translateX(px2).translateY(-0.9325));
+      wh.add(box(0.05, 0.012, 0.09, M.metalRust, px2, -1.2, -0.042));
       for (const [y, diameter, length] of collar) {
         mount.position.set(px2, y, 0);
         mount.scale.set(diameter, length, diameter);

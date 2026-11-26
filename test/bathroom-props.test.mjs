@@ -120,3 +120,33 @@ test('bathroom shower has a wall mixer, stepped rose without frozen icicles, and
   assert.ok(drainHit && drainHit.point.y > 3.619, `floor drain sits visible above 3.616m tiles, got ${drainHit?.point?.y}`);
   assert.ok(drainHit.object.material === M.metalRust || drainHit.object.material === M.blackMetal, 'drain grate/plate intercepts downward ray first');
 });
+
+test('mirror frame clears basin rim and water heater mounts flush on east wall', t => {
+  const { world, bath } = makeBath(t);
+  let basin = null;
+  world.root.traverse((o) => {
+    if (o.isMesh && o.geometry?.type === 'LatheGeometry' && Math.abs(o.scale.x - 1.18) < 1e-4) basin = o;
+  });
+  assert.ok(basin, 'lavatory basin exists');
+  const basinBox = new THREE.Box3().setFromObject(basin);
+  const mirrorBox = new THREE.Box3().setFromObject(bath.mirror.group);
+  assert.ok(mirrorBox.min.y > basinBox.max.y + 0.01, `mirror assembly clears sink rim (${mirrorBox.min.y.toFixed(3)} vs ${basinBox.max.y.toFixed(3)})`);
+
+  const indicator = world.root.getObjectByName('water-heater-indicator');
+  assert.ok(indicator?.parent, 'water heater assembly exists');
+  const wh = indicator.parent;
+  const whBox = new THREE.Box3().setFromObject(wh);
+  assert.ok(whBox.max.x <= 4.0 - 0.004, `water heater backplate does not sink deep into east wall (max.x=${whBox.max.x.toFixed(4)})`);
+  const pipes = wh.children.filter(c => c.geometry?.type === 'CylinderGeometry' && c.geometry.parameters.height > 1.2);
+  assert.equal(pipes.length, 2, 'two copper supply pipes descend from tank');
+  for (const pipe of pipes) {
+    const pb = new THREE.Box3().setFromObject(pipe);
+    assert.ok(pb.min.y <= 3.617, `heater pipe reaches floor tiles (min.y=${pb.min.y.toFixed(4)})`);
+  }
+  const clips = wh.children.filter(c => c.geometry?.type === 'BoxGeometry' && c.material === M.metalRust);
+  assert.equal(clips.length, 2, 'two pipe wall clips exist');
+  for (const clip of clips) {
+    const cb = new THREE.Box3().setFromObject(clip);
+    assert.ok(cb.max.x >= 3.988, `pipe clip reaches east wall behind pipe (max.x=${cb.max.x.toFixed(4)})`);
+  }
+});

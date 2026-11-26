@@ -278,7 +278,7 @@ export function buildShop(W) {
   const chart1 = poster('meridian', 0.52, 0.78); chart1.position.set(x1 - 0.02, 1.75, 4.35); chart1.rotation.y = -Math.PI / 2; g.add(chart1);
   const chart2 = poster('poster_buddha', 0.44, 0.64, { tint: 0xb9ae94 }); chart2.position.set(x1 - 0.02, 1.8, 3.7); chart2.rotation.y = -Math.PI / 2; g.add(chart2);
   const cal = poster('calendar', 0.34, 0.5); cal.position.set(x1 - 0.02, 1.35, 5.35); cal.rotation.y = -Math.PI / 2; g.add(cal);
-  const pb = poster('price_board', 0.38, 0.56); pb.position.set(x0 + 0.02, 1.55, 4.3); pb.rotation.y = Math.PI / 2; g.add(pb);
+  const pb = poster('price_board', 0.38, 0.56); pb.position.set(x0 + 0.02, 1.55, 4.65); pb.rotation.y = Math.PI / 2; g.add(pb);
   // beside the back door, not across it: the doorway is x -0.54..0.54 and this used to hang in the gap
   const tb = sticker('talisman', 0.19, 0.66, 0.95); tb.position.set(-0.78, 1.85, z0 + 0.02); g.add(tb);
 
@@ -297,11 +297,11 @@ export function buildShop(W) {
     const j = herbJar(rand(0.05, 0.075), rand(0.1, 0.17), [0x6a5a32, 0x4e3a24, 0x8a7040][i % 3]);
     j.position.set(-1.85 + i * 0.32, 0.04, rand(-0.05, 0.05)); disp.add(j);
   }
-  // hanging strips of dried herbs
+  // hanging strips of dried herbs anchored cleanly to the ceiling
   for (let i = 0; i < 3; i++) {
     const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.4, 6), M.fabricGreen);
     hb.position.set(-3.2 + i * 0.22, 2.55, z1 - 0.55); g.add(hb);
-    g.add(cyl(0.002, 0.002, 0.35, M.rubber, 4).translateY(2.92).translateX(-3.2 + i * 0.22).translateZ(z1 - 0.55));
+    g.add(cyl(0.002, 0.002, 0.71, M.rubber, 4).translateY(3.1).translateX(-3.2 + i * 0.22).translateZ(z1 - 0.55));
   }
 
   // ---------------------------------------------------------------- lighting

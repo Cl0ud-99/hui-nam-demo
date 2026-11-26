@@ -106,14 +106,29 @@ export function buildStairs(W) {
 
   // handrail on flight 1 + landing
   const railMat = M.metalDark;
+  const railStartY = lower.bottom.y + 0.95;
+  const railEndY = landing.y + 0.95;
+  const railStartZ = lower.bottom.z - 0.15;
+  const railEndZ = lower.top.z + 0.05;
   for (const sx of [x0 + 0.09, x1 - 0.09]) {
+    const slopePts = [];
     for (let i = 0; i < 5; i++) {
       const t = i / 4;
-      const z = lower.bottom.z - 0.15 + t * (lower.top.z - lower.bottom.z + 0.2);
-      const y = lower.bottom.y + t * (lower.top.y - lower.bottom.y) + 0.95;
-      g.add(cyl(0.012, 0.012, 0.9, railMat, 6).translateX(sx).translateY(y - 0.42).translateZ(z));
+      const z = railStartZ + t * (railEndZ - railStartZ);
+      const y = railStartY + t * (railEndY - railStartY);
+      slopePts.push(new THREE.Vector3(sx, y, z));
+      g.add(cyl(0.012, 0.012, 0.87, railMat, 6).translateX(sx).translateY(y - 0.435).translateZ(z));
     }
-    const railPts = [new THREE.Vector3(sx, lower.bottom.y + 0.95, lower.bottom.z - 0.05), new THREE.Vector3(sx, landing.y + 0.95, lower.support.endZ), new THREE.Vector3(sx, landing.y + 0.95, landing.z0 + 0.15)];
+    // Keep sloped control points collinear so the rail tracks every post cleanly into the landing.
+    const railPts = [
+      new THREE.Vector3(sx, railStartY - 0.064, railStartZ + 0.1),
+      ...slopePts.slice(0, 4),
+      new THREE.Vector3(sx, railEndY - 0.09, railEndZ + 0.14),
+      new THREE.Vector3(sx, railEndY, railEndZ),
+      new THREE.Vector3(sx, railEndY, railEndZ - 0.18),
+      new THREE.Vector3(sx, railEndY, (railEndZ + landing.z0) / 2),
+      new THREE.Vector3(sx, railEndY, landing.z0 + 0.15),
+    ];
     g.add(tube(railPts, 0.02, railMat, 8));
   }
 

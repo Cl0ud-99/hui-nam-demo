@@ -262,25 +262,25 @@ export function buildApartment(W) {
 
   // wall composition above the altar
   const bann = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 1.9), posterMat('banner_red', { emissive: 0.08 }));
-  bann.position.set(-2.95, y0 + 1.95, -0.55); bann.rotation.y = Math.PI / 2 - 0.04; g.add(bann);
+  bann.position.set(-2.85, y0 + 1.82, z0 + 0.028); bann.rotation.z = -0.02; g.add(bann);
   const bud = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.72), posterMat('poster_buddha', { emissive: 0.05 }));
   bud.position.set(-3.96, y0 + 1.72, 0.55); bud.rotation.y = Math.PI / 2; g.add(bud);
   const mer = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.64), posterMat('meridian', { tint: 0xcac0a8 }));
   mer.position.set(-3.96, y0 + 1.55, 1.0); mer.rotation.y = Math.PI / 2; g.add(mer);
   const cal2 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.46), posterMat('calendar'));
-  cal2.position.set(-3.96, y0 + 1.35, -0.85); cal2.rotation.y = Math.PI / 2; g.add(cal2);
+  cal2.position.set(-3.96, y0 + 1.35, -0.78); cal2.rotation.y = Math.PI / 2; g.add(cal2);
 
   // red cloth backdrop behind the altar
-  const backCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5, 10, 10), M.fabricRed);
+  const backCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5, 10, 10), M.fabricRed);
   const bp = backCloth.geometry.attributes.position;
   for (let i = 0; i < bp.count; i++) bp.setZ(i, Math.sin(bp.getX(i) * 5) * 0.012);
   backCloth.geometry.computeVertexNormals();
-  backCloth.position.set(-3.986, y0 + 1.05, -0.15); backCloth.rotation.y = Math.PI / 2; g.add(backCloth);
+  backCloth.position.set(-3.986, y0 + 1.05, -0.05); backCloth.rotation.y = Math.PI / 2; g.add(backCloth);
   // extra posters crowding the wall like the reference
   const pA = stuckPoster('poster_buddha', 0.34, 0.46, { tint: 0xb8ad94 });
   pA.position.set(-3.93, y0 + 2.1, 1.15); pA.rotation.y = Math.PI / 2; g.add(pA);
   const pB = stuckPoster('meridian', 0.3, 0.42, { tint: 0xc0b59c });
-  pB.position.set(-3.93, y0 + 0.85, 0.95); pB.rotation.y = Math.PI / 2; g.add(pB);
+  pB.position.set(-3.93, y0 + 1.06, 1.18); pB.rotation.y = Math.PI / 2; g.add(pB);
   const pC = poster('notice', 0.26, 0.34, { tint: 0xcabfa8 });
   pC.position.set(-3.93, y0 + 0.72, 1.5); pC.rotation.y = Math.PI / 2; g.add(pC);
 
@@ -289,12 +289,12 @@ export function buildApartment(W) {
   const pE = stuckPoster('poster_buddha', 0.4, 0.54, { tint: 0xc8bea2 });
   pE.position.set(-3.952, y0 + 2.05, 2.35); pE.rotation.y = Math.PI / 2; pE.rotation.z = 0.03; g.add(pE);
   const pF = poster('calendar', 0.3, 0.44, { tint: 0xcabfa6 });
-  pF.position.set(-3.952, y0 + 1.15, 2.6); pF.rotation.y = Math.PI / 2; g.add(pF);
+  pF.position.set(-3.952, y0 + 1.44, 2.74); pF.rotation.y = Math.PI / 2; g.add(pF);
 
   const { familyPhoto, setFamilyPhotoChanged } = hangFamilyPhotos(g, y0);
   // baxi / paper talisman on the wall
   const tal = sticker('talisman', 0.17, 0.6, 0.95);
-  tal.position.set(-3.94, y0 + 1.55, -0.15); tal.rotation.y = Math.PI / 2; g.add(tal);
+  tal.position.set(-3.94, y0 + 1.72, 0.0); tal.rotation.y = Math.PI / 2; g.add(tal);
 
   // (the dark curtain that hung beside the altar has been removed)
 
