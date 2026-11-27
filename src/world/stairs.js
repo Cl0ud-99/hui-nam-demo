@@ -297,6 +297,19 @@ export function buildStairs(W) {
     const l = new THREE.PointLight(0xffc088, 2.8, 5.6, 2);
     l.position.set(-1.2, 3.1, -3.4); return l;
   })());
+  // Tight localized practical pools highlighting stairs landmarks within the 14-light budget.
+  for (const [col, inten, dist, x, y, z] of [
+    [0xffa658, 2.6, 2.4, 1.22, 1.92, -1.85],   // lower entry mailboxes & first risers
+    [0xd86232, 2.4, 2.4, -1.28, 1.25, -3.75], // lower flight west red fire pipes & treads
+    [0x7ca6b8, 2.2, 2.1, -0.65, 2.42, -5.85], // mid-landing dripping leak bucket
+    [0xffaa62, 2.8, 2.5, 1.02, 3.25, -4.15],  // upper flight mid-climb
+    [0xffa45a, 2.8, 2.5, 1.02, 4.78, -1.35],  // top landing apartment threshold
+  ]) {
+    W.addLight('stairs', (() => {
+      const l = new THREE.PointLight(col, inten, dist, 2);
+      l.position.set(x, y, z); return l;
+    })());
+  }
 
   W.room('stairs', { x0, x1, z0, z1, y0: bottom });
   W.onEnter('stairs', () => W.audio?.setAmbience('stairs'));

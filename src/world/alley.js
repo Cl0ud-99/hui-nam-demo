@@ -435,7 +435,7 @@ export function buildAlley(W) {
     g.add(box(1.02, 2.05, 0.06, M.woodDark, dx, 1.05, z0 + 0.18));
     if (lit) {
       const lamp = bulbLamp({ cord: 0.1, shade: false }); lamp.position.set(dx, 2.35, z0 + 0.3); g.add(lamp);
-      W.addLight('alley', (() => { const l = new THREE.PointLight(0xffb070, 6, 4, 2); l.position.set(dx, 2.15, z0 + 0.45); return l; })());
+      W.addLight('alley', (() => { const l = new THREE.PointLight(0xffa252, 5.0, 3.0, 2); l.position.set(dx, 2.15, z0 + 0.45); return l; })(), { keep: true });
     }
   }
   // posters, notices and charts on solid masonry piers & lower wainscot
@@ -617,7 +617,7 @@ export function buildAlley(W) {
     const lampM = bulbLamp({ cord: 0.16, shade: false });
     lampM.position.set(wx - s * 0.42, 3.25, 6.9); g.add(lampM);
     W.addLight('alley', (() => {
-      const l = new THREE.PointLight(0xffb070, 9, 5, 2);
+      const l = new THREE.PointLight(0xffb070, 3.0, 4.2, 2);
       l.position.set(wx - s * 0.55, 3.05, 6.9); return l;
     })());
     // brick surround / pilasters

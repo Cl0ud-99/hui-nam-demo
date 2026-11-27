@@ -170,9 +170,9 @@ export function buildShop(W) {
   porchLamp.position.set(3.35, 2.62, 6.22); g.add(porchLamp);
   g.add(box(0.16, 0.04, 0.22, M.metalRust, 3.35, 2.9, 6.18));
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffb070, 4.5, 6, 2);
+    const l = new THREE.PointLight(0xffa85c, 5.2, 3.2, 2);
     l.position.set(3.35, 2.5, 6.55); return l;
-  })());
+  })(), { keep: true });
 
   // warm pool over the shop sign
   W.addLight('alley', (() => {
@@ -215,10 +215,18 @@ export function buildShop(W) {
     new THREE.MeshBasicMaterial({ color: 0xff3a22, toneMapped: false })
   );
   radioLed.position.set(0.045, 0.112, 0.052); radioLed.visible = false; rd.add(radioLed);
+  const radioLight = W.addLight('shop', (() => {
+    const l = new THREE.PointLight(0xff421e, 0.7, 1.6, 2);
+    l.name = 'shop-radio-light';
+    l.position.set(-1.28, 1.18, 2.68);
+    return l;
+  })(), { keep: true });
   let radioOn = false;
   const setRadioOn = (on) => {
     radioOn = Boolean(on);
     radioLed.visible = radioOn;
+    radioLight.userData.base = (radioOn ? 2.4 : 0.7) * 0.55;
+    radioLight.intensity = radioLight.userData.base;
     W.audio?.radioStatic(radioOn);
   };
   W.hotspot({
@@ -359,6 +367,16 @@ export function buildShop(W) {
     const l = new THREE.PointLight(0xffc78a, 4.5, 4.2, 2);
     l.position.set(2.4, 1.9, 1.35); return l;
   })(), { keep: true });
+  for (const [col, inten, dist, x, y, z] of [
+    [0xffad5c, 3.4, 2.5, -0.52, 1.56, 2.84], // counter ledger, brass scale & abacus warm focal pool
+    [0xff9e4e, 3.0, 2.6, -1.45, 1.28, 5.42], // front window display herb jars amber spill
+    [0xff8e3c, 2.4, 2.3, -0.72, 1.82, 0.34], // back-door paper talisman & stair threshold accent
+  ]) {
+    W.addLight('shop', (() => {
+      const l = new THREE.PointLight(col, inten, dist, 2);
+      l.position.set(x, y, z); return l;
+    })());
+  }
 
   // shrine seated cleanly atop shelf level 1 (y = 1.17 + 0.0225 = 1.1925), clear below shelf 2 (1.6675)
   const sh = new THREE.Group(); sh.position.set(x0 + 0.2, 1.1925, 1.0); sh.rotation.y = Math.PI / 2; g.add(sh);

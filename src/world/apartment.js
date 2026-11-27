@@ -526,6 +526,23 @@ export function buildApartment(W) {
     l.position.set(0.15, y0 + 0.42, 2.05); return l;
   })());
 
+  // Localized small-radius pools around altar candles, photo wall, kitchenette & bath corridor.
+  const altarCandlesLight = W.addLight('apt', (() => {
+    const l = new THREE.PointLight(0xff9238, 2.8, 2.0, 2);
+    l.position.set(-3.26, y0 + 1.18, 0.14); return l;
+  })());
+  W.flicker(altarCandlesLight, { min: 0.72, max: 1.08, speed: 7, pattern: 'flame' });
+  for (const [col, inten, dist, x, y, z] of [
+    [0xd6c09c, 2.1, 2.1, -3.22, y0 + 1.66, 1.72],  // faceless family photo wall
+    [0xffa054, 2.6, 2.5, 3.26, y0 + 1.38, -0.35],  // east kitchenette stove, kettle & utensils
+    [0x88ba9c, 2.4, 2.4, 1.28, y0 + 1.65, 4.25],   // bathroom doorway corridor damp spill
+  ]) {
+    W.addLight('apt', (() => {
+      const l = new THREE.PointLight(col, inten, dist, 2);
+      l.position.set(x, y, z); return l;
+    })());
+  }
+
   W.room('apt', { x0, x1, z0, z1, y0 });
   W.onEnter('apt', () => W.audio?.setAmbience('apt'));
   W.onEnter('apt', () => W.hud.room('三樓 · 陳宅'));

@@ -217,6 +217,15 @@ npm run test:walk -- --story 0 --pause-ending --out ../bench/walk-normal.json
 
 ## 更新日誌
 
+### 連續體驗優化 23：全場景小範圍實用點光源佈局（1.5–3.2 m）
+- 善用每房固定 14 盞點光源預算內的既有空位，於 [alley.js](src/world/alley.js)、[shop.js](src/world/shop.js)、[stairs.js](src/world/stairs.js)、[apartment.js](src/world/apartment.js) 與 [bathroom.js](src/world/bathroom.js) 新增多組小半徑實用點光源（`1.5–3.2 m`，`decay = 2`），在保持全局暗調與 `programs: [52, 52]` 零重編譯的前提下勾勒重點道具與動線層次：
+  - **外巷與騎樓**：調降遠端雙鐵閘燈權重，將左側凹門燈（`3.0 m`）與騎樓門口燈（`3.2 m`）納入社內啟用清單
+  - **藥行**：新增櫃檯賬簿／銅秤暖光、前窗藥罐暖光、後門黃符暗點，以及會隨 `setRadioOn()` 亮起的收音機微光（`1.6 m`）
+  - **後樓梯**：補齊入口信箱／首階、西牆紅消防管、轉台漏水桶、上段階梯與頂樓大門門檻 5 組小範圍光斑
+  - **陳宅（客廳／廚房／睡房）**：補充供桌蠟燭搖曳火光（`2.0 m`）、無五官全家福相框牆側照、東牆廚具灶頭與浴室走廊微光
+  - **浴室**：補入熱水器紅色指示連動微光（`setTapOn()` 切換亮暗）、瓷盆／龍頭高光、花灑紅桶／地漏陰濕點光及馬桶／置物架暖冷對比
+- 擴充 [atmosphere-grade.test.mjs](test/atmosphere-grade.test.mjs) 驗證五房 14 盞上限、各房小範圍點光源下限、既有主投影燈不飄移及收音機／水龍頭聯動點光源
+
 ### 連續體驗優化 22：全場再壓暗與手執蠟燭道具（`C` 鍵小範圍暖光）
 - 進一步收暗全局與各房基礎照明：`FogExp2(0x030506, 0.058)`、`environmentIntensity: 0.11`、天光/環境補光降為 `0.10 / 0.08`、`uExposure` 降至 `0.66`、壓實 `GradeShader` 黑電平（`+0.0012`）與暗角（`0.24`），並同步下調五房普通漫射與補光強度，突出黑暗壓迫感並保留神龕紅燭與核心地標可讀性
 - 新增 [held-candle.js](src/core/held-candle.js) 與 [player.js](src/core/player.js) `KeyC` 手執蠟燭切換：車削白瓷小碟連銅指環、流蠟柱身與雙層 HDR 搖曳火苗，綁定 4.8 m 半徑暖色點光（與 `F` 鍵電筒互斥，全程收斂於 `player.radius = 0.30 m` 碰撞半徑內不穿牆，支援「減少動態／減少閃爍」及結局回主目錄自動熄滅）

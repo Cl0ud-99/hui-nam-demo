@@ -37735,10 +37735,10 @@ void main() {
         lamp.position.set(dx, 2.35, z0 + 0.3);
         g.add(lamp);
         W.addLight("alley", (() => {
-          const l = new PointLight(16756848, 6, 4, 2);
+          const l = new PointLight(16753234, 5, 3, 2);
           l.position.set(dx, 2.15, z0 + 0.45);
           return l;
-        })());
+        })(), { keep: true });
       }
     }
     for (const [px2, py2, nm, pw, ph, rot] of [
@@ -37948,7 +37948,7 @@ void main() {
       lampM.position.set(wx - s * 0.42, 3.25, 6.9);
       g.add(lampM);
       W.addLight("alley", (() => {
-        const l = new PointLight(16756848, 9, 5, 2);
+        const l = new PointLight(16756848, 3, 4.2, 2);
         l.position.set(wx - s * 0.55, 3.05, 6.9);
         return l;
       })());
@@ -38351,10 +38351,10 @@ void main() {
     g.add(porchLamp);
     g.add(box(0.16, 0.04, 0.22, M.metalRust, 3.35, 2.9, 6.18));
     W.addLight("alley", (() => {
-      const l = new PointLight(16756848, 4.5, 6, 2);
+      const l = new PointLight(16754780, 5.2, 3.2, 2);
       l.position.set(3.35, 2.5, 6.55);
       return l;
-    })());
+    })(), { keep: true });
     W.addLight("alley", (() => {
       const l = new SpotLight(16763018, 6, 8, 0.55, 0.8, 1.4);
       l.position.set(-1.3, 2.2, 7.6);
@@ -38401,10 +38401,18 @@ void main() {
     radioLed.position.set(0.045, 0.112, 0.052);
     radioLed.visible = false;
     rd.add(radioLed);
+    const radioLight = W.addLight("shop", (() => {
+      const l = new PointLight(16728606, 0.7, 1.6, 2);
+      l.name = "shop-radio-light";
+      l.position.set(-1.28, 1.18, 2.68);
+      return l;
+    })(), { keep: true });
     let radioOn = false;
     const setRadioOn = (on) => {
       radioOn = Boolean(on);
       radioLed.visible = radioOn;
+      radioLight.userData.base = (radioOn ? 2.4 : 0.7) * 0.55;
+      radioLight.intensity = radioLight.userData.base;
       W.audio?.radioStatic(radioOn);
     };
     W.hotspot({
@@ -38583,6 +38591,20 @@ void main() {
       l.position.set(2.4, 1.9, 1.35);
       return l;
     })(), { keep: true });
+    for (const [col, inten, dist, x, y, z] of [
+      [16756060, 3.4, 2.5, -0.52, 1.56, 2.84],
+      // counter ledger, brass scale & abacus warm focal pool
+      [16752206, 3, 2.6, -1.45, 1.28, 5.42],
+      // front window display herb jars amber spill
+      [16748092, 2.4, 2.3, -0.72, 1.82, 0.34]
+      // back-door paper talisman & stair threshold accent
+    ]) {
+      W.addLight("shop", (() => {
+        const l = new PointLight(col, inten, dist, 2);
+        l.position.set(x, y, z);
+        return l;
+      })());
+    }
     const sh = new Group();
     sh.position.set(x0 + 0.2, 1.1925, 1);
     sh.rotation.y = Math.PI / 2;
@@ -39024,6 +39046,24 @@ void main() {
       l.position.set(-1.2, 3.1, -3.4);
       return l;
     })());
+    for (const [col, inten, dist, x, y, z] of [
+      [16754264, 2.6, 2.4, 1.22, 1.92, -1.85],
+      // lower entry mailboxes & first risers
+      [14180914, 2.4, 2.4, -1.28, 1.25, -3.75],
+      // lower flight west red fire pipes & treads
+      [8169144, 2.2, 2.1, -0.65, 2.42, -5.85],
+      // mid-landing dripping leak bucket
+      [16755298, 2.8, 2.5, 1.02, 3.25, -4.15],
+      // upper flight mid-climb
+      [16753754, 2.8, 2.5, 1.02, 4.78, -1.35]
+      // top landing apartment threshold
+    ]) {
+      W.addLight("stairs", (() => {
+        const l = new PointLight(col, inten, dist, 2);
+        l.position.set(x, y, z);
+        return l;
+      })());
+    }
     W.room("stairs", { x0, x1, z0, z1, y0: bottom2 });
     W.onEnter("stairs", () => W.audio?.setAmbience("stairs"));
     W.onEnter("stairs", () => W.hud.room("\u5F8C\u6A13\u68AF"));
@@ -39700,6 +39740,26 @@ void main() {
       l.position.set(0.15, y0 + 0.42, 2.05);
       return l;
     })());
+    const altarCandlesLight = W.addLight("apt", (() => {
+      const l = new PointLight(16749112, 2.8, 2, 2);
+      l.position.set(-3.26, y0 + 1.18, 0.14);
+      return l;
+    })());
+    W.flicker(altarCandlesLight, { min: 0.72, max: 1.08, speed: 7, pattern: "flame" });
+    for (const [col, inten, dist, x, y, z] of [
+      [14074012, 2.1, 2.1, -3.22, y0 + 1.66, 1.72],
+      // faceless family photo wall
+      [16752724, 2.6, 2.5, 3.26, y0 + 1.38, -0.35],
+      // east kitchenette stove, kettle & utensils
+      [8960668, 2.4, 2.4, 1.28, y0 + 1.65, 4.25]
+      // bathroom doorway corridor damp spill
+    ]) {
+      W.addLight("apt", (() => {
+        const l = new PointLight(col, inten, dist, 2);
+        l.position.set(x, y, z);
+        return l;
+      })());
+    }
     W.room("apt", { x0, x1, z0, z1, y0 });
     W.onEnter("apt", () => W.audio?.setAmbience("apt"));
     W.onEnter("apt", () => W.hud.room("\u4E09\u6A13 \xB7 \u9673\u5B85"));
@@ -39899,6 +39959,8 @@ void main() {
       water.visible = waterOn;
       heaterIndicator.material.color.setHex(waterOn ? 16738890 : 3414551);
       heaterIndicator.material.emissiveIntensity = waterOn ? 4.5 : 0;
+      heaterLight.userData.base = (waterOn ? 2.6 : 0.45) * 0.55;
+      heaterLight.intensity = heaterLight.userData.base;
       if (!W.story?.started || W.reduceMotion) tapLever.rotation.z = waterOn ? 0.38 : 0;
       W.audio?.water(waterOn);
     };
@@ -40169,6 +40231,12 @@ void main() {
     heaterIndicator.userData.dynamic = true;
     heaterIndicator.position.set(-0.062, 0.17, 0.095);
     wh.add(heaterIndicator);
+    const heaterLight = W.addLight("bath", (() => {
+      const l2 = new PointLight(16728608, 0.45, 1.5, 2);
+      l2.name = "water-heater-light";
+      l2.position.set(x1 - 0.28, y0 + 1.79, 3.46);
+      return l2;
+    })(), { keep: true });
     g.add(box(0.5, 0.03, 0.16, M.metalRust, 3.3, y0 + 1.75, z1 - 0.12));
     for (let i = 0; i < 3; i++) {
       const b = cyl(0.03, 0.03, 0.12, [M.plasticGreen, M.enamelWhite, M.plasticBlue][i], 10);
@@ -40239,6 +40307,20 @@ void main() {
       return p;
     })());
     W.flicker(l, { min: 0.25, max: 1, speed: 3.4, pattern: "tube" });
+    for (const [col, inten, dist, x, y, z] of [
+      [14208696, 1.6, 1.6, 2.45, y0 + 1.24, z0 + 0.46],
+      // basin & chrome tap local rim highlight
+      [7907484, 2.2, 2.3, 2.18, y0 + 1.42, 4.88],
+      // shower corner, red bucket & floor drain cool wet pool
+      [9744032, 1.9, 2.1, 3.42, y0 + 1.48, 4.55]
+      // toilet & east toiletries shelf/towel detail pool
+    ]) {
+      W.addLight("bath", (() => {
+        const p = new PointLight(col, inten, dist, 2);
+        p.position.set(x, y, z);
+        return p;
+      })());
+    }
     const ghost = new Group();
     const gm = new MeshBasicMaterial({ color: 329482, transparent: true, opacity: 0.92, depthWrite: false });
     const bodyG = new Mesh(new CapsuleGeometry(0.19, 0.9, 6, 10), gm);

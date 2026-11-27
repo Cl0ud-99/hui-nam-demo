@@ -185,6 +185,8 @@ export function buildBathroom(W) {
     water.visible = waterOn;
     heaterIndicator.material.color.setHex(waterOn ? 0xff6a4a : 0x341a17);
     heaterIndicator.material.emissiveIntensity = waterOn ? 4.5 : 0;
+    heaterLight.userData.base = (waterOn ? 2.6 : 0.45) * 0.55;
+    heaterLight.intensity = heaterLight.userData.base;
     // A fresh/reset scene must never inherit an unfinished handle pose.
     if (!W.story?.started || W.reduceMotion) tapLever.rotation.z = waterOn ? 0.38 : 0;
     W.audio?.water(waterOn);
@@ -391,7 +393,13 @@ export function buildBathroom(W) {
   const heaterIndicator = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), indicatorMaterial);
   heaterIndicator.name = 'water-heater-indicator'; heaterIndicator.userData.dynamic = true;
   heaterIndicator.position.set(-0.062, 0.17, 0.095); wh.add(heaterIndicator);
-  // no extra PointLight here on purpose: the bath room already runs the full 14-light budget
+  // Use existing slots inside the 14-light room budget for tight localized fixtures.
+  const heaterLight = W.addLight('bath', (() => {
+    const l = new THREE.PointLight(0xff4220, 0.45, 1.5, 2);
+    l.name = 'water-heater-light';
+    l.position.set(x1 - 0.28, y0 + 1.79, 3.46);
+    return l;
+  })(), { keep: true });
 
   // shelf / toiletries
   g.add(box(0.5, 0.03, 0.16, M.metalRust, 3.3, y0 + 1.75, z1 - 0.12));
@@ -455,6 +463,16 @@ export function buildBathroom(W) {
     p.position.set(2.5, cy - 0.3, cz); return p;
   })());
   W.flicker(l, { min: 0.25, max: 1, speed: 3.4, pattern: 'tube' });
+  for (const [col, inten, dist, x, y, z] of [
+    [0xd8ceb8, 1.6, 1.6, 2.45, y0 + 1.24, z0 + 0.46], // basin & chrome tap local rim highlight
+    [0x78a89c, 2.2, 2.3, 2.18, y0 + 1.42, 4.88],      // shower corner, red bucket & floor drain cool wet pool
+    [0x94aea0, 1.9, 2.1, 3.42, y0 + 1.48, 4.55],      // toilet & east toiletries shelf/towel detail pool
+  ]) {
+    W.addLight('bath', (() => {
+      const p = new THREE.PointLight(col, inten, dist, 2);
+      p.position.set(x, y, z); return p;
+    })());
+  }
 
   // mirror-only ghost silhouette, standing in the doorway behind the player
   const ghost = new THREE.Group();
