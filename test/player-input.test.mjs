@@ -34,14 +34,16 @@ function fixture(t) {
       else delete globalThis[name];
     });
   }
-  const clicks = [], steps = [];
+  const clicks = [], steps = [], matches = [];
   const world = {
     root: new THREE.Group(), interactables: [], currentRoom: 'test',
     blocked: () => false, groundAt: () => 0,
   };
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
   const player = new Player(camera, world, {
-    click: volume => clicks.push(volume), step: (...args) => steps.push(args),
+    click: volume => clicks.push(volume),
+    step: (...args) => steps.push(args),
+    matchStrike: () => matches.push(true),
   });
   player.enabled = true;
   player.pos.set(0, 0, 0);
@@ -49,7 +51,7 @@ function fixture(t) {
   player.applyCamera(0);
   const surface = { tagName: 'CANVAS' };
   return {
-    player, camera, world, events, document, clicks, steps, surface,
+    player, camera, world, events, document, clicks, steps, matches, surface,
     key(code, fields = {}, type = 'keydown') { events.emit(type, { code, target: surface, ...fields }); },
     mouse(x, y) { events.emit('mousemove', { movementX: x, movementY: y }); },
     advance(ms) { now += ms; },
@@ -107,30 +109,30 @@ test('form fields, nested button content and editable ancestors do not drive gam
     { tagName: 'SPAN', parentElement: editable },
   ];
   for (const target of targets) {
-    for (const code of ['KeyW', 'ArrowUp', 'ShiftLeft', 'KeyE', 'KeyF']) g.key(code, { target });
+    for (const code of ['KeyW', 'ArrowUp', 'ShiftLeft', 'KeyE', 'KeyF', 'KeyC']) g.key(code, { target });
     g.player.update(1 / 60);
     assert.deepEqual(g.player.pos.toArray(), [0, 0, 0]);
     assert.deepEqual(g.player.keys, {});
   }
-  assert.equal(it.uses, 0); assert.equal(g.player.flashOn, false); assert.deepEqual(g.clicks, []);
+  assert.equal(it.uses, 0); assert.equal(g.player.flashOn, false); assert.equal(g.player.candleOn, false); assert.deepEqual(g.clicks, []); assert.deepEqual(g.matches, []);
 });
 
 test('disabled keydowns cannot leave movement or actions queued for resume', t => {
   const g = fixture(t), it = g.hotspot();
   g.player.enabled = false;
-  for (const code of ['KeyW', 'ArrowLeft', 'ShiftRight', 'KeyE', 'KeyF']) g.key(code);
+  for (const code of ['KeyW', 'ArrowLeft', 'ShiftRight', 'KeyE', 'KeyF', 'KeyC']) g.key(code);
   g.player.enabled = true; g.player.update(0.1);
   assert.deepEqual(g.player.keys, {});
   assert.deepEqual(g.player.pos.toArray(), [0, 0, 0]);
-  assert.equal(it.uses, 0); assert.equal(g.player.flashOn, false); assert.deepEqual(g.clicks, []);
+  assert.equal(it.uses, 0); assert.equal(g.player.flashOn, false); assert.equal(g.player.candleOn, false); assert.deepEqual(g.clicks, []);
 });
 
 test('modifier shortcuts and IME keydowns are ignored while Shift still enables running', t => {
   const g = fixture(t), it = g.hotspot();
   for (const fields of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }, { keyCode: 229 }]) {
-    for (const code of ['KeyW', 'ArrowRight', 'ShiftLeft', 'KeyE', 'KeyF']) g.key(code, fields);
+    for (const code of ['KeyW', 'ArrowRight', 'ShiftLeft', 'KeyE', 'KeyF', 'KeyC']) g.key(code, fields);
   }
-  assert.deepEqual(g.player.keys, {}); assert.equal(it.uses, 0); assert.equal(g.player.flashOn, false);
+  assert.deepEqual(g.player.keys, {}); assert.equal(it.uses, 0); assert.equal(g.player.flashOn, false); assert.equal(g.player.candleOn, false);
   g.key('ShiftLeft'); g.key('KeyW');
   for (let i = 0; i < 60; i++) g.player.update(1 / 60);
   assert.ok(-g.player.vel.z > 3.8, 'normal Shift+W must retain the existing run speed');
@@ -396,4 +398,54 @@ test('Arrow keys match WASD acceleration kinematics', t => {
   };
   near(runInput('ArrowUp'), runInput('KeyW'));
   near(runInput('ArrowDown'), runInput('KeyS'));
+});
+
+test('KeyC toggles handheld candle silently with setCandle, mutually excludes flashlight, stays inside player radius and respects reduceFlashes', t => {
+  const g = fixture(t), p = g.player;
+  assert.equal(p.candleOn, false);
+  assert.equal(p.candleView.visible, false);
+  assert.equal(p.candleLight.intensity, 0);
+  assert.ok(p.candleLight.distance <= 5.0, `candle radius stays compact (${p.candleLight.distance})`);
+
+  // Silent scripted setter produces no matchStrike or click audio.
+  assert.equal(p.setCandle(true), true);
+  assert.equal(p.candleView.visible, true);
+  assert.equal(p.candleLight.intensity, 5.8);
+  assert.deepEqual(g.matches, []); assert.deepEqual(g.clicks, []);
+  p.setCandle(false);
+  assert.equal(p.candleView.visible, false);
+  assert.equal(p.candleLight.intensity, 0);
+
+  // Measure held candle geometry corners in camera space: every point stays strictly < player.radius (0.30 m).
+  p.setCandle(true);
+  g.camera.position.set(0, 0, 0); g.camera.rotation.set(0, 0, 0);
+  g.camera.updateMatrixWorld(true);
+  const candleBox = new THREE.Box3().setFromObject(p.candleView);
+  for (const x of [candleBox.min.x, candleBox.max.x]) {
+    for (const y of [candleBox.min.y, candleBox.max.y]) {
+      for (const z of [candleBox.min.z, candleBox.max.z]) {
+        const dist = Math.hypot(x, y, z);
+        assert.ok(dist < p.radius, `candle corner (${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}) dist ${dist.toFixed(4)} < ${p.radius}`);
+      }
+    }
+  }
+  p.setCandle(false);
+
+  // KeyC once per press + mutual exclusivity with KeyF.
+  g.key('KeyC', { repeat: true });
+  assert.equal(p.candleOn, false);
+  g.key('KeyC');
+  assert.equal(p.candleOn, true); assert.equal(g.matches.length, 1);
+  p.applyCamera(1 / 60); const lit1 = p.candleLight.intensity;
+  g.advance(31); p.applyCamera(1 / 60); assert.notEqual(p.candleLight.intensity, lit1);
+
+  p.reduceFlashes = true;
+  for (const ms of [0, 31, 200]) { g.advance(ms); p.applyCamera(1 / 60); assert.equal(p.candleLight.intensity, 5.6); }
+
+  g.key('KeyF');
+  assert.equal(p.flashOn, true); assert.equal(p.candleOn, false); assert.equal(p.candleView.visible, false); assert.equal(p.candleLight.intensity, 0);
+  g.key('KeyC');
+  assert.equal(p.candleOn, true); assert.equal(p.flashOn, false); assert.equal(p.flash.intensity, 0);
+  g.key('KeyC', {}, 'keyup'); g.key('KeyC');
+  assert.equal(p.candleOn, false); assert.equal(p.candleLight.intensity, 0); assert.equal(g.clicks.at(-1), 0.35);
 });

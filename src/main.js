@@ -37,7 +37,7 @@ async function boot() {
   RectAreaLightUniformsLib.init();
 
   scene.background = new THREE.Color(0x05070a);
-  scene.fog = new THREE.FogExp2(0x050708, 0.046);
+  scene.fog = new THREE.FogExp2(0x030506, 0.058);
 
   performance.mark?.('huinam:load-start');
   ui.boot(0.03);
@@ -45,7 +45,7 @@ async function boot() {
   performance.mark?.('huinam:textures-ready');
   buildMaterials();
   scene.environment = T.env;
-  scene.environmentIntensity = 0.22;
+  scene.environmentIntensity = 0.11;
 
   const world = new World(scene, engine);
   world.qualityRefl = 1;
@@ -54,9 +54,9 @@ async function boot() {
   world.hud = ui;
 
   // lights that apply everywhere
-  const hemi = new THREE.HemisphereLight(0x22333b, 0x080706, 0.18);
+  const hemi = new THREE.HemisphereLight(0x162228, 0x050404, 0.10);
   scene.add(hemi);
-  const fill = new THREE.AmbientLight(0x101416, 0.16);
+  const fill = new THREE.AmbientLight(0x0a0d0f, 0.08);
   scene.add(fill);
 
   ui.boot(0.8);
@@ -162,6 +162,7 @@ async function boot() {
     setTimeout(() => {
       // The camera is shared with the menu and trailer; do not carry gameplay light across states.
       player.setFlash(false);
+      player.setCandle(false);
       ui.endcardOn(false);
       ui.menuShow(true);
       ui.fadeInstant(0);
@@ -250,7 +251,7 @@ async function boot() {
     btn.addEventListener('click', () => {
       const act = btn.dataset.act;
       if (act === 'play') { audio.init(); startGame(); }
-      if (act === 'pv') { audio.init(); session.setState('pv'); pv.start(); }
+      if (act === 'pv') { audio.init(); player.setCandle(false); session.setState('pv'); pv.start(); }
       if (act === 'quality') {
         const order = ['high', 'medium', 'low'];
         qname = order[(order.indexOf(qname) + 1) % order.length];

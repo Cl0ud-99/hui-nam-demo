@@ -213,7 +213,7 @@ export function buildApartment(W) {
   const shrineGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.44), M.glass);
   shrineGlass.position.set(0, 0.3, 0.145); shrine.add(shrineGlass);
   W.addLight('apt', (() => {
-    const l = new THREE.PointLight(0xff3a18, 2.2, 1.6, 2);
+    const l = new THREE.PointLight(0xff3a18, 2.4, 1.6, 2);
     l.position.set(x0 + 0.72, y0 + 1.12, 0.18); return l;
   })());
   shrine.add(box(0.66, 0.05, 0.3, M.woodBlack, 0, 0.02, 0));
@@ -483,7 +483,7 @@ export function buildApartment(W) {
   const bulbA = bulbLamp({ cord: 0.55, shade: true });
   bulbA.position.set(-2.35, cy - 0.02, 0.28); g.add(bulbA);
   const lA = W.addLight('apt', (() => {
-    const l = new THREE.PointLight(0xffb877, 6.8, 5.5, 2);
+    const l = new THREE.PointLight(0xffb877, 4.2, 5.0, 2);
     l.position.set(-2.35, cy - 0.75, 0.28);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0012; l.shadow.normalBias = 0.02;
     return l;
@@ -491,38 +491,38 @@ export function buildApartment(W) {
   W.flicker(lA, { min: 0.9, max: 1, speed: 11, pattern: 'soft' });
 
   const altarLight = W.addLight('apt', (() => {
-    const l = new THREE.PointLight(0xff220a, 4.4, 3.8, 2);
+    const l = new THREE.PointLight(0xff220a, 4.6, 3.8, 2);
     l.position.set(x0 + 0.72, y0 + 1.05, -0.05); return l;
   })());
   W.flicker(altarLight, { min: 0.62, max: 1.1, speed: 5.5, pattern: 'flame' });
 
   const tvLight = W.addLight('apt', (() => {
-    const l = new THREE.PointLight(0x7cc8bc, 3.2, 3.5, 2);
+    const l = new THREE.PointLight(0x7cc8bc, 2.8, 3.5, 2);
     l.position.set(x0 + 0.75, y0 + 0.95, 2.55); return l;
   })());
   W.flicker(tvLight, { min: 0.45, max: 1.2, speed: 14, pattern: 'tv' });
 
   const lampLight = W.addLight('apt', (() => {
-    const l = new THREE.PointLight(0xffb070, 5.8, 4.2, 2);
+    const l = new THREE.PointLight(0xffb070, 3.6, 4.2, 2);
     l.position.set(-2.25, y0 + 0.85, 4.3); return l;
   })());
   W.flicker(lampLight, { min: 0.85, max: 1, speed: 5, pattern: 'soft' });
 
   // cold spill from the window
   W.addLight('apt', (() => {
-    const l = new THREE.RectAreaLight(0x50748c, 3.2, 2.2, 1.2);
+    const l = new THREE.RectAreaLight(0x50748c, 2.0, 2.2, 1.2);
     l.position.set(0.4, y0 + 1.9, z1 - 0.12);
     l.lookAt(0.4, y0 + 1.5, z1 - 3); return l;
   })());
 
   W.addLight('apt', (() => {
-    const l = new THREE.PointLight(0x4a504c, 1.8, 8.5, 2);
+    const l = new THREE.PointLight(0x4a504c, 0.7, 8.5, 2);
     l.position.set(-0.2, y0 + 1.58, 2.0); return l;
   })());
 
   // warm bounce off the boards: keeps floorboards softly legible without washing out shadows
   W.addLight('apt', (() => {
-    const l = new THREE.PointLight(0x7a5638, 1.2, 4.2, 2);
+    const l = new THREE.PointLight(0x7a5638, 0.5, 4.2, 2);
     l.position.set(0.15, y0 + 0.42, 2.05); return l;
   })());
 

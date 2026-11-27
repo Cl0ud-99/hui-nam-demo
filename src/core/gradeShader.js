@@ -7,9 +7,9 @@ export const GradeShader = {
     uVignette: { value: 1.0 },
     uGrain: { value: 0.026 },
     uCA: { value: 0.0016 },
-    uSat: { value: 0.82 },
+    uSat: { value: 0.78 },
     uFade: { value: 0.0 },
-    uShadowTint: { value: [0.004, 0.011, 0.010] },
+    uShadowTint: { value: [0.002, 0.007, 0.006] },
     uHighTint: { value: [0.022, 0.012, -0.010] },
     uRes: { value: [1920, 1080] },
     uPulse: { value: 0.0 },
@@ -71,12 +71,12 @@ export const GradeShader = {
       col = ACESFilmic(col);
 
       // deep horror contrast + minimal black floor (suppresses milky haze)
-      col = pow(col, vec3(1.06));
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.30);
-      col = col * 0.985 + 0.0025;
+      col = pow(col, vec3(1.08));
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.34);
+      col = col * 0.99 + 0.0012;
 
       float vig = smoothstep(0.92, 0.18, length(d) * (1.0 / uVignette));
-      col *= mix(0.32, 1.0, vig);
+      col *= mix(0.24, 1.0, vig);
 
       // grain, stronger in the shadows like real film
       float g = hash(uv * uRes + fract(uTime) * 133.7) - 0.5;

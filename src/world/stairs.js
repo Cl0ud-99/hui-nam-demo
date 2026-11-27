@@ -240,7 +240,7 @@ export function buildStairs(W) {
   lampA.position.set(-1.1, 6.6, -2.1); g.add(lampA);
   g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.1, 6.58, -2.1));
   const la = W.addLight('stairs', (() => {
-    const l = new THREE.PointLight(0xffc08a, 15, 7.2, 2);
+    const l = new THREE.PointLight(0xffc08a, 10, 7.2, 2);
     l.position.set(-1.1, 3.15, -2.1);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0015; l.shadow.normalBias = 0.02;
     return l;
@@ -256,7 +256,7 @@ export function buildStairs(W) {
   lampB.position.set(0.85, 6.6, -5.55); g.add(lampB);
   g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.85, 6.58, -5.55));
   const lb = W.addLight('stairs', (() => {
-    const l = new THREE.PointLight(0xffb070, 9, 6.5, 2);
+    const l = new THREE.PointLight(0xffb070, 5.5, 6.5, 2);
     l.position.set(0.85, 3.0, -5.55); return l;
   })());
   W.flicker(lb, { min: 0.75, max: 1, speed: 6, pattern: 'soft' });
@@ -265,17 +265,17 @@ export function buildStairs(W) {
   lampC.position.set(0.2, 6.6, -2.3); g.add(lampC);
   g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.2, 6.58, -2.3));
   W.addLight('stairs', (() => {
-    const l = new THREE.PointLight(0xffcf9e, 10, 8, 2);
+    const l = new THREE.PointLight(0xffcf9e, 6.5, 8, 2);
     l.position.set(0.2, 5.4, -2.3); return l;
   })());
 
   W.addLight('stairs', (() => {
-    const l = new THREE.PointLight(0xff220c, 3.6, 3.2, 2);
+    const l = new THREE.PointLight(0xff220c, 3.8, 3.2, 2);
     l.position.set(-1.35, 2.3, -6.3); return l;
   })());
   // cold shaft from the window
   const winLight = W.addLight('stairs', (() => {
-    const l = new THREE.SpotLight(0x6f94b0, 14, 9, 0.7, 0.7, 1.6);
+    const l = new THREE.SpotLight(0x6f94b0, 9, 9, 0.7, 0.7, 1.6);
     l.position.set(0.1, 4.4, -6.4);
     l.target.position.set(0.4, 1.2, -3.2);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.002;
@@ -287,14 +287,14 @@ export function buildStairs(W) {
   W.volumetric({ x: 0.1, y: 4.0, z: -6.35, w: 1.1, h: 2.2, len: 3.4, color: 0x9fb6cc, intensity: 0.5, dir: new THREE.Vector3(0.25, -1, 0.45).normalize() });
 
   W.addLight('stairs', (() => {
-    const l = new THREE.PointLight(0x444c48, 1.2, 7, 2);
+    const l = new THREE.PointLight(0x444c48, 0.5, 7, 2);
     l.position.set(0, 2.0, -3.0); return l;
   })());
   const stepLight = bulbLamp({ cord: 2.85, shade: false });
   stepLight.position.set(-1.2, 6.6, -3.4); g.add(stepLight);
   g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.2, 6.58, -3.4));
   W.addLight('stairs', (() => {
-    const l = new THREE.PointLight(0xffc088, 4.5, 5.6, 2);
+    const l = new THREE.PointLight(0xffc088, 2.8, 5.6, 2);
     l.position.set(-1.2, 3.1, -3.4); return l;
   })());
 

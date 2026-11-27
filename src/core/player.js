@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, rand } from './util.js';
+import { createHeldCandle } from './held-candle.js';
 
 // Crosshair center first, then tight diagonal-seam offsets (~0.3%) and gentle edge tolerance (~0.7%).
 const PROBE_OFFSETS = [
@@ -56,6 +57,14 @@ export class Player {
     camera.add(this.flash);
     camera.add(this.flash.target);
 
+    this.candleOn = false;
+    this.candleLight = new THREE.PointLight(0xff943c, 0, 4.8, 1.5);
+    this.candleLight.castShadow = false;
+    this.candleLight.position.set(0.06, -0.01, -0.28);
+    camera.add(this.candleLight);
+    this.candleView = createHeldCandle();
+    camera.add(this.candleView);
+
     this._bind();
     this.applyCamera(0);
   }
@@ -70,6 +79,8 @@ export class Player {
         if (!e.repeat) this.tryInteract();
       } else if (e.code === 'KeyF') {
         if (!e.repeat) this.toggleFlash();
+      } else if (e.code === 'KeyC') {
+        if (!e.repeat) this.toggleCandle();
       } else if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) {
         this.keys[e.code] = true;
       }
@@ -109,6 +120,7 @@ export class Player {
 
   setFlash(on) {
     this.flashOn = Boolean(on);
+    if (this.flashOn && this.candleOn) this.setCandle(false);
     this.flash.intensity = this.flashOn ? (this.reduceFlashes ? 20 : 22) : 0;
     return this.flashOn;
   }
@@ -116,6 +128,22 @@ export class Player {
   toggleFlash() {
     this.setFlash(!this.flashOn);
     this.audio?.click(0.5);
+  }
+
+  setCandle(on) {
+    this.candleOn = Boolean(on);
+    if (this.candleOn && this.flashOn) this.setFlash(false);
+    if (this.candleView) this.candleView.visible = this.candleOn;
+    if (this.candleLight) {
+      this.candleLight.intensity = this.candleOn ? (this.reduceFlashes ? 5.6 : 5.8) : 0;
+    }
+    return this.candleOn;
+  }
+
+  toggleCandle() {
+    const on = this.setCandle(!this.candleOn);
+    if (on) this.audio?.matchStrike?.();
+    else this.audio?.click?.(0.35);
   }
 
   setView(yaw, pitch) { this.yaw = yaw; this.pitch = pitch; }
@@ -231,6 +259,24 @@ export class Player {
     c.rotation.set(this.pitch + shakeY, this.yaw + shakeX, Math.sin(this.bob) * 0.006 * (!this.reduceMotion && moving > 0.1 ? 1 : 0), 'YXZ');
     if (this.flash) {
       this.flash.intensity = this.flashOn ? 20 + (this.reduceFlashes ? 0 : Math.sin(performance.now() * 0.02) * 0.8) : 0;
+    }
+    if (this.candleLight) {
+      const now = performance.now();
+      this.candleLight.intensity = this.candleOn
+        ? (this.reduceFlashes ? 5.6 : 5.8 + Math.sin(now * 0.013) * 0.55 + Math.sin(now * 0.031) * 0.30)
+        : 0;
+    }
+    if (this.candleView) {
+      this.candleView.visible = this.candleOn;
+      if (this.candleOn) {
+        this.candleView.userData.animate?.(performance.now(), {
+          bob: this.bob,
+          moving,
+          run,
+          reduceMotion: this.reduceMotion,
+          reduceFlashes: this.reduceFlashes,
+        });
+      }
     }
   }
 }

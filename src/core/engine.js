@@ -67,11 +67,11 @@ export class Engine {
     this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     this.composer.addPass(this.gtao);
 
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.28, 0.72, 1.15);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.26, 0.70, 1.05);
     this.composer.addPass(this.bloom);
 
     this.grade = new ShaderPass(GradeShader);
-    this.grade.uniforms.uExposure.value = 0.82;
+    this.grade.uniforms.uExposure.value = 0.66;
     this.grade.uniforms.uRes.value = [w, h];
     this.composer.addPass(this.grade);
 
