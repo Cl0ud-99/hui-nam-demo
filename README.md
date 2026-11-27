@@ -217,6 +217,14 @@ npm run test:walk -- --story 0 --pause-ending --out ../bench/walk-normal.json
 
 ## 更新日誌
 
+### 連續體驗優化 26：樓上三門全改內開與樓梯頂層鎖閘續梯／樓層牌
+- **二樓／三樓室內外門全數改為內開（[apartment.js](src/world/apartment.js)）**：
+  - 將陳宅大門 `entry`（`openAngle: 1.75`）改為向客廳內開，睡房門 `bedDoor`（`openAngle: -1.55`）改為向睡房西側內開，浴室門 `bathDoor`（`openAngle: -Math.PI / 2`）改為貼南牆向浴室內側推開（完全避開洗手盆、紅桶、馬桶與鏡前視線），並於睡房與浴室門口補齊實體木／石門檻
+- **多層唐樓樓梯垂直延續與標識（[stairs.js](src/world/stairs.js)）**：
+  - 於三樓頂層平台西側增設 **`stairs-upper-continuation`**：跨接西橋台（底部淨高 `3.40 m` 避開消防橫管與壁燈）、往上攀升 12 級西側續梯、連續斜梯板、鋼管直欄、高 `5.40 m` 避開北窗上沿的北側二段轉台以及再往上延續的東側 4 級半段梯階
+  - 續梯入口裝設 **`stairs-upper-gate`** 鏽蝕鐵閘配黃銅掛鎖與「`樓上封閉`」搪瓷告示；並依香港唐樓規制增設 **`stairs-floor-plaques`**（「`地下 G/F`」與「`三樓 3/F`」深綠烤漆樓層牌），同時將漏水桶滴水起點 `ceilingY` 調整為上方轉台底面 `5.18 m`
+- 擴充 [apartment-props.test.mjs](test/apartment-props.test.mjs) 實測三扇樓上門扇向內開啟方向與鏡面避讓，並擴充 [shop-stairs-props.test.mjs](test/shop-stairs-props.test.mjs) 驗證續梯底面與北窗／消防管高差
+
 ### 連續體驗優化 25：前後入戶門加寬、一樓後門直對樓梯與樓梯底儲物水電錶角
 - **前後入戶門加寬（[shop.js](src/world/shop.js)、[apartment.js](src/world/apartment.js)、[alley.js](src/world/alley.js)）**：
   - 將藥行臨街大門由 `0.75 m` 加寬至 **`1.20 m`**（`x: 0.72..1.92`），同步縮進東側門柱、更新鍍鋅包邊與花崗石門檻並將街邊石油氣罐移回東側牆腳；三樓陳宅大門同步加寬至 **`1.16 m`** 洞口配 `1.10 m` 實心木門扇（[stair-spec.js](src/world/stair-spec.js) 牆體碰撞連動更新）

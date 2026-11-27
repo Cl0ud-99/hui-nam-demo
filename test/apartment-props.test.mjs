@@ -13,7 +13,11 @@ function makeApt(t) {
   const oldDoc = globalThis.document;
   const oldWin = globalThis.window;
   const ctxStub = new Proxy(
-    { createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) },
+    {
+      createRadialGradient: () => ({ addColorStop() {} }),
+      createLinearGradient: () => ({ addColorStop() {} }),
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    },
     { get: (target, k) => (k in target ? target[k] : () => {}) },
   );
   globalThis.window = { innerWidth: 800, innerHeight: 600 };
@@ -25,9 +29,9 @@ function makeApt(t) {
     if (oldDoc === undefined) delete globalThis.document; else globalThis.document = oldDoc;
     if (oldWin === undefined) delete globalThis.window; else globalThis.window = oldWin;
   });
-  buildApartment(world);
+  const apt = buildApartment(world);
   world.root.updateMatrixWorld(true);
-  return { world };
+  return { world, apt };
 }
 
 test('altar offerings, books and newspapers sit cleanly on the altar without overlapping', t => {
@@ -207,4 +211,26 @@ test('kitchenette hanging utensils connect to a wall-mounted horizontal rail', t
     const rb = new THREE.Box3().setFromObject(rod);
     assert.ok(rb.max.y >= railBox.min.y - 0.002 && rb.min.z >= railBox.min.z && rb.max.z <= railBox.max.z, 'utensil rod connects into horizontal rail');
   }
+});
+
+test('all three upstairs doors (entry, bedDoor, bathDoor) open inward cleanly without obstructing stairwell, living room or mirror sightline', t => {
+  const { world, apt } = makeApt(t);
+  for (const door of [apt.entry, apt.bedDoor, apt.bathDoor]) {
+    door.setOpen(true, true);
+  }
+  for (let i = 0; i < 120; i++) {
+    for (const animate of world.animators) animate(i / 60, 1 / 60);
+  }
+  world.root.updateMatrixWorld(true);
+
+  const entryPos = apt.entry.panel.getWorldPosition(new THREE.Vector3());
+  assert.ok(entryPos.z > apt.entry.root.position.z + 0.35, `entry swings inward (+Z) into apartment (${entryPos.z.toFixed(3)} vs ${apt.entry.root.position.z})`);
+
+  const bedPos = apt.bedDoor.panel.getWorldPosition(new THREE.Vector3());
+  assert.ok(bedPos.z > apt.bedDoor.root.position.z + 0.35, `bedDoor swings inward (+Z) into bedroom (${bedPos.z.toFixed(3)} vs ${apt.bedDoor.root.position.z})`);
+
+  const bathPos = apt.bathDoor.panel.getWorldPosition(new THREE.Vector3());
+  const bathBox = new THREE.Box3().setFromObject(apt.bathDoor.panel);
+  assert.ok(bathPos.x > apt.bathDoor.root.position.x + 0.35, `bathDoor swings inward (+X) into bathroom (${bathPos.x.toFixed(3)} vs ${apt.bathDoor.root.position.x})`);
+  assert.ok(bathPos.z >= 4.65 && bathBox.max.x < 2.80, `opened bathDoor (${bathPos.z.toFixed(3)}, max.x=${bathBox.max.x.toFixed(3)}) clears sink/mirror sightline and toilet`);
 });

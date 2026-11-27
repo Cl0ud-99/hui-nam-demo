@@ -68,10 +68,10 @@ export function buildApartment(W) {
   W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
 
-  // entry door (from stair landing, widened to 1.10m clear leaf)
+  // entry door (from stair landing, widened 1.10m leaf opening inward into the living room)
   const entry = makeDoor(W, {
     x: 1.02, y: y0, z: z0 + 0.04, width: 1.10, height: 2.24, ry: 0, hinge: 'left',
-    label: '入屋', mat: M.doorEntrance, red: false, openAngle: -1.75,
+    label: '入屋', mat: M.doorEntrance, red: false, openAngle: 1.75,
   });
   g.add(entry.root);
 
@@ -98,12 +98,13 @@ export function buildApartment(W) {
     g.add(box(wL, h, th, M.wallPeelWarm, bx0 + wL / 2, y0 + h / 2, wz));                 // left of door
     g.add(box(wR, h, th, M.wallPeelWarm, bx0 + dR + wR / 2, y0 + h / 2, wz));            // right of door
     g.add(box(dR - dL, h - 2.15, th, M.wallPeelWarm, bx0 + (dL + dR) / 2, y0 + 2.15 + (h - 2.15) / 2, wz)); // header
-    // a real door leaf (makeDoor brings its own casing, so no second frame here)
+    // Bedroom door swings inward (+Z) toward west bedroom jamb, leaving corridor unobstructed.
     bedDoor = makeDoor(W, {
       x: 0.495, y: y0, z: wz, width: 0.9, height: 2.12, ry: Math.PI, hinge: 'left',
-      label: '睡房', mat: M.doorInner, knob: true, openAngle: 1.6, room: 'apt',
+      label: '睡房', mat: M.doorInner, knob: true, openAngle: -1.55, room: 'apt',
     });
     g.add(bedDoor.root);
+    g.add(box(0.95, 0.018, 0.14, M.woodDark, 0.495, y0 + 0.014, wz));
     W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     W.colliders.push({ minX: bx0 + dR, maxX: bx1, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     W.colliders.push({ minX: bx0 + dL, maxX: bx0 + dR, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0 + 2.15, maxY: cy, enabled: true, blocksInteractionSight: true });
@@ -117,11 +118,12 @@ export function buildApartment(W) {
     W.colliders.push({ minX: wx - 0.12, maxX: wx, minZ: BATH.z1, maxZ: 6.0, minY: y0, maxY: cy, enabled: true });
   }
 
-  // Swing the leaf toward the south jamb so it clears the view from the entrance to the mirror.
+  // Swing the leaf inward (+X) along the south jamb, clearing both the corridor and mirror sightline.
   const bathDoor = makeDoor(W, {
     x: BATH.x0 - 0.055, y: y0, z: 4.275, width: 0.9, height: 2.08, ry: Math.PI / 2, hinge: 'right',
-    label: '浴室', mat: M.doorBath, knob: true, openAngle: Math.PI / 2,
+    label: '浴室', mat: M.doorBath, knob: true, openAngle: -Math.PI / 2,
   });
+  g.add(box(0.14, 0.022, 0.94, M.concreteDark, BATH.x0 - 0.02, y0 + 0.016, 4.275));
   g.add(bathDoor.root);
 
   // A warm spill from the bottom of the door, without adding a room light or shadows.

@@ -38903,6 +38903,100 @@ void main() {
     wellRail.rotation.x = Math.PI / 2;
     wellRail.position.set(well2.x, top2 + 1, (well2.z0 + well2.z1) / 2 + 0.025);
     g.add(wellRail);
+    const enamelPlaque = (lines, w, ph) => {
+      let mat;
+      if (typeof document !== "undefined" && typeof document.createElement === "function") {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 144;
+        const ctx = c.getContext?.("2d");
+        if (ctx) {
+          ctx.fillStyle = "#163026";
+          ctx.fillRect(0, 0, 256, 144);
+          ctx.strokeStyle = "#d4ccb8";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(8, 8, 240, 128);
+          ctx.fillStyle = "#e4dec8";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          if (lines.length === 1) {
+            ctx.font = 'bold 44px "PingFang TC","Microsoft JhengHei",sans-serif';
+            ctx.fillText(lines[0], 128, 72);
+          } else {
+            ctx.font = 'bold 46px "PingFang TC","Microsoft JhengHei",sans-serif';
+            ctx.fillText(lines[0], 128, 52);
+            ctx.font = "bold 30px monospace";
+            ctx.fillText(lines[1], 128, 102);
+          }
+          const tex = new CanvasTexture(c);
+          tex.colorSpace = SRGBColorSpace;
+          mat = new MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.08 });
+        }
+      }
+      if (!mat) mat = new MeshStandardMaterial({ color: 1454118, roughness: 0.45, metalness: 0.08 });
+      return new Mesh(new BoxGeometry(w, ph, 0.012), mat);
+    };
+    const upperCont = new Group();
+    upperCont.name = "stairs-upper-continuation";
+    g.add(upperCont);
+    upperCont.add(box(1.9, 0.2, 0.95, M.concrete, -0.85, top2 - 0.1, -1.475));
+    const wCont = lower2.sideBounds.x1 - lower2.sideBounds.x0;
+    const cxWCont = (lower2.sideBounds.x0 + lower2.sideBounds.x1) / 2;
+    for (let i = 0; i < count2; i++) {
+      const stepTop = top2 + (i + 1) * rise2;
+      const zc = -1.9 - (i + 0.5) * run2;
+      upperCont.add(box(wCont, 0.18, run2 + 0.01, stepMatSide, cxWCont, stepTop - 0.09, zc));
+      upperCont.add(box(wCont, rise2, 0.035, stepMatSide, cxWCont, stepTop - rise2 / 2, zc - (run2 / 2 - 0.02)));
+      upperCont.add(box(wCont + 0.02, 0.03, run2 + 0.02, stepMatTop, cxWCont, stepTop - 0.011, zc));
+    }
+    const contWaist = box(wCont, 0.18, Math.hypot(3, 1.8), stepMatSide);
+    contWaist.position.set(cxWCont, top2 + 0.9 - 0.11, -3.4);
+    contWaist.rotation.x = Math.atan2(1.8, 3);
+    upperCont.add(contWaist);
+    for (const sx of [x0 + 0.09, lower2.sideBounds.x1 - 0.02]) {
+      for (let i = 0; i < 4; i++) {
+        const f = i / 3;
+        const pz2 = -2.05 - f * 2.8;
+        const py2 = top2 + 0.95 + f * 1.8;
+        upperCont.add(cyl(0.012, 0.012, 0.87, M.metalDark, 6).translateX(sx).translateY(py2 - 0.435).translateZ(pz2));
+      }
+      const bar = box(0.03, 0.03, Math.hypot(2.8, 1.8), M.metalDark);
+      bar.position.set(sx, top2 + 0.95 + 0.9, -3.45);
+      bar.rotation.x = Math.atan2(1.8, 2.8);
+      upperCont.add(bar);
+    }
+    upperCont.add(box(x1 - x0, 0.22, 1.7, M.concrete, 0, 5.4 - 0.11, -5.75));
+    const wEastStub = upper2.sideBounds.x1 - upper2.sideBounds.x0;
+    const cxEastStub = (upper2.sideBounds.x0 + upper2.sideBounds.x1) / 2;
+    for (let i = 0; i < 4; i++) {
+      const stubTop = 5.4 + (i + 1) * rise2;
+      const zc = -4.9 + (i + 0.5) * run2;
+      upperCont.add(box(wEastStub, 0.18, run2 + 0.01, stepMatSide, cxEastStub, stubTop - 0.09, zc));
+      upperCont.add(box(wEastStub + 0.02, 0.03, run2 + 0.02, stepMatTop, cxEastStub, stubTop - 0.011, zc));
+    }
+    const upperGate = new Group();
+    upperGate.name = "stairs-upper-gate";
+    upperGate.position.set(cxWCont, top2, -1.92);
+    upperCont.add(upperGate);
+    for (const gx of [-0.78, 0.78]) upperGate.add(box(0.05, 2.15, 0.05, M.metalRust, gx, 1.075, 0));
+    for (const gy of [0.04, 1.05, 2.12]) upperGate.add(box(1.6, 0.04, 0.04, M.metalRust, 0, gy, 0));
+    for (let i = -4; i <= 4; i++) upperGate.add(box(0.022, 2.08, 0.022, M.metalDark, i * 0.17, 1.08, 0));
+    upperGate.add(box(0.09, 0.14, 0.03, M.metalRust, 0.62, 1.05, 0.02));
+    upperGate.add(box(0.05, 0.06, 0.024, M.brassDull, 0.62, 0.99, 0.04));
+    const gatePlaque = enamelPlaque(["\u6A13\u4E0A\u5C01\u9589"], 0.34, 0.16);
+    gatePlaque.position.set(0, 1.42, 0.025);
+    upperGate.add(gatePlaque);
+    const plaques = new Group();
+    plaques.name = "stairs-floor-plaques";
+    g.add(plaques);
+    const gfPlaque = enamelPlaque(["\u5730\u4E0B", "G/F"], 0.28, 0.16);
+    gfPlaque.rotation.y = Math.PI;
+    gfPlaque.position.set(-1.55, 1.95, z1 - 0.025);
+    plaques.add(gfPlaque);
+    const f3Plaque = enamelPlaque(["\u4E09\u6A13", "3/F"], 0.3, 0.18);
+    f3Plaque.rotation.y = -Math.PI / 2;
+    f3Plaque.position.set(x1 - 0.02, 5.18, -1.42);
+    plaques.add(f3Plaque);
     W.colliders.push(...StairSpec.colliders.map((bounds) => ({ ...bounds, enabled: true })));
     const railMat = M.metalDark;
     const addFlightRail = (flight2, sx, { extendNorthLanding = false, joinTopWell = false } = {}) => {
@@ -39038,7 +39132,7 @@ void main() {
       o.position.set(dx, 0.595, 0.16);
       sh.add(o);
     }
-    const leak = createLandingLeak(W, { x: -0.55, y: landing3.y + 1e-3, z: -6.1, ceilingY: h });
+    const leak = createLandingLeak(W, { x: -0.55, y: landing3.y + 1e-3, z: -6.1, ceilingY: 5.18 });
     g.add(leak.root);
     const b1 = cardboardBox(0.5, 0.4, 0.42);
     b1.position.set(1.35, landing3.y, -6.22);
@@ -39333,7 +39427,7 @@ void main() {
       label: "\u5165\u5C4B",
       mat: M.doorEntrance,
       red: false,
-      openAngle: -1.75
+      openAngle: 1.75
     });
     g.add(entry.root);
     W.colliders.push({ minX: -3.95, maxX: -3.2, minZ: -0.65, maxZ: 0.9, minY: y0, maxY: y0 + 1.6, enabled: true });
@@ -39364,10 +39458,11 @@ void main() {
         label: "\u7761\u623F",
         mat: M.doorInner,
         knob: true,
-        openAngle: 1.6,
+        openAngle: -1.55,
         room: "apt"
       });
       g.add(bedDoor.root);
+      g.add(box(0.95, 0.018, 0.14, M.woodDark, 0.495, y0 + 0.014, wz));
       W.colliders.push({ minX: bx0, maxX: bx0 + dL, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
       W.colliders.push({ minX: bx0 + dR, maxX: bx1, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
       W.colliders.push({ minX: bx0 + dL, maxX: bx0 + dR, minZ: wz - 0.09, maxZ: wz + 0.09, minY: y0 + 2.15, maxY: cy, enabled: true, blocksInteractionSight: true });
@@ -39388,8 +39483,9 @@ void main() {
       label: "\u6D74\u5BA4",
       mat: M.doorBath,
       knob: true,
-      openAngle: Math.PI / 2
+      openAngle: -Math.PI / 2
     });
+    g.add(box(0.14, 0.022, 0.94, M.concreteDark, BATH.x0 - 0.02, y0 + 0.016, 4.275));
     g.add(bathDoor.root);
     const spillLength = 1.24;
     const spillGeo = new PlaneGeometry(spillLength, 0.86, 10, 8);

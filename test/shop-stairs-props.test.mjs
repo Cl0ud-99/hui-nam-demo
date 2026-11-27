@@ -244,3 +244,26 @@ test('widened entrances, straight-aligned 1F stairwell back door, and Tong Lau u
   assert.ok(Math.abs(cubbyBox.min.y) < 0.02, 'under-stair cubby meets floor cleanly');
   assert.ok(meterBox.max.y < 2.96, `utility conduits (${meterBox.max.y.toFixed(2)}) stay strictly beneath upper stair concrete soffit`);
 });
+
+test('stairwell upper continuation flight, locked iron gate and floor plaques stay clear of lower headroom, north window and fire pipes', t => {
+  const world = makeWorld(t);
+  buildStairs(world);
+  world.root.updateMatrixWorld(true);
+
+  const upperCont = world.root.getObjectByName('stairs-upper-continuation');
+  const upperGate = world.root.getObjectByName('stairs-upper-gate');
+  const plaques = world.root.getObjectByName('stairs-floor-plaques');
+  assert.ok(upperCont && upperGate && plaques, 'upper continuation, iron gate and floor plaques exist');
+
+  const contBox = new THREE.Box3().setFromObject(upperCont);
+  assert.ok(contBox.min.z >= StairSpec.room.z0 - 0.02 && contBox.max.z <= -0.95, `upper continuation stays inside stairwell bounds (${contBox.min.z.toFixed(2)}..${contBox.max.z.toFixed(2)})`);
+  assert.ok(contBox.min.y >= 3.38, `upper continuation soffit (${contBox.min.y.toFixed(2)}) clears raised west fire pipes and wall lamp`);
+
+  const northLandingSlab = upperCont.children.find(c => c.isMesh && c.geometry?.parameters?.depth === 1.70 && c.position.y > 5.0);
+  assert.ok(northLandingSlab, 'upper north landing slab exists');
+  const northBox = new THREE.Box3().setFromObject(northLandingSlab);
+  assert.ok(northBox.min.y >= 4.90 + 0.20, `upper landing underside (${northBox.min.y.toFixed(2)}) clears north barred window top (4.90m)`);
+
+  const gateBox = new THREE.Box3().setFromObject(upperGate);
+  assert.ok(gateBox.min.x <= -1.65 && gateBox.max.x >= -0.15 && gateBox.min.y >= 3.58, 'locked iron gate closes off west upper continuation entrance');
+});

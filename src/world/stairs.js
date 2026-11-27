@@ -134,6 +134,99 @@ export function buildStairs(W) {
   wellRail.position.set(well.x, top + 1, (well.z0 + well.z1) / 2 + 0.025);
   g.add(wellRail);
 
+  // Classic Tong Lau dark-green enamel plaque helper (safe even in minimal DOM-less test runs).
+  const enamelPlaque = (lines, w, ph) => {
+    let mat;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 144;
+      const ctx = c.getContext?.('2d');
+      if (ctx) {
+        ctx.fillStyle = '#163026'; ctx.fillRect(0, 0, 256, 144);
+        ctx.strokeStyle = '#d4ccb8'; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 240, 128);
+        ctx.fillStyle = '#e4dec8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (lines.length === 1) {
+          ctx.font = 'bold 44px "PingFang TC","Microsoft JhengHei",sans-serif';
+          ctx.fillText(lines[0], 128, 72);
+        } else {
+          ctx.font = 'bold 46px "PingFang TC","Microsoft JhengHei",sans-serif';
+          ctx.fillText(lines[0], 128, 52);
+          ctx.font = 'bold 30px monospace';
+          ctx.fillText(lines[1], 128, 102);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.08 });
+      }
+    }
+    if (!mat) mat = new THREE.MeshStandardMaterial({ color: 0x163026, roughness: 0.45, metalness: 0.08 });
+    return new THREE.Mesh(new THREE.BoxGeometry(w, ph, 0.012), mat);
+  };
+
+  // Multi-storey Tong Lau continuation flight ascending past top landing behind a padlocked iron gate.
+  const upperCont = new THREE.Group();
+  upperCont.name = 'stairs-upper-continuation';
+  g.add(upperCont);
+  upperCont.add(box(1.90, 0.20, 0.95, M.concrete, -0.85, top - 0.10, -1.475));
+  const wCont = lower.sideBounds.x1 - lower.sideBounds.x0;
+  const cxWCont = (lower.sideBounds.x0 + lower.sideBounds.x1) / 2;
+  for (let i = 0; i < count; i++) {
+    const stepTop = top + (i + 1) * rise;
+    const zc = -1.9 - (i + 0.5) * run;
+    upperCont.add(box(wCont, 0.18, run + 0.01, stepMatSide, cxWCont, stepTop - 0.09, zc));
+    upperCont.add(box(wCont, rise, 0.035, stepMatSide, cxWCont, stepTop - rise / 2, zc - (run / 2 - 0.02)));
+    upperCont.add(box(wCont + 0.02, 0.03, run + 0.02, stepMatTop, cxWCont, stepTop - 0.011, zc));
+  }
+  const contWaist = box(wCont, 0.18, Math.hypot(3.0, 1.8), stepMatSide);
+  contWaist.position.set(cxWCont, top + 0.90 - 0.11, -3.40);
+  contWaist.rotation.x = Math.atan2(1.8, 3.0);
+  upperCont.add(contWaist);
+  for (const sx of [x0 + 0.09, lower.sideBounds.x1 - 0.02]) {
+    for (let i = 0; i < 4; i++) {
+      const f = i / 3;
+      const pz = -2.05 - f * 2.80;
+      const py = top + 0.95 + f * 1.80;
+      upperCont.add(cyl(0.012, 0.012, 0.87, M.metalDark, 6).translateX(sx).translateY(py - 0.435).translateZ(pz));
+    }
+    const bar = box(0.03, 0.03, Math.hypot(2.8, 1.8), M.metalDark);
+    bar.position.set(sx, top + 0.95 + 0.90, -3.45);
+    bar.rotation.x = Math.atan2(1.8, 2.8);
+    upperCont.add(bar);
+  }
+  upperCont.add(box(x1 - x0, 0.22, 1.70, M.concrete, 0, 5.40 - 0.11, -5.75));
+  const wEastStub = upper.sideBounds.x1 - upper.sideBounds.x0;
+  const cxEastStub = (upper.sideBounds.x0 + upper.sideBounds.x1) / 2;
+  for (let i = 0; i < 4; i++) {
+    const stubTop = 5.40 + (i + 1) * rise;
+    const zc = -4.9 + (i + 0.5) * run;
+    upperCont.add(box(wEastStub, 0.18, run + 0.01, stepMatSide, cxEastStub, stubTop - 0.09, zc));
+    upperCont.add(box(wEastStub + 0.02, 0.03, run + 0.02, stepMatTop, cxEastStub, stubTop - 0.011, zc));
+  }
+
+  const upperGate = new THREE.Group();
+  upperGate.name = 'stairs-upper-gate';
+  upperGate.position.set(cxWCont, top, -1.92);
+  upperCont.add(upperGate);
+  for (const gx of [-0.78, 0.78]) upperGate.add(box(0.05, 2.15, 0.05, M.metalRust, gx, 1.075, 0));
+  for (const gy of [0.04, 1.05, 2.12]) upperGate.add(box(1.60, 0.04, 0.04, M.metalRust, 0, gy, 0));
+  for (let i = -4; i <= 4; i++) upperGate.add(box(0.022, 2.08, 0.022, M.metalDark, i * 0.17, 1.08, 0));
+  upperGate.add(box(0.09, 0.14, 0.03, M.metalRust, 0.62, 1.05, 0.02));
+  upperGate.add(box(0.05, 0.06, 0.024, M.brassDull, 0.62, 0.99, 0.04));
+  const gatePlaque = enamelPlaque(['樓上封閉'], 0.34, 0.16);
+  gatePlaque.position.set(0, 1.42, 0.025);
+  upperGate.add(gatePlaque);
+
+  const plaques = new THREE.Group();
+  plaques.name = 'stairs-floor-plaques';
+  g.add(plaques);
+  const gfPlaque = enamelPlaque(['地下', 'G/F'], 0.28, 0.16);
+  gfPlaque.rotation.y = Math.PI;
+  gfPlaque.position.set(-1.55, 1.95, z1 - 0.025);
+  plaques.add(gfPlaque);
+  const f3Plaque = enamelPlaque(['三樓', '3/F'], 0.30, 0.18);
+  f3Plaque.rotation.y = -Math.PI / 2;
+  f3Plaque.position.set(x1 - 0.02, 5.18, -1.42);
+  plaques.add(f3Plaque);
+
   // Clone the shared shell, well and clutter bounds; runtime collider state stays local to this world.
   W.colliders.push(...StairSpec.colliders.map(bounds => ({ ...bounds, enabled: true })));
 
@@ -271,7 +364,7 @@ export function buildStairs(W) {
   }
 
   // Keep the bucket on the clear north landing margin, outside the U-turn walking route.
-  const leak = createLandingLeak(W, { x: -0.55, y: landing.y + 0.001, z: -6.10, ceilingY: h });
+  const leak = createLandingLeak(W, { x: -0.55, y: landing.y + 0.001, z: -6.10, ceilingY: 5.18 });
   g.add(leak.root);
 
   // boxes / clutter tucked north of the U-turn landing lane
