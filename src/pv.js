@@ -92,19 +92,22 @@ export class PV {
         this.active = false;
         return;
       }
+      this._apply(0);
       const n = SHOTS[this.shot];
       if (n.title) { this.ui.pvTitleShow(n.title[0], n.title[1]); this._later(3200, () => this.ui.pvTitleShow(null)); }
+      if (this.shot === 2) this.audio.setAmbience('shop', 2.0);
       if (this.shot === 4) this.audio.setAmbience('stairs', 2.0);
       if (this.shot === 5) this.audio.setAmbience('apt', 2.0);
-      if (this.shot === 6) this.audio.setAmbience('bath', 2.0);
-      if (this.shot === 8) { this.audio.setAmbience('apt', 2.0); if (!this.w.story?.gentle) this.audio.heartbeat(3); }
-      if (this.shot === 7) {
-        // mirror ghost appears in the bathroom
+      if (this.shot === 6) {
+        this.audio.setAmbience('bath', 2.0);
+        // mirror ghost appears in the bathroom during the mirror shot
         const b = this.w.bathRoom;
         if (b?.ghost) b.ghost.visible = !this.w.story?.gentle;
         if (!this.w.story?.gentle) this.audio.whisper({ scare: true });
         this._later(3000, () => { if (b?.ghost) b.ghost.visible = false; });
       }
+      if (this.shot === 7) this.audio.setAmbience('apt', 2.0);
+      if (this.shot === 8) { this.audio.setAmbience('apt', 2.0); if (!this.w.story?.gentle) this.audio.heartbeat(3); }
     } else {
       this._apply(this.t);
     }

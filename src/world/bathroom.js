@@ -273,7 +273,7 @@ export function buildBathroom(W) {
   );
   diffuser.rotation.z = Math.PI / 2; diffuser.position.set(2.45, y0 + 1.85, z0 + 0.12); g.add(diffuser);
   W.addLight('bath', (() => {
-    const l = new THREE.PointLight(0xffd9b0, 6, 3.2, 2);
+    const l = new THREE.PointLight(0xd8ccb4, 3.6, 2.6, 2);
     l.position.set(2.45, y0 + 1.78, z0 + 0.24); return l;
   })());
   g.add(mirror.group);
@@ -451,7 +451,7 @@ export function buildBathroom(W) {
   tube.rotation.z = Math.PI / 2; tube.position.set(2.5, cy - 0.12, cz); g.add(tube);
   g.add(box(1.0, 0.06, 0.12, M.metalDark, 2.5, cy - 0.07, cz));
   const l = W.addLight('bath', (() => {
-    const p = new THREE.PointLight(0xcfe6d8, 14, 4.2, 2);
+    const p = new THREE.PointLight(0xa8d4b8, 8.5, 3.8, 2);
     p.position.set(2.5, cy - 0.3, cz); return p;
   })());
   W.flicker(l, { min: 0.25, max: 1, speed: 3.4, pattern: 'tube' });

@@ -34213,10 +34213,10 @@ void main() {
       uVignette: { value: 1 },
       uGrain: { value: 0.026 },
       uCA: { value: 16e-4 },
-      uSat: { value: 0.9 },
+      uSat: { value: 0.82 },
       uFade: { value: 0 },
-      uShadowTint: { value: [0.035, 0.055, 0.055] },
-      uHighTint: { value: [0.035, 0.018, -0.012] },
+      uShadowTint: { value: [4e-3, 0.011, 0.01] },
+      uHighTint: { value: [0.022, 0.012, -0.01] },
       uRes: { value: [1920, 1080] },
       uPulse: { value: 0 }
     },
@@ -34281,13 +34281,13 @@ void main() {
 
       col = ACESFilmic(col);
 
-      // gentle contrast S-curve + lifted blacks (film print feel)
-      col = pow(col, vec3(1.02));
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.22);
-      col = col * 0.955 + 0.012;
+      // deep horror contrast + minimal black floor (suppresses milky haze)
+      col = pow(col, vec3(1.06));
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.30);
+      col = col * 0.985 + 0.0025;
 
       float vig = smoothstep(0.92, 0.18, length(d) * (1.0 / uVignette));
-      col *= mix(0.55, 1.0, vig);
+      col *= mix(0.32, 1.0, vig);
 
       // grain, stronger in the shadows like real film
       float g = hash(uv * uRes + fract(uTime) * 133.7) - 0.5;
@@ -34606,10 +34606,10 @@ void main() {
       });
       this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
       this.composer.addPass(this.gtao);
-      this.bloom = new UnrealBloomPass(new Vector2(w, h), 0.34, 0.8, 1.25);
+      this.bloom = new UnrealBloomPass(new Vector2(w, h), 0.28, 0.72, 1.15);
       this.composer.addPass(this.bloom);
       this.grade = new ShaderPass(GradeShader);
-      this.grade.uniforms.uExposure.value = 1.07;
+      this.grade.uniforms.uExposure.value = 0.82;
       this.grade.uniforms.uRes.value = [w, h];
       this.composer.addPass(this.grade);
       this.smaa = new SMAAPass(w, h);
@@ -37682,13 +37682,13 @@ void main() {
         g.add(wg);
       };
       W.addLight("alley", (() => {
-        const l = new PointLight(16754792, 16, 7.5, 2);
+        const l = new PointLight(16754792, 10, 7.5, 2);
         l.position.set(0.55, 3.9, z0 + 0.34);
         return l;
       })(), { keep: true });
       addWallWasher(0.55, 3.96, 0.24, 0.145, 0.085);
       W.addLight("alley", (() => {
-        const l = new PointLight(16756848, 11, 7, 2);
+        const l = new PointLight(16756848, 7, 7, 2);
         l.position.set(-2.2, 6.95, z0 + 0.5);
         return l;
       })(), { keep: true });
@@ -37833,7 +37833,7 @@ void main() {
         g.add(cur);
       }
     }
-    const farGlow = new PointLight(16751184, 30, 14, 2);
+    const farGlow = new PointLight(16751184, 10, 14, 2);
     farGlow.position.set(-7.4, 3.2, 12.2);
     g.add(farGlow);
     const farPlane = new Mesh(new PlaneGeometry(1.2, 1.8), new MeshBasicMaterial({ color: new Color(1.4, 0.8, 0.4) }));
@@ -38089,7 +38089,7 @@ void main() {
       sign2.add(box(0.035, 0.035, 0.28, M.metalRust, 0, sy, -0.14));
     }
     const neon = W.addLight("alley", (() => {
-      const l = new PointLight(16726562, 22, 9, 2);
+      const l = new PointLight(16726562, 18, 8, 2);
       l.position.set(3.05, 4.2, 6.9);
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
@@ -38098,7 +38098,7 @@ void main() {
     })());
     W.flicker(neon, { min: 0.55, max: 1.25, speed: 2.6, pattern: "neon" });
     const doorLight = W.addLight("alley", (() => {
-      const l = new PointLight(13623504, 14, 6, 2);
+      const l = new PointLight(12245188, 9, 6, 2);
       l.position.set(1.2, 2.35, 6.5);
       return l;
     })());
@@ -38117,17 +38117,17 @@ void main() {
     lb2.position.set(0, -0.1, 0.42);
     wallLamp.add(lb2);
     W.addLight("alley", (() => {
-      const l = new PointLight(16756848, 16, 7.5, 2);
+      const l = new PointLight(16756848, 10, 7.5, 2);
       l.position.set(-5.4, 2.48, z0 + 0.55);
       return l;
     })());
     W.addLight("alley", (() => {
-      const l = new PointLight(8363960, 9, 9, 2);
+      const l = new PointLight(6193820, 5, 9, 2);
       l.position.set(0.5, 4.6, 13.2);
       return l;
     })());
     W.addLight("alley", (() => {
-      const l = new PointLight(1714740, 8, 16, 2);
+      const l = new PointLight(924964, 2.5, 16, 2);
       l.position.set(0, 8, 10);
       return l;
     })());
@@ -38351,12 +38351,12 @@ void main() {
     g.add(porchLamp);
     g.add(box(0.16, 0.04, 0.22, M.metalRust, 3.35, 2.9, 6.18));
     W.addLight("alley", (() => {
-      const l = new PointLight(16756848, 13, 6, 2);
+      const l = new PointLight(16756848, 7.5, 6, 2);
       l.position.set(3.35, 2.5, 6.55);
       return l;
     })());
     W.addLight("alley", (() => {
-      const l = new SpotLight(16763018, 14, 8, 0.55, 0.8, 1.4);
+      const l = new SpotLight(16763018, 8.5, 8, 0.55, 0.8, 1.4);
       l.position.set(-1.3, 2.2, 7.6);
       l.target.position.set(-1.3, 3.8, 6.1);
       return l;
@@ -38536,7 +38536,7 @@ void main() {
     tube22.position.set(1.9, 3.35, 4.25);
     g.add(tube22);
     const flick = W.addLight("shop", (() => {
-      const l = new PointLight(13624536, 26, 9, 2);
+      const l = new PointLight(12378312, 17, 7.5, 2);
       l.position.set(-1.7, 3.15, 1.9);
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
@@ -38545,7 +38545,7 @@ void main() {
       return l;
     })(), { global: true });
     const flick2 = W.addLight("shop", (() => {
-      const l = new PointLight(14214868, 12, 6, 2);
+      const l = new PointLight(12114110, 6, 6, 2);
       l.position.set(1.9, 3.1, 4.25);
       return l;
     })());
@@ -38555,7 +38555,7 @@ void main() {
     bulb.position.set(-0.7, 3.44, 2.55);
     g.add(bulb);
     const bulbLight = W.addLight("shop", (() => {
-      const l = new PointLight(16758903, 26, 8.5, 2);
+      const l = new PointLight(16758903, 16, 6.5, 2);
       l.position.set(-0.7, 2.56, 2.55);
       return l;
     })(), { global: true });
@@ -38564,7 +38564,7 @@ void main() {
     bulb2.position.set(1.4, 3.4, 4.9);
     g.add(bulb2);
     W.addLight("shop", (() => {
-      const l = new PointLight(16760456, 12, 6, 2);
+      const l = new PointLight(16760456, 6, 6, 2);
       l.position.set(1.4, 2.55, 4.9);
       return l;
     })());
@@ -38574,12 +38574,12 @@ void main() {
       return l;
     })());
     W.addLight("shop", (() => {
-      const l = new PointLight(16762762, 15, 4.4, 2);
+      const l = new PointLight(16762762, 8, 4.4, 2);
       l.position.set(-2.4, 1.9, 1.35);
       return l;
     })(), { keep: true });
     W.addLight("shop", (() => {
-      const l = new PointLight(16762762, 13, 4.2, 2);
+      const l = new PointLight(16762762, 7, 4.2, 2);
       l.position.set(2.4, 1.9, 1.35);
       return l;
     })(), { keep: true });
@@ -38629,7 +38629,7 @@ void main() {
     backBulb.position.set(0, 3.4, -0.55);
     g.add(backBulb);
     W.addLight("shop", (() => {
-      const l = new PointLight(16756848, 9, 4, 2);
+      const l = new PointLight(16756848, 6, 4, 2);
       l.position.set(0, 2.9, -0.55);
       return l;
     })());
@@ -38640,34 +38640,34 @@ void main() {
       map: T.art.soft_dot,
       color: new Color(1.15, 0.68, 0.34),
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.3,
       depthWrite: false,
       blending: AdditiveBlending
     }));
     winGlow.position.set(-1.45, 1.9, z1 - 0.22);
     g.add(winGlow);
     W.addLight("alley", (() => {
-      const l = new PointLight(16756848, 7, 5, 2);
+      const l = new PointLight(16756848, 4, 5, 2);
       l.position.set(0.2, 1.7, 5.1);
       return l;
     })());
     W.addLight("alley", (() => {
-      const l = new PointLight(16760968, 12, 5.5, 2);
+      const l = new PointLight(16760968, 7, 5.5, 2);
       l.position.set(1.2, 1.9, 5);
       return l;
     })());
     W.addLight("alley", (() => {
-      const l = new PointLight(16760968, 26, 7, 2);
+      const l = new PointLight(16760968, 14, 7, 2);
       l.position.set(1.1, 1.9, 4.2);
       return l;
     })());
     W.addLight("alley", (() => {
-      const l = new PointLight(16758903, 18, 6, 2);
+      const l = new PointLight(16758903, 10, 6, 2);
       l.position.set(-2.6, 2, 4.6);
       return l;
     })());
     W.addLight("shop", (() => {
-      const l = new PointLight(9075818, 7, 8, 2);
+      const l = new PointLight(4870728, 1.8, 8, 2);
       l.position.set(0, 1.7, 3.2);
       return l;
     })());
@@ -38961,7 +38961,7 @@ void main() {
     g.add(lampA);
     g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.1, 6.58, -2.1));
     const la = W.addLight("stairs", (() => {
-      const l = new PointLight(16760970, 24, 8, 2);
+      const l = new PointLight(16760970, 15, 7.2, 2);
       l.position.set(-1.1, 3.15, -2.1);
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
@@ -38980,7 +38980,7 @@ void main() {
     g.add(lampB);
     g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.85, 6.58, -5.55));
     const lb = W.addLight("stairs", (() => {
-      const l = new PointLight(16756848, 15, 6.5, 2);
+      const l = new PointLight(16756848, 9, 6.5, 2);
       l.position.set(0.85, 3, -5.55);
       return l;
     })());
@@ -38990,17 +38990,17 @@ void main() {
     g.add(lampC);
     g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.2, 6.58, -2.3));
     W.addLight("stairs", (() => {
-      const l = new PointLight(16764830, 18, 8, 2);
+      const l = new PointLight(16764830, 10, 8, 2);
       l.position.set(0.2, 5.4, -2.3);
       return l;
     })());
     W.addLight("stairs", (() => {
-      const l = new PointLight(16722448, 2.4, 2.6, 2);
+      const l = new PointLight(16720396, 3.6, 3.2, 2);
       l.position.set(-1.35, 2.3, -6.3);
       return l;
     })());
     const winLight = W.addLight("stairs", (() => {
-      const l = new SpotLight(9415104, 26, 9, 0.7, 0.7, 1.6);
+      const l = new SpotLight(7312560, 14, 9, 0.7, 0.7, 1.6);
       l.position.set(0.1, 4.4, -6.4);
       l.target.position.set(0.4, 1.2, -3.2);
       l.castShadow = true;
@@ -39011,7 +39011,7 @@ void main() {
     W.root.add(winLight.target);
     W.volumetric({ x: 0.1, y: 4, z: -6.35, w: 1.1, h: 2.2, len: 3.4, color: 10467020, intensity: 0.5, dir: new Vector3(0.25, -1, 0.45).normalize() });
     W.addLight("stairs", (() => {
-      const l = new PointLight(9075302, 4.2, 7, 2);
+      const l = new PointLight(4475976, 1.2, 7, 2);
       l.position.set(0, 2, -3);
       return l;
     })());
@@ -39020,7 +39020,7 @@ void main() {
     g.add(stepLight);
     g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.2, 6.58, -3.4));
     W.addLight("stairs", (() => {
-      const l = new PointLight(16760968, 7.2, 5.6, 2);
+      const l = new PointLight(16760968, 4.5, 5.6, 2);
       l.position.set(-1.2, 3.1, -3.4);
       return l;
     })());
@@ -39065,7 +39065,7 @@ void main() {
       frame.rotation.set(0, Math.PI / 2, tilt);
       parent.add(frame);
       const print = frame.getObjectByName("photo-print");
-      print.material.emissiveIntensity = 0.12;
+      print.material.emissiveIntensity = 0.06;
       usePrint(print, region);
       if (region === reunion) {
         print.userData.dynamic = true;
@@ -39324,7 +39324,7 @@ void main() {
     shrineGlass.position.set(0, 0.3, 0.145);
     shrine.add(shrineGlass);
     W.addLight("apt", (() => {
-      const l = new PointLight(16726552, 1.6, 1.6, 2);
+      const l = new PointLight(16726552, 2.2, 1.6, 2);
       l.position.set(x0 + 0.72, y0 + 1.12, 0.18);
       return l;
     })());
@@ -39657,7 +39657,7 @@ void main() {
     bulbA.position.set(-2.35, cy - 0.02, 0.28);
     g.add(bulbA);
     const lA = W.addLight("apt", (() => {
-      const l = new PointLight(16758903, 10.5, 6.5, 2);
+      const l = new PointLight(16758903, 6.8, 5.5, 2);
       l.position.set(-2.35, cy - 0.75, 0.28);
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
@@ -39667,36 +39667,36 @@ void main() {
     })());
     W.flicker(lA, { min: 0.9, max: 1, speed: 11, pattern: "soft" });
     const altarLight = W.addLight("apt", (() => {
-      const l = new PointLight(16722962, 3.2, 3.6, 2);
+      const l = new PointLight(16720394, 4.4, 3.8, 2);
       l.position.set(x0 + 0.72, y0 + 1.05, -0.05);
       return l;
     })());
     W.flicker(altarLight, { min: 0.62, max: 1.1, speed: 5.5, pattern: "flame" });
     const tvLight = W.addLight("apt", (() => {
-      const l = new PointLight(9425088, 2.6, 3.2, 2);
+      const l = new PointLight(8177852, 3.2, 3.5, 2);
       l.position.set(x0 + 0.75, y0 + 0.95, 2.55);
       return l;
     })());
     W.flicker(tvLight, { min: 0.45, max: 1.2, speed: 14, pattern: "tv" });
     const lampLight = W.addLight("apt", (() => {
-      const l = new PointLight(16756848, 11.5, 5.2, 2);
+      const l = new PointLight(16756848, 5.8, 4.2, 2);
       l.position.set(-2.25, y0 + 0.85, 4.3);
       return l;
     })());
     W.flicker(lampLight, { min: 0.85, max: 1, speed: 5, pattern: "soft" });
     W.addLight("apt", (() => {
-      const l = new RectAreaLight(7312296, 6, 2.2, 1.2);
+      const l = new RectAreaLight(5272716, 3.2, 2.2, 1.2);
       l.position.set(0.4, y0 + 1.9, z1 - 0.12);
       l.lookAt(0.4, y0 + 1.5, z1 - 3);
       return l;
     })());
     W.addLight("apt", (() => {
-      const l = new PointLight(10259058, 9, 8.5, 2);
+      const l = new PointLight(4870220, 1.8, 8.5, 2);
       l.position.set(-0.2, y0 + 1.58, 2);
       return l;
     })());
     W.addLight("apt", (() => {
-      const l = new PointLight(16753244, 4.2, 4.2, 2);
+      const l = new PointLight(8017464, 1.2, 4.2, 2);
       l.position.set(0.15, y0 + 0.42, 2.05);
       return l;
     })());
@@ -40003,7 +40003,7 @@ void main() {
     diffuser.position.set(2.45, y0 + 1.85, z0 + 0.12);
     g.add(diffuser);
     W.addLight("bath", (() => {
-      const l2 = new PointLight(16767408, 6, 3.2, 2);
+      const l2 = new PointLight(14208180, 3.6, 2.6, 2);
       l2.position.set(2.45, y0 + 1.78, z0 + 0.24);
       return l2;
     })());
@@ -40234,7 +40234,7 @@ void main() {
     g.add(tube2);
     g.add(box(1, 0.06, 0.12, M.metalDark, 2.5, cy - 0.07, cz));
     const l = W.addLight("bath", (() => {
-      const p = new PointLight(13625048, 14, 4.2, 2);
+      const p = new PointLight(11064504, 8.5, 3.8, 2);
       p.position.set(2.5, cy - 0.3, cz);
       return p;
     })());
@@ -41888,25 +41888,28 @@ void main() {
           this.active = false;
           return;
         }
+        this._apply(0);
         const n = SHOTS[this.shot];
         if (n.title) {
           this.ui.pvTitleShow(n.title[0], n.title[1]);
           this._later(3200, () => this.ui.pvTitleShow(null));
         }
+        if (this.shot === 2) this.audio.setAmbience("shop", 2);
         if (this.shot === 4) this.audio.setAmbience("stairs", 2);
         if (this.shot === 5) this.audio.setAmbience("apt", 2);
-        if (this.shot === 6) this.audio.setAmbience("bath", 2);
-        if (this.shot === 8) {
-          this.audio.setAmbience("apt", 2);
-          if (!this.w.story?.gentle) this.audio.heartbeat(3);
-        }
-        if (this.shot === 7) {
+        if (this.shot === 6) {
+          this.audio.setAmbience("bath", 2);
           const b = this.w.bathRoom;
           if (b?.ghost) b.ghost.visible = !this.w.story?.gentle;
           if (!this.w.story?.gentle) this.audio.whisper({ scare: true });
           this._later(3e3, () => {
             if (b?.ghost) b.ghost.visible = false;
           });
+        }
+        if (this.shot === 7) this.audio.setAmbience("apt", 2);
+        if (this.shot === 8) {
+          this.audio.setAmbience("apt", 2);
+          if (!this.w.story?.gentle) this.audio.heartbeat(3);
         }
       } else {
         this._apply(this.t);
@@ -42254,22 +42257,22 @@ void main() {
     scene.add(camera);
     RectAreaLightUniformsLib.init();
     scene.background = new Color(329482);
-    scene.fog = new FogExp2(592654, 0.028);
+    scene.fog = new FogExp2(329480, 0.046);
     performance.mark?.("huinam:load-start");
     ui.boot(0.03);
     await loadTextures((p) => ui.boot(0.03 + p * 0.72));
     performance.mark?.("huinam:textures-ready");
     buildMaterials();
     scene.environment = T.env;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.22;
     const world = new World(scene, engine);
     world.qualityRefl = 1;
     world.stairs.active = true;
     world.audio = audio;
     world.hud = ui;
-    const hemi = new HemisphereLight(3820118, 1314828, 0.42);
+    const hemi = new HemisphereLight(2241339, 526086, 0.18);
     scene.add(hemi);
-    const fill2 = new AmbientLight(1842720, 0.5);
+    const fill2 = new AmbientLight(1053718, 0.16);
     scene.add(fill2);
     ui.boot(0.8);
     buildAlley(world);

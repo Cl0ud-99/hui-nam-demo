@@ -170,13 +170,13 @@ export function buildShop(W) {
   porchLamp.position.set(3.35, 2.62, 6.22); g.add(porchLamp);
   g.add(box(0.16, 0.04, 0.22, M.metalRust, 3.35, 2.9, 6.18));
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffb070, 13, 6, 2);
+    const l = new THREE.PointLight(0xffb070, 7.5, 6, 2);
     l.position.set(3.35, 2.5, 6.55); return l;
   })());
 
   // warm pool over the shop sign
   W.addLight('alley', (() => {
-    const l = new THREE.SpotLight(0xffc88a, 14, 8, 0.55, 0.8, 1.4);
+    const l = new THREE.SpotLight(0xffc88a, 8.5, 8, 0.55, 0.8, 1.4);
     l.position.set(-1.3, 2.2, 7.6);
     l.target.position.set(-1.3, 3.8, 6.1);
     return l;
@@ -319,14 +319,14 @@ export function buildShop(W) {
   tube2.position.set(1.9, 3.35, 4.25); g.add(tube2);
 
   const flick = W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0xcfe4d8, 26, 9, 2);
+    const l = new THREE.PointLight(0xbce0c8, 17, 7.5, 2);
     l.position.set(-1.7, 3.15, 1.9);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024);
     l.shadow.bias = -0.0015; l.shadow.normalBias = 0.02;
     return l;
   })(), { global: true });
   const flick2 = W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0xd8e6d4, 12, 6, 2);
+    const l = new THREE.PointLight(0xb8d8be, 6, 6, 2);
     l.position.set(1.9, 3.1, 4.25); return l;
   })());
   W.flicker(flick, { min: 0.25, max: 1, speed: 1.4, pattern: 'tube' });
@@ -335,14 +335,14 @@ export function buildShop(W) {
   const bulb = bulbLamp({ cord: 0.62, shade: true });
   bulb.position.set(-0.7, 3.44, 2.55); g.add(bulb);
   const bulbLight = W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0xffb877, 26, 8.5, 2);
+    const l = new THREE.PointLight(0xffb877, 16, 6.5, 2);
     l.position.set(-0.7, 2.56, 2.55); return l;
   })(), { global: true });
   W.flicker(bulbLight, { min: 0.9, max: 1, speed: 7, pattern: 'soft' });
   const bulb2 = bulbLamp({ cord: 0.8, shade: false });
   bulb2.position.set(1.4, 3.4, 4.9); g.add(bulb2);
   W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0xffbe88, 12, 6, 2);
+    const l = new THREE.PointLight(0xffbe88, 6, 6, 2);
     l.position.set(1.4, 2.55, 4.9); return l;
   })());
 
@@ -352,11 +352,11 @@ export function buildShop(W) {
   })());
   // grazing light so the apothecary drawers and labels read
   W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0xffc78a, 15, 4.4, 2);
+    const l = new THREE.PointLight(0xffc78a, 8, 4.4, 2);
     l.position.set(-2.4, 1.9, 1.35); return l;
   })(), { keep: true });
   W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0xffc78a, 13, 4.2, 2);
+    const l = new THREE.PointLight(0xffc78a, 7, 4.2, 2);
     l.position.set(2.4, 1.9, 1.35); return l;
   })(), { keep: true });
 
@@ -403,38 +403,38 @@ export function buildShop(W) {
   const backBulb = bulbLamp({ cord: 0.3, shade: false });
   backBulb.position.set(0, 3.4, -0.55); g.add(backBulb);
   W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0xffb070, 9, 4, 2);
+    const l = new THREE.PointLight(0xffb070, 6, 4, 2);
     l.position.set(0, 2.9, -0.55); return l;
   })());
   const backSign = poster('notice', 0.3, 0.4, { tint: 0xd8cdb6 });
   backSign.position.set(-1.15, 1.75, z0 + 0.02); g.add(backSign);
 
   const winGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.0), new THREE.MeshBasicMaterial({
-    map: T.art.soft_dot, color: new THREE.Color(1.15, 0.68, 0.34), transparent: true, opacity: 0.55,
+    map: T.art.soft_dot, color: new THREE.Color(1.15, 0.68, 0.34), transparent: true, opacity: 0.3,
     depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   winGlow.position.set(-1.45, 1.9, z1 - 0.22); g.add(winGlow);
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffb070, 7, 5, 2);
+    const l = new THREE.PointLight(0xffb070, 4, 5, 2);
     l.position.set(0.2, 1.7, 5.1); return l;
   })());
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffc088, 12, 5.5, 2);
+    const l = new THREE.PointLight(0xffc088, 7, 5.5, 2);
     l.position.set(1.2, 1.9, 5.0); return l;
   })());
   // seen from the street: light just inside the entrance so the doorway reads
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffc088, 26, 7, 2);
+    const l = new THREE.PointLight(0xffc088, 14, 7, 2);
     l.position.set(1.1, 1.9, 4.2); return l;
   })());
   // and a warm pool on the west shelving visible through the shop window
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffb877, 18, 6, 2);
+    const l = new THREE.PointLight(0xffb877, 10, 6, 2);
     l.position.set(-2.6, 2.0, 4.6); return l;
   })());
 
   W.addLight('shop', (() => {
-    const l = new THREE.PointLight(0x8a7c6a, 7, 8, 2);
+    const l = new THREE.PointLight(0x4a5248, 1.8, 8, 2);
     l.position.set(0, 1.7, 3.2); return l;
   })());
 

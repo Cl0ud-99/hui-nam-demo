@@ -37,7 +37,7 @@ async function boot() {
   RectAreaLightUniformsLib.init();
 
   scene.background = new THREE.Color(0x05070a);
-  scene.fog = new THREE.FogExp2(0x090b0e, 0.028);
+  scene.fog = new THREE.FogExp2(0x050708, 0.046);
 
   performance.mark?.('huinam:load-start');
   ui.boot(0.03);
@@ -45,7 +45,7 @@ async function boot() {
   performance.mark?.('huinam:textures-ready');
   buildMaterials();
   scene.environment = T.env;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.22;
 
   const world = new World(scene, engine);
   world.qualityRefl = 1;
@@ -54,9 +54,9 @@ async function boot() {
   world.hud = ui;
 
   // lights that apply everywhere
-  const hemi = new THREE.HemisphereLight(0x3a4a56, 0x14100c, 0.42);
+  const hemi = new THREE.HemisphereLight(0x22333b, 0x080706, 0.18);
   scene.add(hemi);
-  const fill = new THREE.AmbientLight(0x1c1e20, 0.5);
+  const fill = new THREE.AmbientLight(0x101416, 0.16);
   scene.add(fill);
 
   ui.boot(0.8);

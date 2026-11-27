@@ -35,7 +35,7 @@ export function hangFamilyPhotos(parent, floorY) {
     frame.rotation.set(0, Math.PI / 2, tilt);
     parent.add(frame);
     const print = frame.getObjectByName('photo-print');
-    print.material.emissiveIntensity = 0.12;
+    print.material.emissiveIntensity = 0.06;
     usePrint(print, region);
     if (region === reunion) {
       print.userData.dynamic = true;

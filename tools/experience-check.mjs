@@ -97,7 +97,7 @@ try{
  report.checks.push({name:'settings persist on reload',settings:restored});
  await cdp.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false},sid);
  await click('#menu [data-act=pv]');await waitFor('__W.session.state==="pv"','trailer starts');
- await evaluate('__W.settings.update({gentle:false});__W.pv.shot=6;__W.pv.t=7;__W.pv.update(.1)');
+ await evaluate('__W.settings.update({gentle:false});__W.pv.shot=5;__W.pv.t=8;__W.pv.update(.1)');
  assert.equal(await evaluate('__W.world.bathRoom.ghost.visible'),true);
  await key('Escape','Escape');await waitFor('__W.session.state==="menu"','leave the ghost shot');
  assert.equal(await evaluate('__W.world.bathRoom.ghost.visible'),false);

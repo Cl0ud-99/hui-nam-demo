@@ -384,12 +384,12 @@ export function buildAlley(W) {
       g.add(wg);
     };
     W.addLight('alley', (() => {
-      const l = new THREE.PointLight(0xffa868, 16, 7.5, 2);
+      const l = new THREE.PointLight(0xffa868, 10, 7.5, 2);
       l.position.set(0.55, 3.9, z0 + 0.34); return l;
     })(), { keep: true });
     addWallWasher(0.55, 3.96, 0.24, 0.145, 0.085);
     W.addLight('alley', (() => {
-      const l = new THREE.PointLight(0xffb070, 11, 7, 2);
+      const l = new THREE.PointLight(0xffb070, 7, 7, 2);
       l.position.set(-2.2, 6.95, z0 + 0.5); return l;
     })(), { keep: true });
     addWallWasher(-2.2, 7.08, 0.36, 0.13, 0.08);
@@ -521,7 +521,7 @@ export function buildAlley(W) {
     }
   }
   // distant window at the end of the alley (depth cue)
-  const farGlow = new THREE.PointLight(0xff9a50, 30, 14, 2);
+  const farGlow = new THREE.PointLight(0xff9a50, 10, 14, 2);
   farGlow.position.set(-7.4, 3.2, 12.2); g.add(farGlow);
   const farPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.8, 0.4) }));
   farPlane.position.set(-7.4, 3.2, 13.96); farPlane.rotation.y = Math.PI; g.add(farPlane);
@@ -712,7 +712,7 @@ export function buildAlley(W) {
 
   // ---------------------------------------------------------------- lighting
   const neon = W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xff3a22, 22, 9, 2);
+    const l = new THREE.PointLight(0xff3a22, 18, 8, 2);
     l.position.set(3.05, 4.2, 6.9);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.002;
     return l;
@@ -720,7 +720,7 @@ export function buildAlley(W) {
   W.flicker(neon, { min: 0.55, max: 1.25, speed: 2.6, pattern: 'neon' });
 
   const doorLight = W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xcfe0d0, 14, 6, 2);
+    const l = new THREE.PointLight(0xbad8c4, 9, 6, 2);
     l.position.set(1.2, 2.35, 6.5); return l;
   })());
   W.flicker(doorLight, { min: 0.2, max: 1, speed: 1.1, pattern: 'tube' });
@@ -737,18 +737,18 @@ export function buildAlley(W) {
   const lb2 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), M.bulb);
   lb2.position.set(0, -0.1, 0.42); wallLamp.add(lb2);
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0xffb070, 16, 7.5, 2);
+    const l = new THREE.PointLight(0xffb070, 10, 7.5, 2);
     l.position.set(-5.4, 2.48, z0 + 0.55); return l;
   })());
   // cold spill from the opposite building, gives the yard a second colour
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0x7f9fb8, 9, 9, 2);
+    const l = new THREE.PointLight(0x5e829c, 5, 9, 2);
     l.position.set(0.5, 4.6, 13.2); return l;
   })());
 
   // ambient street fill
   W.addLight('alley', (() => {
-    const l = new THREE.PointLight(0x1a2a34, 8, 16, 2);
+    const l = new THREE.PointLight(0x0e1d24, 2.5, 16, 2);
     l.position.set(0, 8, 10); return l;
   })());
 
