@@ -217,6 +217,14 @@ npm run test:walk -- --story 0 --pause-ending --out ../bench/walk-normal.json
 
 ## 更新日誌
 
+### 連續體驗優化 27：全屋「紙片牆」實心化與睡房微濕玻璃窗台
+- **零厚度牆面全面實心化（[buildutil.js](src/world/buildutil.js)、[shop.js](src/world/shop.js)、[stairs.js](src/world/stairs.js)、[apartment.js](src/world/apartment.js)）**：
+  - 擴充 `wallGroup()` 支援 `depth` 厚度參數（向牆外 `-Z` 延伸實體盒牆並保留內表面於精準座標 `z = 0`，不遮蓋室內海報、牆貼與家具）
+  - 藥行、後樓梯及三樓陳宅外牆全面由 `PlaneGeometry` 改為 **`12 cm` 實心盒牆**（南向窗牆採 `11 cm` 實牆與外巷表皮錯開 `1 cm` 零閃面，共用隔牆雙側分層 `6 cm + 2 cm` 貼合），天花板／樓板同步補厚至 `14–15 cm`
+- **睡房窗洞深牆包邊與半透微濕玻璃（[apartment.js](src/world/apartment.js)）**：
+  - 為睡房雙窗（`winA`、`winB`）對齊實心牆內縮窗框（`z = 5.945`），補齊室內木漆內窗台、啞銅窗鎖扣以及無新增著色器負擔的雙層半透雨滴玻璃 **`apt-window-glass`**（維持 `programs: [52, 52]` 與屋外觀雨穿透清晰度）
+- 擴充 [apartment-props.test.mjs](test/apartment-props.test.mjs) 與 [shop-stairs-props.test.mjs](test/shop-stairs-props.test.mjs) 實測外牆／共用隔牆厚度、睡房床距與透濕玻璃屬性
+
 ### 連續體驗優化 26：樓上三門全改內開與樓梯頂層鎖閘續梯／樓層牌
 - **二樓／三樓室內外門全數改為內開（[apartment.js](src/world/apartment.js)）**：
   - 將陳宅大門 `entry`（`openAngle: 1.75`）改為向客廳內開，睡房門 `bedDoor`（`openAngle: -1.55`）改為向睡房西側內開，浴室門 `bathDoor`（`openAngle: -Math.PI / 2`）改為貼南牆向浴室內側推開（完全避開洗手盆、紅桶、馬桶與鏡前視線），並於睡房與浴室門口補齊實體木／石門檻

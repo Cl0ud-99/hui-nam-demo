@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M, decalMat, posterMat } from '../core/materials.js';
 import { T } from '../core/textures.js';
-import { box, cyl, mesh, planeGeo, rand } from '../core/util.js';
+import { box, cyl, mesh, planeGeo, boxGeo, rand } from '../core/util.js';
 import { wallGroup } from './buildutil.js';
 import { StairSpec } from './stair-spec.js';
 import { createLandingLeak } from './landing-leak.js';
@@ -25,22 +25,22 @@ export function buildStairs(W) {
   floor.rotation.x = -Math.PI / 2; floor.position.set(cx, bottom + 0.01, (z0 + z1) / 2);
   floor.receiveShadow = true; g.add(floor);
 
-  const ceil = new THREE.Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, h, (z0 + z1) / 2); g.add(ceil);
+  const ceil = new THREE.Mesh(boxGeo(x1 - x0 + 0.24, 0.14, z1 - z0 + 0.24), M.ceilingDirty);
+  ceil.position.set(cx, h + 0.07, (z0 + z1) / 2); ceil.receiveShadow = true; ceil.castShadow = false; g.add(ceil);
 
-  // west / east walls
-  const west = new THREE.Mesh(planeGeo(z1 - z0, h), M.concreteDark);
-  west.rotation.y = Math.PI / 2; west.position.set(x0, h / 2, (z0 + z1) / 2); west.receiveShadow = true; g.add(west);
-  const east = new THREE.Mesh(planeGeo(z1 - z0, h), M.concrete);
-  east.rotation.y = -Math.PI / 2; east.position.set(x1, h / 2, (z0 + z1) / 2); east.receiveShadow = true; g.add(east);
+  // west / east solid 12 cm concrete masonry walls
+  const west = new THREE.Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.concreteDark);
+  west.position.set(x0 - 0.06, h / 2, (z0 + z1) / 2); west.receiveShadow = true; west.castShadow = false; g.add(west);
+  const east = new THREE.Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.concrete);
+  east.position.set(x1 + 0.06, h / 2, (z0 + z1) / 2); east.receiveShadow = true; east.castShadow = false; g.add(east);
 
-  // north wall with a barred window
-  const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }]);
+  // north wall (12 cm solid masonry shell with real deep reveal around the barred window)
+  const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }], { depth: 0.12 });
   north.position.set(cx, 0, z0); g.add(north);
 
-  // south wall: shifted 1F shop doorway (x=-1.44..-0.36) + widened apartment doorway (x=0.44..1.60)
-  const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 2.16, x1: 3.24, y0: 0, y1: 2.3 }, { x0: 0.20, x1: 1.36, y0: top, y1: top + 2.26 }]);
-  south.position.set(cx, 0, z1);
+  // south wall: non-overlapping 2 cm stairwell inner skin flush behind shop/apt (-1.06..-1.00)
+  const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 2.16, x1: 3.24, y0: 0, y1: 2.3 }, { x0: 0.20, x1: 1.36, y0: top, y1: top + 2.26 }], { depth: 0.02 });
+  south.position.set(cx, 0, z1 - 0.08);
   south.rotation.y = Math.PI;
   g.add(south);
   // solid reveal jambs, head soffit & threshold stone bridging stairs topLanding and widened apartment entry
@@ -220,7 +220,7 @@ export function buildStairs(W) {
   g.add(plaques);
   const gfPlaque = enamelPlaque(['地下', 'G/F'], 0.28, 0.16);
   gfPlaque.rotation.y = Math.PI;
-  gfPlaque.position.set(-1.55, 1.95, z1 - 0.025);
+  gfPlaque.position.set(-1.55, 1.95, z1 - 0.098);
   plaques.add(gfPlaque);
   const f3Plaque = enamelPlaque(['三樓', '3/F'], 0.30, 0.18);
   f3Plaque.rotation.y = -Math.PI / 2;
@@ -279,7 +279,7 @@ export function buildStairs(W) {
     const ok = piers.filter(([a, b]) => b - a > 0.05);
     if (!ok.length) { s.visible = false; g.add(s); continue; }
     const [a, b] = ok[Math.floor(Math.random() * ok.length)];
-    s.position.set(rand(a, b), rand(0.3, 3.2), z1 - 0.02);
+    s.position.set(rand(a, b), rand(0.3, 3.2), z1 - 0.095);
     s.rotation.y = Math.PI; s.rotation.z = rand(-0.25, 0.25);
     g.add(s);
   }

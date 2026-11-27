@@ -36079,18 +36079,19 @@ void main() {
     }
     return quads;
   }
-  function wallGroup(w, h, mat, openings = [], { doubleSide = false } = {}) {
+  function wallGroup(w, h, mat, openings = [], { doubleSide = false, depth = 0, castShadow = false } = {}) {
     const g = new Group();
     const ou = Math.random(), ov = Math.random();
     for (const q of wallQuads(w, h, openings)) {
       const qw = q.x1 - q.x0, qh = q.y1 - q.y0;
-      const geo = planeGeo(qw, qh);
+      const geo = depth > 0 ? boxGeo(qw, qh, depth) : planeGeo(qw, qh);
       const uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov);
       uv.needsUpdate = true;
       const m = new Mesh(geo, mat);
-      m.position.set((q.x0 + q.x1) / 2 - w / 2, (q.y0 + q.y1) / 2, 0);
+      m.position.set((q.x0 + q.x1) / 2 - w / 2, (q.y0 + q.y1) / 2, depth > 0 ? -depth / 2 : 0);
       m.receiveShadow = true;
+      m.castShadow = castShadow;
       if (doubleSide) {
         m.material = mat.clone();
         m.material.side = DoubleSide;
@@ -38253,18 +38254,26 @@ void main() {
       w.position.set(wx, 0.024, wz);
       g.add(w);
     }
-    const ceil = new Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(cx, h, cz);
+    const ceil = new Mesh(boxGeo(x1 - x0 + 0.24, 0.15, z1 - z0 + 0.24), M.ceilingDirty);
+    ceil.position.set(cx, h + 0.075, cz);
+    ceil.receiveShadow = true;
+    ceil.castShadow = false;
     g.add(ceil);
     W.interactionOccluders.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, minY: h - 5e-3, maxY: h + 5e-3, blocksInteractionSight: true });
     for (let i = 0; i < 3; i++) {
       const b = box(x1 - x0 + 0.02, 0.16, 0.12, M.beamRough, cx, h - 0.09, z0 + 1.4 + i * 2.2);
       g.add(b);
     }
-    const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 2.56, x1: 3.64, y0: 0, y1: 2.3 }]);
+    const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 2.56, x1: 3.64, y0: 0, y1: 2.3 }], { depth: 0.06 });
     back.position.set(cx, 0, z0);
     g.add(back);
+    for (const [wx0, wx1] of [[x0 - 0.12, -1.8], [1.8, x1 + 0.12]]) {
+      const wing = new Mesh(boxGeo(wx1 - wx0, h, 0.06), M.wallPeelGreen);
+      wing.position.set((wx0 + wx1) / 2, h / 2, z0 - 0.09);
+      wing.receiveShadow = true;
+      wing.castShadow = false;
+      g.add(wing);
+    }
     g.add(box(0.06, 2.3, 0.16, M.woodDark, -1.45, 1.15, z0));
     g.add(box(0.06, 2.3, 0.16, M.woodDark, -0.35, 1.15, z0));
     g.add(box(1.16, 0.06, 0.16, M.woodDark, -0.9, 2.31, z0));
@@ -38272,16 +38281,16 @@ void main() {
     W.colliders.push({ minX: x0, maxX: -1.44, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
     W.colliders.push({ minX: -0.36, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
     W.colliders.push({ minX: -1.6, maxX: -0.2, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
-    const west = new Mesh(planeGeo(z1 - z0, h), M.wallPeelGreen);
-    west.rotation.y = Math.PI / 2;
-    west.position.set(x0, h / 2, cz);
+    const west = new Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.wallPeelGreen);
+    west.position.set(x0 - 0.06, h / 2, cz);
     west.receiveShadow = true;
+    west.castShadow = false;
     g.add(west);
     W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
-    const east = new Mesh(planeGeo(z1 - z0, h), M.wallPeel);
-    east.rotation.y = -Math.PI / 2;
-    east.position.set(x1, h / 2, cz);
+    const east = new Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.wallPeel);
+    east.position.set(x1 + 0.06, h / 2, cz);
     east.receiveShadow = true;
+    east.castShadow = false;
     g.add(east);
     W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
     for (let i = 0; i < 2; i++) {
@@ -38796,25 +38805,26 @@ void main() {
     floor.position.set(cx, bottom2 + 0.01, (z0 + z1) / 2);
     floor.receiveShadow = true;
     g.add(floor);
-    const ceil = new Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(cx, h, (z0 + z1) / 2);
+    const ceil = new Mesh(boxGeo(x1 - x0 + 0.24, 0.14, z1 - z0 + 0.24), M.ceilingDirty);
+    ceil.position.set(cx, h + 0.07, (z0 + z1) / 2);
+    ceil.receiveShadow = true;
+    ceil.castShadow = false;
     g.add(ceil);
-    const west = new Mesh(planeGeo(z1 - z0, h), M.concreteDark);
-    west.rotation.y = Math.PI / 2;
-    west.position.set(x0, h / 2, (z0 + z1) / 2);
+    const west = new Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.concreteDark);
+    west.position.set(x0 - 0.06, h / 2, (z0 + z1) / 2);
     west.receiveShadow = true;
+    west.castShadow = false;
     g.add(west);
-    const east = new Mesh(planeGeo(z1 - z0, h), M.concrete);
-    east.rotation.y = -Math.PI / 2;
-    east.position.set(x1, h / 2, (z0 + z1) / 2);
+    const east = new Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.concrete);
+    east.position.set(x1 + 0.06, h / 2, (z0 + z1) / 2);
     east.receiveShadow = true;
+    east.castShadow = false;
     g.add(east);
-    const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }]);
+    const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }], { depth: 0.12 });
     north.position.set(cx, 0, z0);
     g.add(north);
-    const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 2.16, x1: 3.24, y0: 0, y1: 2.3 }, { x0: 0.2, x1: 1.36, y0: top2, y1: top2 + 2.26 }]);
-    south.position.set(cx, 0, z1);
+    const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 2.16, x1: 3.24, y0: 0, y1: 2.3 }, { x0: 0.2, x1: 1.36, y0: top2, y1: top2 + 2.26 }], { depth: 0.02 });
+    south.position.set(cx, 0, z1 - 0.08);
     south.rotation.y = Math.PI;
     g.add(south);
     g.add(box(0.06, 2.26, 0.16, M.concreteDark, 0.41, top2 + 1.13, z1));
@@ -38991,7 +39001,7 @@ void main() {
     g.add(plaques);
     const gfPlaque = enamelPlaque(["\u5730\u4E0B", "G/F"], 0.28, 0.16);
     gfPlaque.rotation.y = Math.PI;
-    gfPlaque.position.set(-1.55, 1.95, z1 - 0.025);
+    gfPlaque.position.set(-1.55, 1.95, z1 - 0.098);
     plaques.add(gfPlaque);
     const f3Plaque = enamelPlaque(["\u4E09\u6A13", "3/F"], 0.3, 0.18);
     f3Plaque.rotation.y = -Math.PI / 2;
@@ -39046,7 +39056,7 @@ void main() {
         continue;
       }
       const [a, b] = ok[Math.floor(Math.random() * ok.length)];
-      s.position.set(rand(a, b), rand(0.3, 3.2), z1 - 0.02);
+      s.position.set(rand(a, b), rand(0.3, 3.2), z1 - 0.095);
       s.rotation.y = Math.PI;
       s.rotation.z = rand(-0.25, 0.25);
       g.add(s);
@@ -39383,13 +39393,21 @@ void main() {
     floorGrime.rotation.x = -Math.PI / 2;
     floorGrime.position.set(cx - 0.6, y0 + 0.015, cz - 0.4);
     g.add(floorGrime);
-    const ceil = new Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(cx, cy, cz);
+    const ceil = new Mesh(boxGeo(x1 - x0 + 0.24, 0.14, z1 - z0 + 0.24), M.ceilingDirty);
+    ceil.position.set(cx, cy + 0.07, cz);
+    ceil.receiveShadow = true;
+    ceil.castShadow = false;
     g.add(ceil);
-    const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.44, x1: 5.6, y0: 0, y1: 2.26 }]);
+    const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.44, x1: 5.6, y0: 0, y1: 2.26 }], { depth: 0.06 });
     north.position.set(cx, y0, z0);
     g.add(north);
+    for (const [wx0, wx1] of [[x0 - 0.12, -1.8], [1.8, x1 + 0.12]]) {
+      const wing = new Mesh(boxGeo(wx1 - wx0, h, 0.06), M.wallPeelWarm);
+      wing.position.set((wx0 + wx1) / 2, y0 + h / 2, z0 - 0.09);
+      wing.receiveShadow = true;
+      wing.castShadow = false;
+      g.add(wing);
+    }
     W.colliders.push({ minX: x0, maxX: 0.44, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     W.colliders.push({ minX: 1.6, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     const south = wallGroup(x1 - x0, h, M.wallPeelWarm, [
@@ -39397,22 +39415,22 @@ void main() {
       // main window  -> world -0.60..1.30
       { x0: 5.03, x1: 6.43, y0: 1.12, y1: 2.04 }
       // small window -> world -2.43..-1.03
-    ]);
+    ], { depth: 0.11 });
     south.rotation.y = Math.PI;
-    south.position.set(cx, y0, z1);
+    south.position.set(cx, y0, z1 - 0.11);
     g.add(south);
     W.colliders.push({ minX: x0, maxX: x1, minZ: z1 - 0.15, maxZ: z1 + 0.15, minY: y0, maxY: cy, enabled: true });
-    const west = new Mesh(planeGeo(z1 - z0, h), M.wallPeel);
-    west.rotation.y = Math.PI / 2;
-    west.position.set(x0, y0 + h / 2, cz);
+    const west = new Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.wallPeel);
+    west.position.set(x0 - 0.06, y0 + h / 2, cz);
     west.receiveShadow = true;
+    west.castShadow = false;
     g.add(west);
     W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true });
     for (const [ez0, ez1] of [[z0, BATH.z0], [BATH.z1, z1]]) {
-      const east = new Mesh(planeGeo(ez1 - ez0, h), M.wallPeel);
-      east.rotation.y = -Math.PI / 2;
-      east.position.set(x1, y0 + h / 2, (ez0 + ez1) / 2);
+      const east = new Mesh(boxGeo(0.12, h, ez1 - ez0), M.wallPeel);
+      east.position.set(x1 + 0.06, y0 + h / 2, (ez0 + ez1) / 2);
       east.receiveShadow = true;
+      east.castShadow = false;
       g.add(east);
     }
     W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
@@ -39849,8 +39867,26 @@ void main() {
     nightBooks.position.set(-2.18, y0 + 0.5, 4.4);
     nightBooks.scale.set(0.65, 0.72, 0.65);
     g.add(nightBooks);
+    const wetStreakMat = new MeshBasicMaterial({
+      map: T.art.rain_streak,
+      color: 10269884,
+      transparent: true,
+      opacity: 0.1,
+      depthWrite: false,
+      side: DoubleSide
+    });
+    const addWindowGlass = (parent, w, h2, cy2) => {
+      const base = new Mesh(new PlaneGeometry(w, h2), M.glass);
+      base.name = "apt-window-glass";
+      base.position.set(0, cy2, 0);
+      parent.add(base);
+      const rain = new Mesh(new PlaneGeometry(w, h2), wetStreakMat);
+      rain.name = "apt-window-glass";
+      rain.position.set(0, cy2, 0.01);
+      parent.add(rain);
+    };
     const winFrame = new Group();
-    winFrame.position.set(0.35, y0 + 0.95, z1 - 0.03);
+    winFrame.position.set(0.35, y0 + 0.95, z1 - 0.055);
     g.add(winFrame);
     winFrame.add(box(1.9, 0.08, 0.12, M.framePaint, 0, 1.35, 0));
     winFrame.add(box(1.9, 0.08, 0.12, M.framePaint, 0, 0, 0));
@@ -39859,15 +39895,21 @@ void main() {
     winFrame.add(box(0.06, 1.35, 0.1, M.framePaint, 0, 0.675, 0));
     winFrame.add(box(0.06, 1.35, 0.1, M.framePaint, -0.48, 0.675, 0));
     winFrame.add(box(0.06, 1.35, 0.1, M.framePaint, 0.48, 0.675, 0));
+    winFrame.add(box(1.98, 0.04, 0.16, M.framePaint, 0, -0.02, -0.04));
+    for (const sx of [-0.04, 0.04]) winFrame.add(box(0.018, 0.06, 0.025, M.brassDull, sx, 0.62, -0.06));
+    addWindowGlass(winFrame, 1.82, 1.26, 0.675);
     {
       const wf = new Group();
-      wf.position.set(-1.73, y0 + 1.12, z1 - 0.03);
+      wf.position.set(-1.73, y0 + 1.12, z1 - 0.055);
       g.add(wf);
       wf.add(box(1.4, 0.07, 0.12, M.framePaintGreen, 0, 0.92, 0));
       wf.add(box(1.4, 0.07, 0.12, M.framePaintGreen, 0, 0, 0));
       for (const sx of [-0.67, 0.67]) wf.add(box(0.07, 0.92, 0.12, M.framePaintGreen, sx, 0.46, 0));
       wf.add(box(0.05, 0.92, 0.1, M.framePaintGreen, 0, 0.46, 0));
-      wf.add(box(1.52, 0.06, 0.18, M.concreteDark, 0, -0.03, 0.03));
+      wf.add(box(1.48, 0.04, 0.16, M.framePaintGreen, 0, -0.02, -0.04));
+      wf.add(box(0.018, 0.05, 0.024, M.brassDull, 0.03, 0.44, -0.06));
+      addWindowGlass(wf, 1.32, 0.84, 0.46);
+      wf.add(box(1.52, 0.06, 0.18, M.concreteDark, 0, -0.03, 0.05));
       for (let i = -2; i <= 2; i++) wf.add(box(0.018, 0.92, 0.018, M.metalRust, i * 0.26, 0.46, -0.02));
     }
     const bx3 = cardboardBox(0.5, 0.38, 0.4);
@@ -39907,7 +39949,7 @@ void main() {
           let sx = rand(x0 + 0.5, x1 - 0.5);
           const sw = s.geometry.parameters.width;
           if (sx + sw / 2 > -0.72 && sx - sw / 2 < 1.42) sx = 0.35 + (sx < 0.35 ? -1 : 1) * (0.95 + sw / 2 + 0.06);
-          s.position.set(sx, yy, z1 - 0.02);
+          s.position.set(sx, yy, z1 - 0.13);
           s.rotation.y = Math.PI;
           break;
         }

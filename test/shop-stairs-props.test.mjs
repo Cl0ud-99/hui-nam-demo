@@ -267,3 +267,53 @@ test('stairwell upper continuation flight, locked iron gate and floor plaques st
   const gateBox = new THREE.Box3().setFromObject(upperGate);
   assert.ok(gateBox.min.x <= -1.65 && gateBox.max.x >= -0.15 && gateBox.min.y >= 3.58, 'locked iron gate closes off west upper continuation entrance');
 });
+
+test('shop and stairwell perimeter walls use solid 3D wall thickness rather than zero-thickness paper planes', t => {
+  const world = makeWorld(t);
+  buildShop(world);
+  buildStairs(world);
+  world.root.updateMatrixWorld(true);
+
+  const shopWest = [];
+  const shopEast = [];
+  const stairsWest = [];
+  const stairsEast = [];
+  const stairsNorth = [];
+  const sharedNorthSouth = [];
+
+  world.root.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    const b = new THREE.Box3().setFromObject(o);
+    const sz = b.getSize(new THREE.Vector3());
+    if (o.material === M.wallPeelGreen && o.geometry.type === 'BoxGeometry' && b.min.x < -3.99 && b.max.y > 3.0 && sz.z > 5.0) {
+      shopWest.push(b);
+    }
+    if (o.material === M.wallPeel && o.geometry.type === 'BoxGeometry' && b.min.x >= 3.99 && b.max.y > 3.0 && sz.z > 5.0) {
+      shopEast.push(b);
+    }
+    if (o.material === M.concreteDark && o.geometry.type === 'BoxGeometry' && b.max.x <= -1.79 && b.max.y > 6.0 && sz.z > 5.0) {
+      stairsWest.push(b);
+    }
+    if (o.material === M.concrete && o.geometry.type === 'BoxGeometry' && b.min.x >= 1.79 && b.max.y > 6.0 && sz.z > 5.0) {
+      stairsEast.push(b);
+    }
+    if (o.material === M.concreteDark && o.geometry.type === 'BoxGeometry' && b.max.z <= -6.59 && b.min.z >= -6.75 && sz.y >= 1.6) {
+      stairsNorth.push(b);
+    }
+    if ((o.material === M.wallPeelGreen || o.material === M.concrete) && o.geometry.type === 'BoxGeometry' && b.min.z >= -1.12 && b.max.z <= -0.99 && sz.y >= 1.0 && sz.x >= 0.9) {
+      sharedNorthSouth.push(b);
+    }
+  });
+
+  for (const [label, arr] of [
+    ['shop west', shopWest], ['shop east', shopEast],
+    ['stairs west', stairsWest], ['stairs east', stairsEast],
+  ]) {
+    assert.ok(arr.length >= 1, `${label} wall exists as solid BoxGeometry`);
+    for (const b of arr) assert.ok(b.max.x - b.min.x >= 0.11, `${label} wall has >= 11 cm solid thickness`);
+  }
+  assert.ok(stairsNorth.length >= 1, 'stairs north exterior wall uses solid BoxGeometry quads');
+  for (const b of stairsNorth) assert.ok(b.max.z - b.min.z >= 0.11, 'stairs north wall has >= 11 cm solid thickness');
+  assert.ok(sharedNorthSouth.length >= 2, 'shared back/south partition walls use non-zero solid BoxGeometry quads');
+  for (const b of sharedNorthSouth) assert.ok(b.max.z - b.min.z >= 0.018, 'shared partition quad has >= 1.8 cm thickness');
+});

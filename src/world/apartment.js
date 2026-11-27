@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M, posterMat, decalMat } from '../core/materials.js';
 import { T } from '../core/textures.js';
-import { box, cyl, mesh, planeGeo, rand, clamp, damp } from '../core/util.js';
+import { box, cyl, mesh, planeGeo, boxGeo, rand, clamp, damp } from '../core/util.js';
 import { wallGroup } from './buildutil.js';
 import { makeDoor } from './fixtures.js';
 import { hangFamilyPhotos } from './family-photos.js';
@@ -33,37 +33,36 @@ export function buildApartment(W) {
   floorGrime.position.set(cx - 0.6, y0 + 0.015, cz - 0.4);
   g.add(floorGrime);
 
-  const ceil = new THREE.Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, cy, cz); g.add(ceil);
+  const ceil = new THREE.Mesh(boxGeo(x1 - x0 + 0.24, 0.14, z1 - z0 + 0.24), M.ceilingDirty);
+  ceil.position.set(cx, cy + 0.07, cz); ceil.receiveShadow = true; ceil.castShadow = false; g.add(ceil);
 
-  // north wall (entry door widened to 1.16m clear opening)
-  const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.44, x1: 5.60, y0: 0, y1: 2.26 }]);
+  // north wall (6 cm inner warm plaster + 6 cm outer wings outside stairwell footprint)
+  const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.44, x1: 5.60, y0: 0, y1: 2.26 }], { depth: 0.06 });
   north.position.set(cx, y0, z0); g.add(north);
+  for (const [wx0, wx1] of [[x0 - 0.12, -1.80], [1.80, x1 + 0.12]]) {
+    const wing = new THREE.Mesh(boxGeo(wx1 - wx0, h, 0.06), M.wallPeelWarm);
+    wing.position.set((wx0 + wx1) / 2, y0 + h / 2, z0 - 0.09); wing.receiveShadow = true; wing.castShadow = false; g.add(wing);
+  }
   W.colliders.push({ minX: x0, maxX: 0.44, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
   W.colliders.push({ minX: 1.60, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
-  // south wall (windows)
-  // the wall is rotated 180°, so a local opening spans world x = 4 - u:
-  // u 2.70..4.60 -> world -0.60..1.30, exactly behind the bedroom window frame.
-  // (the old pair of openings sat behind the bathroom and off the frame, hence the mismatch)
+  // south exterior wall (11 cm solid masonry; interior face sits at z=5.89, 1 cm clear behind alley skin)
   const south = wallGroup(x1 - x0, h, M.wallPeelWarm, [
     { x0: 2.70, x1: 4.60, y0: 0.95, y1: 2.30 },   // main window  -> world -0.60..1.30
     { x0: 5.03, x1: 6.43, y0: 1.12, y1: 2.04 },   // small window -> world -2.43..-1.03
-  ]);
-  south.rotation.y = Math.PI; south.position.set(cx, y0, z1); g.add(south);
+  ], { depth: 0.11 });
+  south.rotation.y = Math.PI; south.position.set(cx, y0, z1 - 0.11); g.add(south);
   W.colliders.push({ minX: x0, maxX: x1, minZ: z1 - 0.15, maxZ: z1 + 0.15, minY: y0, maxY: cy, enabled: true });
 
-  // west / east
-  const west = new THREE.Mesh(planeGeo(z1 - z0, h), M.wallPeel);
-  west.rotation.y = Math.PI / 2; west.position.set(x0, y0 + h / 2, cz); west.receiveShadow = true; g.add(west);
+  // west / east solid 12 cm masonry walls
+  const west = new THREE.Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.wallPeel);
+  west.position.set(x0 - 0.06, y0 + h / 2, cz); west.receiveShadow = true; west.castShadow = false; g.add(west);
   W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true });
-  // the bathroom hangs its own 12 cm shell on x = x1 between z 3.05 and 5.3; a full-length plane
-  // here sat exactly on that shell's inner face and z-fought with it behind the toilet
+  // the bathroom hangs its own 12 cm shell on x = x1 between z 3.05 and 5.3; build solid east wings either side
   for (const [ez0, ez1] of [[z0, BATH.z0], [BATH.z1, z1]]) {
-    const east = new THREE.Mesh(planeGeo(ez1 - ez0, h), M.wallPeel);
-    east.rotation.y = -Math.PI / 2;
-    east.position.set(x1, y0 + h / 2, (ez0 + ez1) / 2);
-    east.receiveShadow = true; g.add(east);
+    const east = new THREE.Mesh(boxGeo(0.12, h, ez1 - ez0), M.wallPeel);
+    east.position.set(x1 + 0.06, y0 + h / 2, (ez0 + ez1) / 2);
+    east.receiveShadow = true; east.castShadow = false; g.add(east);
   }
   W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
@@ -387,10 +386,22 @@ export function buildApartment(W) {
   const nightBooks = stackOfBooks(2);
   nightBooks.position.set(-2.18, y0 + 0.5, 4.4); nightBooks.scale.set(0.65, 0.72, 0.65); g.add(nightBooks);
 
-  // window + curtain + rain glass
-  // the bedroom window sits inside the bedroom (x -4..1.75); at x 1.65 it ran behind the
-  // bathroom wall, and its big glass pane read as a dark wooden door beside the bathroom door
-  const winFrame = new THREE.Group(); winFrame.position.set(0.35, y0 + 0.95, z1 - 0.03); g.add(winFrame);
+  // bedroom windows set inside 11 cm solid wall reveals, with interior sills, brass latches & translucent wet glass
+  const wetStreakMat = new THREE.MeshBasicMaterial({
+    map: T.art.rain_streak, color: 0x9cb4bc, transparent: true, opacity: 0.10, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const addWindowGlass = (parent, w, h, cy) => {
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.glass);
+    base.name = 'apt-window-glass';
+    base.position.set(0, cy, 0);
+    parent.add(base);
+    const rain = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wetStreakMat);
+    rain.name = 'apt-window-glass';
+    rain.position.set(0, cy, 0.01);
+    parent.add(rain);
+  };
+
+  const winFrame = new THREE.Group(); winFrame.position.set(0.35, y0 + 0.95, z1 - 0.055); g.add(winFrame);
   winFrame.add(box(1.9, 0.08, 0.12, M.framePaint, 0, 1.35, 0));
   winFrame.add(box(1.9, 0.08, 0.12, M.framePaint, 0, 0, 0));
   winFrame.add(box(0.08, 1.35, 0.12, M.framePaint, -0.95, 0.675, 0));
@@ -398,20 +409,24 @@ export function buildApartment(W) {
   winFrame.add(box(0.06, 1.35, 0.1, M.framePaint, 0, 0.675, 0));
   winFrame.add(box(0.06, 1.35, 0.1, M.framePaint, -0.48, 0.675, 0));
   winFrame.add(box(0.06, 1.35, 0.1, M.framePaint, 0.48, 0.675, 0));
-  // no glass slab: the rainy alley behind is the point, and the pane just read as a door
+  winFrame.add(box(1.98, 0.04, 0.16, M.framePaint, 0, -0.02, -0.04));
+  for (const sx of [-0.04, 0.04]) winFrame.add(box(0.018, 0.06, 0.025, M.brassDull, sx, 0.62, -0.06));
+  addWindowGlass(winFrame, 1.82, 1.26, 0.675);
 
-  // small sash window on the same wall (the facade has one here; without this the inside
-  // was solid plaster and you could not see the opening at all)
+  // small sash window on the same solid south wall
   {
     const wf = new THREE.Group();
-    wf.position.set(-1.73, y0 + 1.12, z1 - 0.03);
+    wf.position.set(-1.73, y0 + 1.12, z1 - 0.055);
     g.add(wf);
     wf.add(box(1.4, 0.07, 0.12, M.framePaintGreen, 0, 0.92, 0));
     wf.add(box(1.4, 0.07, 0.12, M.framePaintGreen, 0, 0, 0));
     for (const sx of [-0.67, 0.67]) wf.add(box(0.07, 0.92, 0.12, M.framePaintGreen, sx, 0.46, 0));
     wf.add(box(0.05, 0.92, 0.1, M.framePaintGreen, 0, 0.46, 0));
+    wf.add(box(1.48, 0.04, 0.16, M.framePaintGreen, 0, -0.02, -0.04));
+    wf.add(box(0.018, 0.05, 0.024, M.brassDull, 0.03, 0.44, -0.06));
+    addWindowGlass(wf, 1.32, 0.84, 0.46);
     // sill + a couple of iron bars so it reads as the same window seen from the alley
-    wf.add(box(1.52, 0.06, 0.18, M.concreteDark, 0, -0.03, 0.03));
+    wf.add(box(1.52, 0.06, 0.18, M.concreteDark, 0, -0.03, 0.05));
     for (let i = -2; i <= 2; i++) wf.add(box(0.018, 0.92, 0.018, M.metalRust, i * 0.26, 0.46, -0.02));
   }
 
@@ -454,7 +469,7 @@ export function buildApartment(W) {
         let sx = rand(x0 + 0.5, x1 - 0.5);
         const sw = s.geometry.parameters.width;
         if (sx + sw / 2 > -0.72 && sx - sw / 2 < 1.42) sx = 0.35 + (sx < 0.35 ? -1 : 1) * (0.95 + sw / 2 + 0.06);
-        s.position.set(sx, yy, z1 - 0.02);
+        s.position.set(sx, yy, z1 - 0.13);
         s.rotation.y = Math.PI;
         break;
       }

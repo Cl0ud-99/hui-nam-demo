@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M, posterMat, decalMat } from '../core/materials.js';
 import { T } from '../core/textures.js';
-import { box, cyl, mesh, planeGeo, rand, scaleUV } from '../core/util.js';
+import { box, cyl, mesh, planeGeo, boxGeo, rand, scaleUV } from '../core/util.js';
 import { beveledBox } from '../core/geometry.js';
 import { wallGroup } from './buildutil.js';
 import { makeDoor, makeWindow } from './fixtures.js';
@@ -61,8 +61,8 @@ export function buildShop(W) {
     g.add(w);
   }
 
-  const ceil = new THREE.Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, h, cz); g.add(ceil);
+  const ceil = new THREE.Mesh(boxGeo(x1 - x0 + 0.24, 0.15, z1 - z0 + 0.24), M.ceilingDirty);
+  ceil.position.set(cx, h + 0.075, cz); ceil.receiveShadow = true; ceil.castShadow = false; g.add(ceil);
   W.interactionOccluders.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, minY: h - 0.005, maxY: h + 0.005, blocksInteractionSight: true });
 
   // beams
@@ -71,9 +71,13 @@ export function buildShop(W) {
     g.add(b);
   }
 
-  // north wall (back of shop, shifted west x=-1.44..-0.36 to align straight with stairwell lower flight)
-  const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 2.56, x1: 3.64, y0: 0, y1: 2.3 }]);
+  // north wall (6 cm inner masonry + 6 cm outer north wings outside the stairwell footprint)
+  const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 2.56, x1: 3.64, y0: 0, y1: 2.3 }], { depth: 0.06 });
   back.position.set(cx, 0, z0); g.add(back);
+  for (const [wx0, wx1] of [[x0 - 0.12, -1.80], [1.80, x1 + 0.12]]) {
+    const wing = new THREE.Mesh(boxGeo(wx1 - wx0, h, 0.06), M.wallPeelGreen);
+    wing.position.set((wx0 + wx1) / 2, h / 2, z0 - 0.09); wing.receiveShadow = true; wing.castShadow = false; g.add(wing);
+  }
   // Solid doorway reveal collar & threshold stone bridging shop (y=0.02) and stairs (y=0.01) floors.
   g.add(box(0.06, 2.30, 0.16, M.woodDark, -1.45, 1.15, z0));
   g.add(box(0.06, 2.30, 0.16, M.woodDark, -0.35, 1.15, z0));
@@ -83,14 +87,14 @@ export function buildShop(W) {
   W.colliders.push({ minX: -0.36, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
   W.colliders.push({ minX: -1.60, maxX: -0.20, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
 
-  // west wall
-  const west = new THREE.Mesh(planeGeo(z1 - z0, h), M.wallPeelGreen);
-  west.rotation.y = Math.PI / 2; west.position.set(x0, h / 2, cz); west.receiveShadow = true; g.add(west);
+  // west wall (solid 12 cm box)
+  const west = new THREE.Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.wallPeelGreen);
+  west.position.set(x0 - 0.06, h / 2, cz); west.receiveShadow = true; west.castShadow = false; g.add(west);
   W.colliders.push({ minX: x0 - 0.15, maxX: x0 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
 
-  // east wall
-  const east = new THREE.Mesh(planeGeo(z1 - z0, h), M.wallPeel);
-  east.rotation.y = -Math.PI / 2; east.position.set(x1, h / 2, cz); east.receiveShadow = true; g.add(east);
+  // east wall (solid 12 cm box)
+  const east = new THREE.Mesh(boxGeo(0.12, h, z1 - z0 + 0.24), M.wallPeel);
+  east.position.set(x1 + 0.06, h / 2, cz); east.receiveShadow = true; east.castShadow = false; g.add(east);
   W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
 
   // green painted wainscot on west + back

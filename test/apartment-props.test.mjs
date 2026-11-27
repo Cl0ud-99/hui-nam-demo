@@ -234,3 +234,50 @@ test('all three upstairs doors (entry, bedDoor, bathDoor) open inward cleanly wi
   assert.ok(bathPos.x > apt.bathDoor.root.position.x + 0.35, `bathDoor swings inward (+X) into bathroom (${bathPos.x.toFixed(3)} vs ${apt.bathDoor.root.position.x})`);
   assert.ok(bathPos.z >= 4.65 && bathBox.max.x < 2.80, `opened bathDoor (${bathPos.z.toFixed(3)}, max.x=${bathBox.max.x.toFixed(3)}) clears sink/mirror sightline and toilet`);
 });
+
+test('apartment exterior walls have solid 3D thickness and bedroom windows carry translucent wet glass and interior sills', t => {
+  const { world } = makeApt(t);
+
+  const westBoxes = [];
+  const northBoxes = [];
+  const southBoxes = [];
+  const wetGlassPanes = [];
+  let bedBox = null;
+
+  world.root.traverse((o) => {
+    if (o.isGroup && Math.abs(o.position.x - (-3.15)) < 1e-4 && Math.abs(o.position.z - 4.85) < 1e-4) {
+      bedBox = new THREE.Box3().setFromObject(o);
+    }
+    if (!o.isMesh || !o.geometry) return;
+    if (o.name === 'apt-window-glass') wetGlassPanes.push(o);
+    const b = new THREE.Box3().setFromObject(o);
+    const sz = b.getSize(new THREE.Vector3());
+
+    if (o.material === M.wallPeel && o.geometry.type === 'BoxGeometry' && b.max.x <= -3.99 && sz.z > 6.5) {
+      westBoxes.push(b);
+    }
+    if (o.material === M.wallPeelWarm && o.geometry.type === 'BoxGeometry' && b.min.z >= -1.14 && b.max.z <= -0.99 && sz.y >= 0.6 && sz.x >= 0.9) {
+      northBoxes.push(b);
+    }
+    if (o.material === M.wallPeelWarm && o.geometry.type === 'BoxGeometry' && b.min.z >= 5.87 && b.max.z <= 6.02 && sz.y >= 0.6 && sz.x >= 0.8) {
+      southBoxes.push(b);
+    }
+  });
+
+  assert.ok(westBoxes.length >= 1, 'apartment west wall uses solid BoxGeometry');
+  for (const b of westBoxes) assert.ok(b.max.x - b.min.x >= 0.11, 'apartment west wall has >= 11 cm thickness');
+  assert.ok(northBoxes.length >= 2, 'apartment north wall uses solid BoxGeometry segments');
+  for (const b of northBoxes) assert.ok(b.max.z - b.min.z >= 0.055, 'apartment north wall segment has >= 5.5 cm thickness');
+  assert.ok(southBoxes.length >= 2, 'apartment south window wall uses solid BoxGeometry segments');
+  for (const b of southBoxes) {
+    assert.ok(b.max.z - b.min.z >= 0.10, `apartment south wall has >= 10 cm thickness (${(b.max.z - b.min.z).toFixed(3)})`);
+    assert.ok(bedBox && b.min.z > bedBox.max.z, `thickened south wall (${b.min.z.toFixed(3)}) stays south of bed (${bedBox?.max?.z?.toFixed(3)})`);
+  }
+
+  assert.ok(wetGlassPanes.length >= 2, 'both bedroom windows carry translucent wet glass panes');
+  for (const pane of wetGlassPanes) {
+    assert.equal(pane.material.transparent, true, 'window glass stays transparent');
+    assert.ok(pane.material.opacity <= 0.15, `window glass opacity (${pane.material.opacity}) keeps alley visible`);
+    assert.equal(pane.material.depthWrite, false, 'window glass disables depthWrite');
+  }
+});
