@@ -214,3 +214,33 @@ test('stairwell landing shrine offerings, red fire pipes and east mailboxes seat
   assert.ok(mbBox.min.y >= 1.4, `mailbox bank (${mbBox.min.y.toFixed(4)}) stands at reachable wall height`);
   assert.ok(mbBox.max.y < 3.0, `mailbox bank (${mbBox.max.y.toFixed(4)}) clears upper stair / topLanding soffit`);
 });
+
+test('widened entrances, straight-aligned 1F stairwell back door, and Tong Lau under-stair cubby & utility meters sit cleanly', t => {
+  const world = makeWorld(t);
+  const { door, backDoor } = buildShop(world);
+  buildStairs(world);
+  world.root.updateMatrixWorld(true);
+
+  // Shopfront entrance widened to 1.20m clear width (x=0.72..1.92) with clean gap for player radius.
+  const frontCols = world.colliders.filter(c => c.minZ === 5.88 && c.maxZ === 6.12);
+  assert.deepEqual(frontCols.map(c => [c.minX, c.maxX]), [[-4, 0.72], [1.92, 4]]);
+  assert.ok(1.92 - 0.72 >= 1.15, '1F storefront entrance clear width is >= 1.15m');
+  assert.equal(typeof door.setOpen, 'function');
+
+  // 1F back doorway aligned straight onto west lower stair flight (center x=-0.90).
+  assert.ok(Math.abs(backDoor.root.position.x - (-0.90)) < 0.05, `backDoor at x=${backDoor.root.position.x.toFixed(2)} aligns with lower stairs`);
+
+  const cubby = world.root.getObjectByName('stairs-understair-cubby');
+  const meters = world.root.getObjectByName('stairs-utility-meters');
+  assert.ok(cubby, 'named stairs-understair-cubby group exists');
+  assert.ok(meters, 'named stairs-utility-meters group exists');
+
+  const cubbyBox = new THREE.Box3().setFromObject(cubby);
+  const meterBox = new THREE.Box3().setFromObject(meters);
+  for (const [label, b] of [['cubby', cubbyBox], ['meters', meterBox]]) {
+    assert.ok(b.min.x >= 0.14 && b.max.x <= StairSpec.room.x1 + 0.01, `${label} stays inside 1F east under-stair bay (x=${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)})`);
+    assert.ok(b.min.z >= -3.50 && b.max.z <= -2.32, `${label} clears north bulkhead & east mailboxes (z=${b.min.z.toFixed(2)}..${b.max.z.toFixed(2)})`);
+  }
+  assert.ok(Math.abs(cubbyBox.min.y) < 0.02, 'under-stair cubby meets floor cleanly');
+  assert.ok(meterBox.max.y < 2.96, `utility conduits (${meterBox.max.y.toFixed(2)}) stay strictly beneath upper stair concrete soffit`);
+});

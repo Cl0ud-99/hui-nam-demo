@@ -30,7 +30,7 @@ function navigation(t) {
   buildStairs(world);
   const player = new Player(new THREE.PerspectiveCamera(), world, null);
   player.enabled = true;
-  player.pos.set(0, 0, -0.4);
+  player.pos.set(-0.9, 0, -0.4);
   return player;
 }
 
@@ -54,8 +54,8 @@ function walkTo(player, [x, z], dt, run = false) {
 
 // Reach the north landing along the west lower flight, cross east, then return south along the east upper flight.
 const up = [
-  [0, -1.45], [-0.9, -1.55], [-0.9, -5.0], [-0.9, -5.55],
-  [0.95, -5.55], [0.95, -4.9], [0.95, -1.9], [1.05, -1.45], [1.05, 0],
+  [-0.9, -1.55], [-0.9, -5.0], [-0.9, -5.55],
+  [0.95, -5.55], [0.95, -4.9], [0.95, -1.9], [1.02, -1.45], [1.02, 0],
 ];
 
 const scenarios = [
@@ -69,7 +69,7 @@ for (const { label, dt, run } of scenarios) {
     for (const point of up) walkTo(player, point, dt, run);
     assert.ok(Math.abs(player.pos.y - StairSpec.top) < 0.001, 'upper landing must be reached');
     for (const point of up.toReversed()) walkTo(player, point, dt, run);
-    walkTo(player, [0, -0.4], dt, run);
+    walkTo(player, [-0.9, -0.4], dt, run);
     assert.ok(Math.abs(player.pos.y - StairSpec.bottom) < 0.001, 'descent must return to the ground floor');
   });
 }

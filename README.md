@@ -217,6 +217,15 @@ npm run test:walk -- --story 0 --pause-ending --out ../bench/walk-normal.json
 
 ## 更新日誌
 
+### 連續體驗優化 25：前後入戶門加寬、一樓後門直對樓梯與樓梯底儲物水電錶角
+- **前後入戶門加寬（[shop.js](src/world/shop.js)、[apartment.js](src/world/apartment.js)、[alley.js](src/world/alley.js)）**：
+  - 將藥行臨街大門由 `0.75 m` 加寬至 **`1.20 m`**（`x: 0.72..1.92`），同步縮進東側門柱、更新鍍鋅包邊與花崗石門檻並將街邊石油氣罐移回東側牆腳；三樓陳宅大門同步加寬至 **`1.16 m`** 洞口配 `1.10 m` 實心木門扇（[stair-spec.js](src/world/stair-spec.js) 牆體碰撞連動更新）
+- **一樓後門西移對正下跑樓梯（[shop.js](src/world/shop.js)、[stairs.js](src/world/stairs.js)）**：
+  - 將藥行北牆往後樓梯開口從牆中 `x = 0` 西移至 `x = -0.90`（`x: -1.44..-0.36`）直對西側下跑樓梯，門扇改右鉸向左內推入樓梯轉角空隙不擋通道；同步重分背牆左右藥櫃寬度（`2.2 m`／`2.8 m`），將鎮宅符紙與告示移至右側實牆垛並重排背燈位置
+- **活化一樓樓梯底空間（[stairs.js](src/world/stairs.js)）**：
+  - 將東側樓梯底封閉灰牆改建為香港舊式唐樓常見的**綠漆百葉儲物間木門**（含 8 片通風百葉條、鏽蝕搭扣黃銅掛鎖與門面告示），側牆增設**鍍鋅電錶箱、圓形黃銅電錶、陶瓷刀閘掣與三條直入梯底線管**，旁配紅色生鐵手輪水掣立管與矮凳／膠桶／紙箱等貼邊生活雜物，並延伸東入口小範圍暖光照亮此處
+- 擴充 [shop-stairs-props.test.mjs](test/shop-stairs-props.test.mjs)、更新 [modeling.test.mjs](test/modeling.test.mjs)、[stair-spec.test.mjs](test/stair-spec.test.mjs)、[navigation.test.mjs](test/navigation.test.mjs) 與 [walk-check.mjs](tools/walk-check.mjs) 驗證新動線與實體貼合
+
 ### 連續體驗優化 24：雙跑 U 型折返樓梯重構、外立面穿模修正與門洞實心收口
 - **重構真實雙跑 U 型樓梯（[stair-spec.js](src/world/stair-spec.js)、[stairs.js](src/world/stairs.js)）**：
   - 將原本全寬下跑與東側折返上跑的上下重疊壓頂結構，分幅重構為**西半下跑（`x: -1.68..-0.14`）與東半上跑（`x: +0.14..+1.72`）**、中留 `0.28 m` 梯井的真實 U 型折返樓梯，並將北側轉台延接齊北牆（`z0 = -6.6`）消除 `15 cm` 縫隙

@@ -48,11 +48,11 @@ const well = {
 };
 const colliders = [
   { minX: room.x0, maxX: room.x1, minZ: room.z0 - 0.2, maxZ: room.z0 + 0.05, minY: bottom, maxY: room.h },
-  { minX: room.x0, maxX: -0.54, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
-  { minX: 0.54, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
-  { minX: room.x0, maxX: 0.55, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
-  { minX: 0.55, maxX: 1.55, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: top },
-  { minX: 1.55, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
+  { minX: room.x0, maxX: -1.44, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
+  { minX: -0.36, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
+  { minX: room.x0, maxX: 0.44, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
+  { minX: 0.44, maxX: 1.60, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: top },
+  { minX: 1.60, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
   { minX: room.x0 - 0.1, maxX: room.x0 + 0.08, minZ: room.z0 - 0.1, maxZ: room.z1 + 0.1, minY: bottom, maxY: room.h },
   { minX: room.x1 - 0.08, maxX: room.x1 + 0.1, minZ: room.z0 - 0.1, maxZ: room.z1 + 0.1, minY: bottom, maxY: room.h },
   { minX: well.minX, maxX: well.maxX, minZ: well.minZ, maxZ: well.maxZ, minY: well.minY, maxY: well.maxY },

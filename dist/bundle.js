@@ -35377,11 +35377,11 @@ void main() {
   };
   var colliders = [
     { minX: room.x0, maxX: room.x1, minZ: room.z0 - 0.2, maxZ: room.z0 + 0.05, minY: bottom, maxY: room.h },
-    { minX: room.x0, maxX: -0.54, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
-    { minX: 0.54, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
-    { minX: room.x0, maxX: 0.55, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
-    { minX: 0.55, maxX: 1.55, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: top },
-    { minX: 1.55, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
+    { minX: room.x0, maxX: -1.44, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
+    { minX: -0.36, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
+    { minX: room.x0, maxX: 0.44, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
+    { minX: 0.44, maxX: 1.6, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: top },
+    { minX: 1.6, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
     { minX: room.x0 - 0.1, maxX: room.x0 + 0.08, minZ: room.z0 - 0.1, maxZ: room.z1 + 0.1, minY: bottom, maxY: room.h },
     { minX: room.x1 - 0.08, maxX: room.x1 + 0.1, minZ: room.z0 - 0.1, maxZ: room.z1 + 0.1, minY: bottom, maxY: room.h },
     { minX: well.minX, maxX: well.maxX, minZ: well.minZ, maxZ: well.maxZ, minY: well.minY, maxY: well.maxY },
@@ -37778,11 +37778,11 @@ void main() {
       let sx = rand(x0 + 0.4, x1 - 0.4);
       let sy = rand(0.3, 2.4);
       const hitWin = sx + sw / 2 > -3.55 && sx - sw / 2 < 0.62 && sy + sh / 2 > 0.9 && sy - sh / 2 < 2.95;
-      const hitDoor = sx + sw / 2 > 0.62 && sx - sw / 2 < 1.62;
+      const hitDoor = sx + sw / 2 > 0.62 && sx - sw / 2 < 2.02;
       if (hitWin || hitDoor) {
         sy = rand(0.26, 0.84);
-        if (sx + sw / 2 > 0.62 && sx - sw / 2 < 1.62) {
-          sx = sx < 1.12 ? rand(x0 + 0.4, 0.55 - sw / 2) : rand(1.68 + sw / 2, x1 - 0.4);
+        if (sx + sw / 2 > 0.62 && sx - sw / 2 < 2.02) {
+          sx = sx < 1.32 ? rand(x0 + 0.4, 0.55 - sw / 2) : rand(2.08 + sw / 2, x1 - 0.4);
         }
       }
       st.position.set(sx, sy, z0 + 0.07);
@@ -38068,7 +38068,7 @@ void main() {
     news.rotation.y = 0.3;
     g.add(news);
     const gas = new Group();
-    gas.position.set(1.9, 0, 6.6);
+    gas.position.set(2.45, 0, 6.6);
     g.add(gas);
     gas.add(cyl(0.17, 0.17, 0.55, M.metalRust, 14).translateY(0.275));
     gas.add(cyl(0.08, 0.08, 0.08, M.metalDark, 10).translateY(0.58));
@@ -38262,16 +38262,16 @@ void main() {
       const b = box(x1 - x0 + 0.02, 0.16, 0.12, M.beamRough, cx, h - 0.09, z0 + 1.4 + i * 2.2);
       g.add(b);
     }
-    const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 3.46, x1: 4.54, y0: 0, y1: 2.3 }]);
+    const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 2.56, x1: 3.64, y0: 0, y1: 2.3 }]);
     back.position.set(cx, 0, z0);
     g.add(back);
-    g.add(box(0.06, 2.3, 0.16, M.woodDark, -0.55, 1.15, z0));
-    g.add(box(0.06, 2.3, 0.16, M.woodDark, 0.55, 1.15, z0));
-    g.add(box(1.16, 0.06, 0.16, M.woodDark, 0, 2.31, z0));
-    g.add(box(1.14, 0.026, 0.22, M.concreteDark, 0, 0.013, z0));
-    W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
-    W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
-    W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
+    g.add(box(0.06, 2.3, 0.16, M.woodDark, -1.45, 1.15, z0));
+    g.add(box(0.06, 2.3, 0.16, M.woodDark, -0.35, 1.15, z0));
+    g.add(box(1.16, 0.06, 0.16, M.woodDark, -0.9, 2.31, z0));
+    g.add(box(1.14, 0.026, 0.22, M.concreteDark, -0.9, 0.013, z0));
+    W.colliders.push({ minX: x0, maxX: -1.44, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: -0.36, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: -1.6, maxX: -0.2, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
     const west = new Mesh(planeGeo(z1 - z0, h), M.wallPeelGreen);
     west.rotation.y = Math.PI / 2;
     west.position.set(x0, h / 2, cz);
@@ -38297,7 +38297,7 @@ void main() {
     g.add(sf);
     const plaster = M.wallPeelGreen;
     sf.add(box(0.7, h, 0.22, plaster, -3.65, h / 2, 0));
-    sf.add(box(2.4, h, 0.22, plaster, 2.8, h / 2, 0));
+    sf.add(box(2, h, 0.22, plaster, 3, h / 2, 0));
     sf.add(box(8, 0.45, 0.22, plaster, 0, h - 0.225, 0));
     sf.add(box(4.1, 0.92, 0.2, M.shutter, -1.45, 0.46, 0));
     const wfMat = M.woodBlack;
@@ -38307,17 +38307,17 @@ void main() {
     const glassStore = new Mesh(new PlaneGeometry(4.1, 2), M.glass);
     glassStore.position.set(-1.45, 1.92, -0.02);
     sf.add(glassStore);
-    sf.add(box(0.1, 2.85, 0.22, wfMat, 0.7, 1.425, -0.012));
-    sf.add(box(0.1, 2.85, 0.22, wfMat, 1.6, 1.425, -0.012));
-    sf.add(box(1, 0.2, 0.22, wfMat, 1.15, 2.95, -0.012));
-    sf.add(box(0.96, 0.06, 0.24, wfMat, 1.15, 2.86, -0.012));
-    sf.add(box(1, 0.14, 0.2, plaster, 1.15, 3.02, -0.012));
+    sf.add(box(0.1, 2.85, 0.22, wfMat, 0.68, 1.425, -0.012));
+    sf.add(box(0.1, 2.85, 0.22, wfMat, 1.96, 1.425, -0.012));
+    sf.add(box(1.38, 0.2, 0.22, wfMat, 1.32, 2.95, -0.012));
+    sf.add(box(1.34, 0.06, 0.24, wfMat, 1.32, 2.86, -0.012));
+    sf.add(box(1.38, 0.14, 0.2, plaster, 1.32, 3.02, -0.012));
     const entranceDetails = [
-      [0.728, 1.425, 0, 0.044, 2.85, 0.25],
-      [1.525, 1.425, 0, 0.05, 2.85, 0.25],
-      [1.125, 2.82, 0, 0.8, 0.04, 0.25],
-      [1.125, 2.93, 0.13, 1.04, 0.023, 0.14],
-      [1.125, 2.915, 0.196, 1.04, 0.022, 8e-3]
+      [0.7, 1.425, 0, 0.044, 2.85, 0.25],
+      [1.94, 1.425, 0, 0.044, 2.85, 0.25],
+      [1.32, 2.82, 0, 1.24, 0.04, 0.25],
+      [1.32, 2.93, 0.13, 1.44, 0.023, 0.14],
+      [1.32, 2.915, 0.196, 1.44, 0.022, 8e-3]
     ];
     const entranceReturns = new InstancedMesh(new BoxGeometry(1, 1, 1), M.metalGalv, entranceDetails.length);
     const returnDummy = new Object3D();
@@ -38330,8 +38330,8 @@ void main() {
     entranceReturns.instanceMatrix.needsUpdate = true;
     entranceReturns.receiveShadow = true;
     sf.add(entranceReturns);
-    const threshold = beveledBox(0.75, 0.029, 0.26, M.concreteDark, { bevel: 6e-3, bevelSegments: 2 });
-    threshold.position.set(1.125, 0.0225, 0);
+    const threshold = beveledBox(1.2, 0.029, 0.26, M.concreteDark, { bevel: 6e-3, bevelSegments: 2 });
+    threshold.position.set(1.32, 0.0225, 0);
     threshold.castShadow = false;
     sf.add(threshold);
     const sign2 = new Mesh(new PlaneGeometry(2.9, 0.79), new MeshStandardMaterial({
@@ -38387,18 +38387,18 @@ void main() {
     })());
     const door = { setOpen: () => {
     } };
-    W.colliders.push({ minX: -4, maxX: 0.75, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
-    W.colliders.push({ minX: 1.5, maxX: 4, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
+    W.colliders.push({ minX: -4, maxX: 0.72, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
+    W.colliders.push({ minX: 1.92, maxX: 4, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
     W.addLight("shop", (() => {
       const l = new PointLight(12571848, 5, 5, 2);
       l.position.set(1.2, 2.55, 5.4);
       return l;
     })());
-    const apoL = apothecary(2.5, 2.15, 0.34, 5, 5);
-    apoL.position.set(-2.55, 0, z0 + 0.24);
+    const apoL = apothecary(2.2, 2.15, 0.34, 4, 5);
+    apoL.position.set(-2.75, 0, z0 + 0.24);
     g.add(apoL);
-    const apoR = apothecary(2.4, 2.15, 0.34, 5, 5);
-    apoR.position.set(2.55, 0, z0 + 0.24);
+    const apoR = apothecary(2.8, 2.15, 0.34, 6, 5);
+    apoR.position.set(2.15, 0, z0 + 0.24);
     g.add(apoR);
     const counter = shopCounter(2.35, 0.68, 1.04);
     counter.position.set(-0.55, 0, 2.75);
@@ -38525,7 +38525,7 @@ void main() {
     pb.rotation.y = Math.PI / 2;
     g.add(pb);
     const tb = sticker("talisman", 0.19, 0.66, 0.95);
-    tb.position.set(-0.78, 1.85, z0 + 0.02);
+    tb.position.set(-0.12, 1.85, z0 + 0.02);
     g.add(tb);
     const backCrates = [
       [-3.32, 0, 0.56, 0.46, 0.32, 0.38, 0.08],
@@ -38620,7 +38620,7 @@ void main() {
       // counter ledger, brass scale & abacus warm focal pool
       [16752206, 3, 2.6, -1.45, 1.28, 5.42],
       // front window display herb jars amber spill
-      [16748092, 2.4, 2.3, -0.72, 1.82, 0.34]
+      [16748092, 2.4, 2.3, -0.18, 1.82, 0.34]
       // back-door paper talisman & stair threshold accent
     ]) {
       W.addLight("shop", (() => {
@@ -38643,7 +38643,9 @@ void main() {
       const sw = rand(0.5, 1.1), sh2 = rand(0.6, 1.4);
       const s = sticker("stain", sw, sh2, rand(0.25, 0.5));
       let sx = rand(-3.8, 3.8);
-      if (sx + sw / 2 > -0.62 && sx - sw / 2 < 0.62) sx = (sx < 0 ? -1 : 1) * rand(0.75, 3.6);
+      if (sx + sw / 2 > -1.54 && sx - sw / 2 < -0.26) {
+        sx = sx < -0.9 ? rand(-3.7, -1.6 - sw / 2) : rand(-0.2 + sw / 2, 3.6);
+      }
       s.position.set(sx, rand(0.4, 3.2), z0 + 0.015);
       s.rotation.z = rand(0, 6);
       g.add(s);
@@ -38659,28 +38661,29 @@ void main() {
     const wire2 = new CatmullRomCurve3([[-4, 3.2, 4.2], [-2, 2.9, 3.6], [0, 3.25, 3], [2, 3, 2.4], [4, 3.2, 1.8]].map((p) => new Vector3(...p)));
     g.add(new Mesh(new TubeGeometry(wire2, 40, 6e-3, 5, false), M.rubber));
     const backDoor = makeDoor(W, {
-      x: 0,
+      x: -0.9,
       z: z0 + 0.05,
-      width: 0.92,
+      width: 1,
       height: 2.28,
       ry: 0,
-      hinge: "right",
+      hinge: "left",
       label: "\u63A8\u958B\u5F8C\u9580",
       mat: M.woodDark,
-      red: false
+      red: false,
+      openAngle: -1.85
     });
     g.add(backDoor.root);
     backDoor.setOpen(true, true);
     const backBulb = bulbLamp({ cord: 0.3, shade: false });
-    backBulb.position.set(0, 3.4, -0.55);
+    backBulb.position.set(-0.9, 3.4, -0.55);
     g.add(backBulb);
     W.addLight("shop", (() => {
       const l = new PointLight(16756848, 4, 4, 2);
-      l.position.set(0, 2.9, -0.55);
+      l.position.set(-0.9, 2.9, -0.55);
       return l;
     })());
     const backSign = poster("notice", 0.3, 0.4, { tint: 14208438 });
-    backSign.position.set(-1.15, 1.75, z0 + 0.02);
+    backSign.position.set(0.32, 1.75, z0 + 0.02);
     g.add(backSign);
     const winGlow = new Mesh(new PlaneGeometry(4, 2), new MeshBasicMaterial({
       map: T.art.soft_dot,
@@ -38810,14 +38813,14 @@ void main() {
     const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }]);
     north.position.set(cx, 0, z0);
     g.add(north);
-    const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 1.26, x1: 2.34, y0: 0, y1: 2.3 }, { x0: 0.25, x1: 1.25, y0: top2, y1: top2 + 2.2 }]);
+    const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 2.16, x1: 3.24, y0: 0, y1: 2.3 }, { x0: 0.2, x1: 1.36, y0: top2, y1: top2 + 2.26 }]);
     south.position.set(cx, 0, z1);
     south.rotation.y = Math.PI;
     g.add(south);
-    g.add(box(0.06, 2.2, 0.16, M.concreteDark, 0.52, top2 + 1.1, z1));
-    g.add(box(0.06, 2.2, 0.16, M.concreteDark, 1.58, top2 + 1.1, z1));
-    g.add(box(1.12, 0.06, 0.16, M.concreteDark, 1.05, top2 + 2.2, z1));
-    g.add(box(1.1, 0.026, 0.22, M.concreteDark, 1.05, top2 + 8e-3, z1));
+    g.add(box(0.06, 2.26, 0.16, M.concreteDark, 0.41, top2 + 1.13, z1));
+    g.add(box(0.06, 2.26, 0.16, M.concreteDark, 1.63, top2 + 1.13, z1));
+    g.add(box(1.28, 0.06, 0.16, M.concreteDark, 1.02, top2 + 2.26, z1));
+    g.add(box(1.26, 0.026, 0.22, M.concreteDark, 1.02, top2 + 8e-3, z1));
     const win = makeWindow(W, { x: 0, y: 3.1, z: z0 + 0.02, w: 1.2, h: 1.8, bars: 2, ry: 0, frameMat: M.metalDark, glassMat: M.glass });
     g.add(win.group);
     const rearWall = new Mesh(planeGeo(5.4, 6.4), M.concreteDark);
@@ -38941,7 +38944,7 @@ void main() {
     for (let i = 0; i < 10; i++) {
       const sw = rand(0.4, 0.95);
       const s = sticker("stain", sw, rand(0.5, 1.4), rand(0.2, 0.45));
-      const piers = [[x0 + 0.12, -0.66 - sw / 2], [0.66 + sw / 2, x1 - 0.12]];
+      const piers = [[x0 + 0.12, -1.54 - sw / 2], [-0.26 + sw / 2, x1 - 0.12]];
       const ok = piers.filter(([a2, b3]) => b3 - a2 > 0.05);
       if (!ok.length) {
         s.visible = false;
@@ -39044,8 +39047,79 @@ void main() {
     const b2 = crate(0.44, 0.3, 0.34);
     b2.position.set(0.55, landing3.y, -6.28);
     g.add(b2);
+    const cubby = new Group();
+    cubby.name = "stairs-understair-cubby";
+    cubby.position.set(0.96, 0, -3.41);
+    g.add(cubby);
+    cubby.add(box(0.84, 1.84, 0.02, M.blackMetal, 0, 0.92, -0.01));
+    for (const sx of [-0.45, 0.45]) cubby.add(box(0.06, 1.88, 0.06, M.woodDark, sx, 0.94, 0));
+    cubby.add(box(0.96, 0.06, 0.06, M.woodDark, 0, 1.88, 0));
+    cubby.add(box(0.96, 0.04, 0.06, M.woodDark, 0, 0.02, 0));
+    cubby.add(box(0.84, 0.96, 0.032, M.framePaintGreen, 0, 0.5, 0.01));
+    for (const sx of [-0.365, 0.365]) cubby.add(box(0.11, 0.88, 0.032, M.framePaintGreen, sx, 1.42, 0.01));
+    cubby.add(box(0.84, 0.1, 0.032, M.framePaintGreen, 0, 1.81, 0.01));
+    cubby.add(box(0.84, 0.08, 0.032, M.framePaintGreen, 0, 0.98, 0.01));
+    for (let k = 0; k < 8; k++) {
+      const slat = box(0.6, 0.024, 0.065, M.woodDark);
+      slat.position.set(0, 1.05 + k * 0.09, 0.015);
+      slat.rotation.x = 0.42;
+      cubby.add(slat);
+    }
+    cubby.add(box(0.09, 0.028, 0.012, M.metalRust, -0.34, 0.98, 0.035));
+    cubby.add(box(0.024, 0.03, 0.024, M.metalRust, -0.36, 0.98, 0.046));
+    cubby.add(box(0.046, 0.056, 0.022, M.brassDull, -0.36, 0.925, 0.05));
+    const shackle = new Mesh(new TorusGeometry(0.016, 4e-3, 6, 12, Math.PI), M.metalRust);
+    shackle.position.set(-0.36, 0.955, 0.05);
+    cubby.add(shackle);
+    const cubbyNotice = poster("notice", 0.24, 0.34, { tint: 13681836 });
+    cubbyNotice.position.set(0.06, 0.66, 0.03);
+    cubby.add(cubbyNotice);
+    const meters = new Group();
+    meters.name = "stairs-utility-meters";
+    meters.position.set(x1 - 0.02, 0, -2.9);
+    g.add(meters);
+    meters.add(box(0.14, 0.56, 0.44, M.metalGalv, -0.07, 1.56, 0));
+    meters.add(box(0.02, 0.44, 0.34, M.blackMetal, -0.145, 1.56, 0));
+    const kwhBody = cyl(0.07, 0.07, 0.05, M.brassDull, 12);
+    kwhBody.rotation.z = Math.PI / 2;
+    kwhBody.position.set(-0.16, 1.62, -0.06);
+    meters.add(kwhBody);
+    const kwhDial = new Mesh(new CircleGeometry(0.055, 12), new MeshStandardMaterial({ color: 12761508, roughness: 0.45 }));
+    kwhDial.rotation.y = -Math.PI / 2;
+    kwhDial.position.set(-0.188, 1.62, -0.06);
+    meters.add(kwhDial);
+    meters.add(box(0.1, 0.22, 0.26, M.porcelain, -0.05, 1.14, 0));
+    meters.add(box(0.04, 0.14, 0.03, M.metalRust, -0.11, 1.14, 0));
+    for (const dz of [-0.14, 0, 0.14]) {
+      const cond = cyl(0.014, 0.014, 0.86, M.metalGalv, 6);
+      cond.position.set(-0.04, 2.27, dz);
+      meters.add(cond);
+    }
+    const waterPipe = cyl(0.022, 0.022, 2.92, M.metalRust, 8);
+    waterPipe.position.set(-0.04, 1.46, 0.38);
+    meters.add(waterPipe);
+    const flangeUnion = cyl(0.036, 0.036, 0.04, M.brassDull, 10);
+    flangeUnion.position.set(-0.04, 1.02, 0.38);
+    meters.add(flangeUnion);
+    meters.add(box(0.06, 0.018, 0.018, M.brassDull, -0.07, 1.02, 0.38));
+    const valveWheel = new Mesh(new TorusGeometry(0.075, 0.013, 6, 14), M.pipeRed);
+    valveWheel.rotation.y = Math.PI / 2;
+    valveWheel.position.set(-0.1, 1.02, 0.38);
+    meters.add(valveWheel);
+    meters.add(box(0.014, 0.14, 0.014, M.pipeRed, -0.1, 1.02, 0.38));
+    meters.add(box(0.014, 0.014, 0.14, M.pipeRed, -0.1, 1.02, 0.38));
+    const uStool = woodenStool(0.46);
+    uStool.position.set(0.38, 0, -3.08);
+    g.add(uStool);
+    const uBox = cardboardBox(0.38, 0.3, 0.34);
+    uBox.position.set(1.52, 0, -3.12);
+    uBox.rotation.y = -0.18;
+    g.add(uBox);
+    const uBucket = bucket(0.15, 0.26, M.plasticBlue);
+    uBucket.position.set(1.52, 0, -2.68);
+    g.add(uBucket);
     const mopG = mop();
-    mopG.position.set(1.35, 0, -1.5);
+    mopG.position.set(1.48, 0, -1.32);
     mopG.rotation.z = 0.1;
     g.add(mopG);
     const addWallCageLamp = (wallX, y, z, inwardDir) => {
@@ -39119,8 +39193,8 @@ void main() {
       return l;
     })());
     for (const [col, inten, dist, x, y, z] of [
-      [16754264, 2.6, 2.4, 1.22, 1.92, -1.85],
-      // lower entry mailboxes & first risers
+      [16754264, 2.8, 2.9, 1.05, 1.95, -2.45],
+      // lower entry mailboxes, under-stair cubby & utility meters
       [14180914, 2.4, 2.4, -1.1, 1.35, -3.45],
       // lower west flight & red fire pipes
       [8169144, 2.2, 2.1, -0.55, 2.42, -6.05],
@@ -39219,11 +39293,11 @@ void main() {
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(cx, cy, cz);
     g.add(ceil);
-    const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.55, x1: 5.55, y0: 0, y1: 2.2 }]);
+    const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.44, x1: 5.6, y0: 0, y1: 2.26 }]);
     north.position.set(cx, y0, z0);
     g.add(north);
-    W.colliders.push({ minX: x0, maxX: 0.55, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
-    W.colliders.push({ minX: 1.55, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: x0, maxX: 0.44, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+    W.colliders.push({ minX: 1.6, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     const south = wallGroup(x1 - x0, h, M.wallPeelWarm, [
       { x0: 2.7, x1: 4.6, y0: 0.95, y1: 2.3 },
       // main window  -> world -0.60..1.30
@@ -39249,11 +39323,11 @@ void main() {
     }
     W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
     const entry = makeDoor(W, {
-      x: 1.05,
+      x: 1.02,
       y: y0,
       z: z0 + 0.04,
-      width: 0.95,
-      height: 2.18,
+      width: 1.1,
+      height: 2.24,
       ry: 0,
       hinge: "left",
       label: "\u5165\u5C4B",

@@ -36,11 +36,11 @@ export function buildApartment(W) {
   const ceil = new THREE.Mesh(planeGeo(x1 - x0, z1 - z0), M.ceilingDirty);
   ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, cy, cz); g.add(ceil);
 
-  // north wall (entry door)
-  const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.55, x1: 5.55, y0: 0, y1: 2.2 }]);
+  // north wall (entry door widened to 1.16m clear opening)
+  const north = wallGroup(x1 - x0, h, M.wallPeelWarm, [{ x0: 4.44, x1: 5.60, y0: 0, y1: 2.26 }]);
   north.position.set(cx, y0, z0); g.add(north);
-  W.colliders.push({ minX: x0, maxX: 0.55, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
-  W.colliders.push({ minX: 1.55, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+  W.colliders.push({ minX: x0, maxX: 0.44, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
+  W.colliders.push({ minX: 1.60, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
   // south wall (windows)
   // the wall is rotated 180°, so a local opening spans world x = 4 - u:
@@ -68,9 +68,9 @@ export function buildApartment(W) {
   W.colliders.push({ minX: x1 - 0.15, maxX: x1 + 0.15, minZ: z0, maxZ: z1, minY: y0, maxY: cy, enabled: true, blocksInteractionSight: true });
 
 
-  // entry door (from stair landing)
+  // entry door (from stair landing, widened to 1.10m clear leaf)
   const entry = makeDoor(W, {
-    x: 1.05, y: y0, z: z0 + 0.04, width: 0.95, height: 2.18, ry: 0, hinge: 'left',
+    x: 1.02, y: y0, z: z0 + 0.04, width: 1.10, height: 2.24, ry: 0, hinge: 'left',
     label: '入屋', mat: M.doorEntrance, red: false, openAngle: -1.75,
   });
   g.add(entry.root);

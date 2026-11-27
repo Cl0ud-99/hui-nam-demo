@@ -7,7 +7,7 @@ import { StairSpec } from './stair-spec.js';
 import { createLandingLeak } from './landing-leak.js';
 import { makeDoor, makeWindow } from './fixtures.js';
 import {
-  bulbLamp, fluorescent, mop, cardboardBox, crate, pictureFrame, poster, sticker, cable, tube,
+  bulbLamp, fluorescent, mop, cardboardBox, crate, pictureFrame, poster, sticker, cable, tube, woodenStool, bucket,
 } from '../core/props.js';
 
 export { StairSpec } from './stair-spec.js';
@@ -38,16 +38,16 @@ export function buildStairs(W) {
   const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }]);
   north.position.set(cx, 0, z0); g.add(north);
 
-  // south wall: opening to shop + apartment door above (aligned with apartment 2.20m head height)
-  const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 1.26, x1: 2.34, y0: 0, y1: 2.3 }, { x0: 0.25, x1: 1.25, y0: top, y1: top + 2.20 }]);
+  // south wall: shifted 1F shop doorway (x=-1.44..-0.36) + widened apartment doorway (x=0.44..1.60)
+  const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 2.16, x1: 3.24, y0: 0, y1: 2.3 }, { x0: 0.20, x1: 1.36, y0: top, y1: top + 2.26 }]);
   south.position.set(cx, 0, z1);
   south.rotation.y = Math.PI;
   g.add(south);
-  // solid reveal jambs, head soffit & threshold stone bridging stairs topLanding and apartment entry
-  g.add(box(0.06, 2.20, 0.16, M.concreteDark, 0.52, top + 1.10, z1));
-  g.add(box(0.06, 2.20, 0.16, M.concreteDark, 1.58, top + 1.10, z1));
-  g.add(box(1.12, 0.06, 0.16, M.concreteDark, 1.05, top + 2.20, z1));
-  g.add(box(1.10, 0.026, 0.22, M.concreteDark, 1.05, top + 0.008, z1));
+  // solid reveal jambs, head soffit & threshold stone bridging stairs topLanding and widened apartment entry
+  g.add(box(0.06, 2.26, 0.16, M.concreteDark, 0.41, top + 1.13, z1));
+  g.add(box(0.06, 2.26, 0.16, M.concreteDark, 1.63, top + 1.13, z1));
+  g.add(box(1.28, 0.06, 0.16, M.concreteDark, 1.02, top + 2.26, z1));
+  g.add(box(1.26, 0.026, 0.22, M.concreteDark, 1.02, top + 0.008, z1));
 
   // window + glass + dim rear tenement exterior silhouette beyond north wall
   const win = makeWindow(W, { x: 0, y: 3.1, z: z0 + 0.02, w: 1.2, h: 1.8, bars: 2, ry: 0, frameMat: M.metalDark, glassMat: M.glass });
@@ -182,7 +182,7 @@ export function buildStairs(W) {
   for (let i = 0; i < 10; i++) {
     const sw = rand(0.4, 0.95);
     const s = sticker('stain', sw, rand(0.5, 1.4), rand(0.2, 0.45));
-    const piers = [[x0 + 0.12, -0.66 - sw / 2], [0.66 + sw / 2, x1 - 0.12]];
+    const piers = [[x0 + 0.12, -1.54 - sw / 2], [-0.26 + sw / 2, x1 - 0.12]];
     const ok = piers.filter(([a, b]) => b - a > 0.05);
     if (!ok.length) { s.visible = false; g.add(s); continue; }
     const [a, b] = ok[Math.floor(Math.random() * ok.length)];
@@ -277,7 +277,76 @@ export function buildStairs(W) {
   // boxes / clutter tucked north of the U-turn landing lane
   const b1 = cardboardBox(0.5, 0.4, 0.42); b1.position.set(1.35, landing.y, -6.22); b1.rotation.y = 0.3; g.add(b1);
   const b2 = crate(0.44, 0.3, 0.34); b2.position.set(0.55, landing.y, -6.28); g.add(b2);
-  const mopG = mop(); mopG.position.set(1.35, 0, -1.5); mopG.rotation.z = 0.1; g.add(mopG);
+  // ---------------------------------------------------------------- Tong Lau 1F under-stair storage cubby & utility meters
+  const cubby = new THREE.Group();
+  cubby.name = 'stairs-understair-cubby';
+  cubby.position.set(0.96, 0, -3.41);
+  g.add(cubby);
+  cubby.add(box(0.84, 1.84, 0.02, M.blackMetal, 0, 0.92, -0.01));
+  for (const sx of [-0.45, 0.45]) cubby.add(box(0.06, 1.88, 0.06, M.woodDark, sx, 0.94, 0));
+  cubby.add(box(0.96, 0.06, 0.06, M.woodDark, 0, 1.88, 0));
+  cubby.add(box(0.96, 0.04, 0.06, M.woodDark, 0, 0.02, 0));
+  cubby.add(box(0.84, 0.96, 0.032, M.framePaintGreen, 0, 0.50, 0.01));
+  for (const sx of [-0.365, 0.365]) cubby.add(box(0.11, 0.88, 0.032, M.framePaintGreen, sx, 1.42, 0.01));
+  cubby.add(box(0.84, 0.10, 0.032, M.framePaintGreen, 0, 1.81, 0.01));
+  cubby.add(box(0.84, 0.08, 0.032, M.framePaintGreen, 0, 0.98, 0.01));
+  for (let k = 0; k < 8; k++) {
+    const slat = box(0.60, 0.024, 0.065, M.woodDark);
+    slat.position.set(0, 1.05 + k * 0.09, 0.015);
+    slat.rotation.x = 0.42;
+    cubby.add(slat);
+  }
+  cubby.add(box(0.09, 0.028, 0.012, M.metalRust, -0.34, 0.98, 0.035));
+  cubby.add(box(0.024, 0.03, 0.024, M.metalRust, -0.36, 0.98, 0.046));
+  cubby.add(box(0.046, 0.056, 0.022, M.brassDull, -0.36, 0.925, 0.050));
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 12, Math.PI), M.metalRust);
+  shackle.position.set(-0.36, 0.955, 0.050);
+  cubby.add(shackle);
+  const cubbyNotice = poster('notice', 0.24, 0.34, { tint: 0xd0c4ac });
+  cubbyNotice.position.set(0.06, 0.66, 0.030);
+  cubby.add(cubbyNotice);
+
+  // Electrical switchbox, analog kWh meter, ceramic fuses & red water-shutoff riser on east wall
+  const meters = new THREE.Group();
+  meters.name = 'stairs-utility-meters';
+  meters.position.set(x1 - 0.02, 0, -2.90);
+  g.add(meters);
+  meters.add(box(0.14, 0.56, 0.44, M.metalGalv, -0.07, 1.56, 0));
+  meters.add(box(0.02, 0.44, 0.34, M.blackMetal, -0.145, 1.56, 0));
+  const kwhBody = cyl(0.07, 0.07, 0.05, M.brassDull, 12);
+  kwhBody.rotation.z = Math.PI / 2;
+  kwhBody.position.set(-0.16, 1.62, -0.06);
+  meters.add(kwhBody);
+  const kwhDial = new THREE.Mesh(new THREE.CircleGeometry(0.055, 12), new THREE.MeshStandardMaterial({ color: 0xc2b9a4, roughness: 0.45 }));
+  kwhDial.rotation.y = -Math.PI / 2;
+  kwhDial.position.set(-0.188, 1.62, -0.06);
+  meters.add(kwhDial);
+  meters.add(box(0.10, 0.22, 0.26, M.porcelain, -0.05, 1.14, 0));
+  meters.add(box(0.04, 0.14, 0.03, M.metalRust, -0.11, 1.14, 0));
+  for (const dz of [-0.14, 0, 0.14]) {
+    const cond = cyl(0.014, 0.014, 0.86, M.metalGalv, 6);
+    cond.position.set(-0.04, 2.27, dz);
+    meters.add(cond);
+  }
+  const waterPipe = cyl(0.022, 0.022, 2.92, M.metalRust, 8);
+  waterPipe.position.set(-0.04, 1.46, 0.38);
+  meters.add(waterPipe);
+  const flangeUnion = cyl(0.036, 0.036, 0.04, M.brassDull, 10);
+  flangeUnion.position.set(-0.04, 1.02, 0.38);
+  meters.add(flangeUnion);
+  meters.add(box(0.06, 0.018, 0.018, M.brassDull, -0.07, 1.02, 0.38));
+  const valveWheel = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.013, 6, 14), M.pipeRed);
+  valveWheel.rotation.y = Math.PI / 2;
+  valveWheel.position.set(-0.10, 1.02, 0.38);
+  meters.add(valveWheel);
+  meters.add(box(0.014, 0.14, 0.014, M.pipeRed, -0.10, 1.02, 0.38));
+  meters.add(box(0.014, 0.014, 0.14, M.pipeRed, -0.10, 1.02, 0.38));
+
+  // Grounded Tong Lau household clutter tucked neatly north of the mailboxes
+  const uStool = woodenStool(0.46); uStool.position.set(0.38, 0, -3.08); g.add(uStool);
+  const uBox = cardboardBox(0.38, 0.30, 0.34); uBox.position.set(1.52, 0, -3.12); uBox.rotation.y = -0.18; g.add(uBox);
+  const uBucket = bucket(0.15, 0.26, M.plasticBlue); uBucket.position.set(1.52, 0, -2.68); g.add(uBucket);
+  const mopG = mop(); mopG.position.set(1.48, 0, -1.32); mopG.rotation.z = 0.1; g.add(mopG);
 
   // ---------------------------------------------------------------- lights
   // Wall-mounted cage fixtures replace 3+ m hanging wires across the open shaft.
@@ -350,7 +419,7 @@ export function buildStairs(W) {
   })());
   // Tight localized practical pools highlighting stairs landmarks within the 14-light budget.
   for (const [col, inten, dist, x, y, z] of [
-    [0xffa658, 2.6, 2.4, 1.22, 1.92, -1.85],   // lower entry mailboxes & first risers
+    [0xffa658, 2.8, 2.9, 1.05, 1.95, -2.45],   // lower entry mailboxes, under-stair cubby & utility meters
     [0xd86232, 2.4, 2.4, -1.10, 1.35, -3.45], // lower west flight & red fire pipes
     [0x7ca6b8, 2.2, 2.1, -0.55, 2.42, -6.05], // mid-landing dripping leak bucket
     [0xffaa62, 2.8, 2.5, 0.95, 3.25, -3.40],  // upper flight mid-climb

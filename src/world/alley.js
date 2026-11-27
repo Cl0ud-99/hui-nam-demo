@@ -472,11 +472,11 @@ export function buildAlley(W) {
     // doorway (x 0.62..1.62). A decal over either one hangs in mid air ~7 cm in front of the
     // glass, which is what read as a floating smudge across the shopfront.
     const hitWin = (sx + sw / 2 > -3.55 && sx - sw / 2 < 0.62 && sy + sh / 2 > 0.9 && sy - sh / 2 < 2.95);
-    const hitDoor = (sx + sw / 2 > 0.62 && sx - sw / 2 < 1.62);
+    const hitDoor = (sx + sw / 2 > 0.62 && sx - sw / 2 < 2.02);
     if (hitWin || hitDoor) {
       sy = rand(0.26, 0.84);                       // drop onto the solid stall riser under the window
-      if (sx + sw / 2 > 0.62 && sx - sw / 2 < 1.62) {
-        sx = sx < 1.12 ? rand(x0 + 0.4, 0.55 - sw / 2) : rand(1.68 + sw / 2, x1 - 0.4);
+      if (sx + sw / 2 > 0.62 && sx - sw / 2 < 2.02) {
+        sx = sx < 1.32 ? rand(x0 + 0.4, 0.55 - sw / 2) : rand(2.08 + sw / 2, x1 - 0.4);
       }
     }
     st.position.set(sx, sy, z0 + 0.07);
@@ -691,7 +691,7 @@ export function buildAlley(W) {
   const mo = mop(); mo.position.set(3.1, 0, 6.45); mo.rotation.z = 0.35; mo.rotation.y = 0.4; g.add(mo);
   const news = newspapers(6); news.position.set(-4.2, 0.01, 8.2); news.rotation.y = 0.3; g.add(news);
   // gas cylinder
-  const gas = new THREE.Group(); gas.position.set(1.9, 0, 6.6); g.add(gas);
+  const gas = new THREE.Group(); gas.position.set(2.45, 0, 6.6); g.add(gas);
   gas.add(cyl(0.17, 0.17, 0.55, M.metalRust, 14).translateY(0.275));
   gas.add(cyl(0.08, 0.08, 0.08, M.metalDark, 10).translateY(0.58));
   gas.add(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 5, 12), M.metalDark).translateY(0.62));

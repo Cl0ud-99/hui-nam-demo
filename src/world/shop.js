@@ -71,17 +71,17 @@ export function buildShop(W) {
     g.add(b);
   }
 
-  // north wall (back of shop, door to stairs)
-  const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 3.46, x1: 4.54, y0: 0, y1: 2.3 }]);
+  // north wall (back of shop, shifted west x=-1.44..-0.36 to align straight with stairwell lower flight)
+  const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 2.56, x1: 3.64, y0: 0, y1: 2.3 }]);
   back.position.set(cx, 0, z0); g.add(back);
   // Solid doorway reveal collar & threshold stone bridging shop (y=0.02) and stairs (y=0.01) floors.
-  g.add(box(0.06, 2.30, 0.16, M.woodDark, -0.55, 1.15, z0));
-  g.add(box(0.06, 2.30, 0.16, M.woodDark, 0.55, 1.15, z0));
-  g.add(box(1.16, 0.06, 0.16, M.woodDark, 0, 2.31, z0));
-  g.add(box(1.14, 0.026, 0.22, M.concreteDark, 0, 0.013, z0));
-  W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
-  W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
-  W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
+  g.add(box(0.06, 2.30, 0.16, M.woodDark, -1.45, 1.15, z0));
+  g.add(box(0.06, 2.30, 0.16, M.woodDark, -0.35, 1.15, z0));
+  g.add(box(1.16, 0.06, 0.16, M.woodDark, -0.90, 2.31, z0));
+  g.add(box(1.14, 0.026, 0.22, M.concreteDark, -0.90, 0.013, z0));
+  W.colliders.push({ minX: x0, maxX: -1.44, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+  W.colliders.push({ minX: -0.36, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
+  W.colliders.push({ minX: -1.60, maxX: -0.20, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
 
   // west wall
   const west = new THREE.Mesh(planeGeo(z1 - z0, h), M.wallPeelGreen);
@@ -106,7 +106,7 @@ export function buildShop(W) {
   const plaster = M.wallPeelGreen;
   // piers
   sf.add(box(0.7, h, 0.22, plaster, -3.65, h / 2, 0));
-  sf.add(box(2.4, h, 0.22, plaster, 2.8, h / 2, 0));
+  sf.add(box(2.0, h, 0.22, plaster, 3.0, h / 2, 0));
   // header
   sf.add(box(8, 0.45, 0.22, plaster, 0, h - 0.225, 0));
   // stall riser
@@ -118,19 +118,17 @@ export function buildShop(W) {
   for (const px of [-3.5, -2.4, -1.3, -0.2, 0.6]) sf.add(box(0.07, 2.0, 0.16, wfMat, px, 1.92, 0));
   const glassStore = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.0), M.glass);
   glassStore.position.set(-1.45, 1.92, -0.02); sf.add(glassStore);
-  // door opening frame
-  // doorway: head matched to the shopfront glazing (2.85).
-  // the frame is pushed 12 mm back and stops at the pier face (x=1.60) so no face is coplanar with the wall
-  sf.add(box(0.1, 2.85, 0.22, wfMat, 0.70, 1.425, -0.012));
-  sf.add(box(0.1, 2.85, 0.22, wfMat, 1.60, 1.425, -0.012));
-  sf.add(box(1.0, 0.2, 0.22, wfMat, 1.15, 2.95, -0.012));
-  sf.add(box(0.96, 0.06, 0.24, wfMat, 1.15, 2.86, -0.012));
-  sf.add(box(1.0, 0.14, 0.2, plaster, 1.15, 3.02, -0.012));
+  // widened 1.20m clear street doorway opening (world x=0.72..1.92, center 1.32)
+  sf.add(box(0.1, 2.85, 0.22, wfMat, 0.68, 1.425, -0.012));
+  sf.add(box(0.1, 2.85, 0.22, wfMat, 1.96, 1.425, -0.012));
+  sf.add(box(1.38, 0.2, 0.22, wfMat, 1.32, 2.95, -0.012));
+  sf.add(box(1.34, 0.06, 0.24, wfMat, 1.32, 2.86, -0.012));
+  sf.add(box(1.38, 0.14, 0.2, plaster, 1.32, 3.02, -0.012));
   // The jamb returns align with the collider edges, with a drip cap lapped over the head.
   const entranceDetails = [
-    [0.728, 1.425, 0, 0.044, 2.85, 0.25], [1.525, 1.425, 0, 0.05, 2.85, 0.25],
-    [1.125, 2.82, 0, 0.80, 0.04, 0.25], [1.125, 2.93, 0.13, 1.04, 0.023, 0.14],
-    [1.125, 2.915, 0.196, 1.04, 0.022, 0.008],
+    [0.70, 1.425, 0, 0.044, 2.85, 0.25], [1.94, 1.425, 0, 0.044, 2.85, 0.25],
+    [1.32, 2.82, 0, 1.24, 0.04, 0.25], [1.32, 2.93, 0.13, 1.44, 0.023, 0.14],
+    [1.32, 2.915, 0.196, 1.44, 0.022, 0.008],
   ];
   const entranceReturns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.metalGalv, entranceDetails.length);
   const returnDummy = new THREE.Object3D();
@@ -142,8 +140,8 @@ export function buildShop(W) {
   }
   entranceReturns.instanceMatrix.needsUpdate = true;
   entranceReturns.receiveShadow = true; sf.add(entranceReturns);
-  const threshold = beveledBox(0.75, 0.029, 0.26, M.concreteDark, { bevel: 0.006, bevelSegments: 2 });
-  threshold.position.set(1.125, 0.0225, 0); threshold.castShadow = false; sf.add(threshold);
+  const threshold = beveledBox(1.20, 0.029, 0.26, M.concreteDark, { bevel: 0.006, bevelSegments: 2 });
+  threshold.position.set(1.32, 0.0225, 0); threshold.castShadow = false; sf.add(threshold);
   // outside sign
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.79), new THREE.MeshStandardMaterial({
     map: T.art.shop_sign, roughness: 0.6, emissive: 0xffffff, emissiveMap: T.art.shop_sign, emissiveIntensity: 0.10,
@@ -192,8 +190,9 @@ export function buildShop(W) {
 
   // open shopfront: metal top rail, no door leaf
   const door = { setOpen: () => { } };
-  W.colliders.push({ minX: -4, maxX: 0.75, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
-  W.colliders.push({ minX: 1.50, maxX: 4, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
+  // widened 1.20m clear street doorway (x=0.72..1.92)
+  W.colliders.push({ minX: -4, maxX: 0.72, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
+  W.colliders.push({ minX: 1.92, maxX: 4, minZ: z1 - 0.12, maxZ: z1 + 0.12, minY: 0, maxY: h, enabled: true });
   
   W.addLight('shop', (() => {
     const l = new THREE.PointLight(0xbfd4c8, 5, 5, 2);
@@ -201,11 +200,11 @@ export function buildShop(W) {
   })());
 
   // ---------------------------------------------------------------- interior fittings
-  // apothecary wall on the back wall, flanking the stair door
-  const apoL = apothecary(2.5, 2.15, 0.34, 5, 5);
-  apoL.position.set(-2.55, 0, z0 + 0.24); g.add(apoL);
-  const apoR = apothecary(2.4, 2.15, 0.34, 5, 5);
-  apoR.position.set(2.55, 0, z0 + 0.24); g.add(apoR);
+  // apothecary wall on the back wall, flanking the stair doorway (x=-1.44..-0.36)
+  const apoL = apothecary(2.2, 2.15, 0.34, 4, 5);
+  apoL.position.set(-2.75, 0, z0 + 0.24); g.add(apoL);
+  const apoR = apothecary(2.8, 2.15, 0.34, 6, 5);
+  apoR.position.set(2.15, 0, z0 + 0.24); g.add(apoR);
 
   // counter
   const counter = shopCounter(2.35, 0.68, 1.04);
@@ -296,7 +295,7 @@ export function buildShop(W) {
   const cal = poster('calendar', 0.34, 0.5); cal.position.set(x1 - 0.02, 1.35, 5.35); cal.rotation.y = -Math.PI / 2; g.add(cal);
   const pb = poster('price_board', 0.38, 0.56); pb.position.set(x0 + 0.02, 1.55, 4.65); pb.rotation.y = Math.PI / 2; g.add(pb);
   // beside the back door, not across it: the doorway is x -0.54..0.54 and this used to hang in the gap
-  const tb = sticker('talisman', 0.19, 0.66, 0.95); tb.position.set(-0.78, 1.85, z0 + 0.02); g.add(tb);
+  const tb = sticker('talisman', 0.19, 0.66, 0.95); tb.position.set(-0.12, 1.85, z0 + 0.02); g.add(tb);
 
   // back area: deterministically spaced crates clear of west apothecary shelves
   const backCrates = [
@@ -378,7 +377,7 @@ export function buildShop(W) {
   for (const [col, inten, dist, x, y, z] of [
     [0xffad5c, 3.4, 2.5, -0.52, 1.56, 2.84], // counter ledger, brass scale & abacus warm focal pool
     [0xff9e4e, 3.0, 2.6, -1.45, 1.28, 5.42], // front window display herb jars amber spill
-    [0xff8e3c, 2.4, 2.3, -0.72, 1.82, 0.34], // back-door paper talisman & stair threshold accent
+    [0xff8e3c, 2.4, 2.3, -0.18, 1.82, 0.34], // back-door paper talisman & stair threshold accent
   ]) {
     W.addLight('shop', (() => {
       const l = new THREE.PointLight(col, inten, dist, 2);
@@ -400,8 +399,10 @@ export function buildShop(W) {
     const sw = rand(0.5, 1.1), sh = rand(0.6, 1.4);
     const s = sticker('stain', sw, sh, rand(0.25, 0.5));
     let sx = rand(-3.8, 3.8);
-    // the back wall has the stair doorway cut out of it: a decal there hangs in thin air
-    if (sx + sw / 2 > -0.62 && sx - sw / 2 < 0.62) sx = (sx < 0 ? -1 : 1) * rand(0.75, 3.6);
+    // keep back-wall decals off the shifted stairwell opening (-1.44..-0.36)
+    if (sx + sw / 2 > -1.54 && sx - sw / 2 < -0.26) {
+      sx = sx < -0.90 ? rand(-3.7, -1.6 - sw / 2) : rand(-0.2 + sw / 2, 3.6);
+    }
     s.position.set(sx, rand(0.4, 3.2), z0 + 0.015);
     s.rotation.z = rand(0, 6); g.add(s);
   }
@@ -418,22 +419,22 @@ export function buildShop(W) {
   const wire2 = new THREE.CatmullRomCurve3([[-4, 3.2, 4.2], [-2, 2.9, 3.6], [0, 3.25, 3.0], [2, 3.0, 2.4], [4, 3.2, 1.8]].map(p => new THREE.Vector3(...p)));
   g.add(new THREE.Mesh(new THREE.TubeGeometry(wire2, 40, 0.006, 5, false), M.rubber));
 
-  // back door to stairs
+  // back door to stairs (centered on west lower flight x=-0.90, swings north-east clear of west pipes)
   const backDoor = makeDoor(W, {
-    x: 0, z: z0 + 0.05, width: 0.92, height: 2.28, ry: 0, hinge: 'right',
-    label: '推開後門', mat: M.woodDark, red: false,
+    x: -0.90, z: z0 + 0.05, width: 1.00, height: 2.28, ry: 0, hinge: 'left',
+    label: '推開後門', mat: M.woodDark, red: false, openAngle: -1.85,
   });
   g.add(backDoor.root);
   backDoor.setOpen(true, true);
   // dim bulb over the back door so the doorway reads instead of going black
   const backBulb = bulbLamp({ cord: 0.3, shade: false });
-  backBulb.position.set(0, 3.4, -0.55); g.add(backBulb);
+  backBulb.position.set(-0.90, 3.4, -0.55); g.add(backBulb);
   W.addLight('shop', (() => {
     const l = new THREE.PointLight(0xffb070, 4, 4, 2);
-    l.position.set(0, 2.9, -0.55); return l;
+    l.position.set(-0.90, 2.9, -0.55); return l;
   })());
   const backSign = poster('notice', 0.3, 0.4, { tint: 0xd8cdb6 });
-  backSign.position.set(-1.15, 1.75, z0 + 0.02); g.add(backSign);
+  backSign.position.set(0.32, 1.75, z0 + 0.02); g.add(backSign);
 
   const winGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.0), new THREE.MeshBasicMaterial({
     map: T.art.soft_dot, color: new THREE.Color(1.15, 0.68, 0.34), transparent: true, opacity: 0.2,
