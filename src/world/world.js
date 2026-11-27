@@ -466,9 +466,10 @@ export class World {
     }
     // rain
     if (this.rain) {
-      this.rain.visible = this.currentRoom === 'alley';
+      this.rain.visible = this.currentRoom === 'alley' || this.currentRoom === 'apt';
       this.rain.userData.mat.uniforms.uTime.value = this.reduceMotion ? 0 : t;
-      this.rain.position.set(camera.position.x, 0, camera.position.z);
+      if (this.currentRoom === 'apt') this.rain.position.set(0, 0, 9.5);
+      else this.rain.position.set(camera.position.x, 0, camera.position.z);
     }
   }
 

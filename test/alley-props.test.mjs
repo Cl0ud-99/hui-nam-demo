@@ -116,3 +116,70 @@ test('alley fixtures stay inside scene bounds with suspended balcony rods, brack
   const chairBox = new THREE.Box3().setFromObject(chair);
   assert.ok(Math.abs(chairBox.min.y) < 0.002, 'chair legs stand flush on ground');
 });
+
+test('alley facade conduit, cables, neon returns, sill pots, posters and flanking window frames stay structurally aligned', t => {
+  const world = makeWorld(t);
+  buildAlley(world);
+  world.root.updateMatrixWorld(true);
+
+  const winA = { minX: -0.60, maxX: 1.30, minY: 4.55, maxY: 5.90 };
+  const winB = { minX: -2.43, maxX: -1.03, minY: 4.72, maxY: 5.64 };
+  const overlapsWin = (b, w) => b.max.x > w.minX && b.min.x < w.maxX && b.max.y > w.minY && b.min.y < w.maxY;
+
+  const neonReturns = [];
+  const pots = [];
+  const wainscotPosters = [];
+  const flankingFrames = new Map();
+
+  world.root.traverse((o) => {
+    if (o.isGroup && Math.abs(o.position.z - (ALLEY.z0 + 0.04)) < 0.02 && o.children.length >= 4 && o.children.every(c => c.isMesh)) {
+      const key = `${o.position.x.toFixed(2)},${o.position.y.toFixed(2)}`;
+      flankingFrames.set(key, (flankingFrames.get(key) || 0) + 1);
+    }
+    if (!o.isMesh || !o.geometry) return;
+    const b = new THREE.Box3().setFromObject(o);
+
+    if (o.material === M.metalGalv && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.024 && b.max.z > ALLEY.z0) {
+      assert.equal(overlapsWin(b, winA), false, 'facade vertical conduit clears winA');
+      assert.equal(overlapsWin(b, winB), false, 'facade vertical conduit clears winB');
+    }
+    if (o.material === M.metalGalv && o.geometry.type === 'BoxGeometry' && Math.abs(o.geometry.parameters.width - 0.16) < 1e-4 && Math.abs(o.geometry.parameters.height - 0.22) < 1e-4) {
+      assert.equal(overlapsWin(b, winA), false, 'junction box clears winA');
+      assert.equal(overlapsWin(b, winB), false, 'junction box clears winB');
+    }
+    if (o.geometry.type === 'TubeGeometry' && Math.abs((b.min.z + b.max.z) / 2 - (ALLEY.z0 + 0.12)) < 0.05 && b.min.y > 4.0) {
+      assert.equal(overlapsWin(b, winA), false, `facade cable (${b.min.y.toFixed(2)}..${b.max.y.toFixed(2)}) clears winA`);
+      assert.equal(overlapsWin(b, winB), false, `facade cable (${b.min.y.toFixed(2)}..${b.max.y.toFixed(2)}) clears winB`);
+    }
+    if (o.geometry.type === 'BoxGeometry' && Math.abs(o.geometry.parameters.width - 0.032) < 1e-4 && Math.abs(o.geometry.parameters.height - 0.032) < 1e-4 && o.geometry.parameters.depth > 0.3 && Math.abs(o.position.y - 4.02) < 0.02) {
+      neonReturns.push(b);
+    }
+    if (o.material === M.metalRust && o.geometry.type === 'CylinderGeometry' && b.min.y > 4.4 && b.max.y < 4.8 && b.min.z > ALLEY.z0 - 0.05) {
+      pots.push(b);
+    }
+    if (o.geometry.type === 'PlaneGeometry' && Math.abs(o.position.z - (ALLEY.z0 + 0.05)) < 0.005 && o.position.y > 3.7 && o.position.y < 4.1) {
+      wainscotPosters.push(b);
+    }
+  });
+
+  assert.equal(neonReturns.length, 2, 'two canopy neon return tubes exist');
+  for (const r of neonReturns) {
+    assert.ok(r.min.z >= ALLEY.z0, `neon return (${r.min.z.toFixed(3)}) does not protrude inside apartment behind z=${ALLEY.z0}`);
+    assert.ok(Math.abs(r.max.z - (ALLEY.z0 + 0.46)) < 0.02, `neon return meets main neon tube cleanly (${r.max.z.toFixed(3)})`);
+  }
+
+  assert.equal(pots.length, 3, 'three upper sill potted plants exist');
+  for (const pot of pots) {
+    assert.ok(pot.min.x >= -0.74 && pot.max.x <= 1.44, `pot (${pot.min.x.toFixed(2)}..${pot.max.x.toFixed(2)}) sits within winA concrete sill`);
+    assert.ok(Math.abs(pot.min.y - 4.4975) < 0.02, `pot base (${pot.min.y.toFixed(4)}) rests flush atop winA sill`);
+  }
+
+  assert.equal(wainscotPosters.length, 3, 'three second-floor wainscot posters exist');
+  for (const p of wainscotPosters) {
+    assert.ok(p.max.x < -2.87 || p.min.x > 0.17, `wainscot poster (${p.min.x.toFixed(2)}..${p.max.x.toFixed(2)}) sits clear of shop sign backing`);
+  }
+
+  for (const key of ['-5.30,4.70', '7.30,4.70', '5.15,1.72']) {
+    assert.equal(flankingFrames.get(key), 1, `flanking window at ${key} renders a single non-duplicated frame`);
+  }
+});

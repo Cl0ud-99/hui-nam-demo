@@ -52,10 +52,10 @@ function walkTo(player, [x, z], dt, run = false) {
   for (let i = 0; i < 0.5 / dt; i++) player.update(dt);
 }
 
-// Reach the north landing before changing sides, then return along the upper flight.
+// Reach the north landing along the west lower flight, cross east, then return south along the east upper flight.
 const up = [
-  [0, -1.6], [0, -4.6], [0, -6.1], [1.05, -6.1],
-  [1.05, -4.6], [1.05, -3.5], [1.05, -1.6], [1.05, 0],
+  [0, -1.45], [-0.9, -1.55], [-0.9, -5.0], [-0.9, -5.55],
+  [0.95, -5.55], [0.95, -4.9], [0.95, -1.9], [1.05, -1.45], [1.05, 0],
 ];
 
 const scenarios = [
@@ -75,21 +75,27 @@ for (const { label, dt, run } of scenarios) {
 }
 
 for (const { label, dt, run } of scenarios) {
-  for (const direction of [1, -1]) {
-    test('crossing overlapping flights in direction ' + direction + ' stays on the lower floor at ' + label, (t) => {
-      const player = navigation(t);
-      player.pos.set(direction > 0 ? 0 : 1.05, 1.44, -3.9);
-      player.groundY = 1.44;
-      player.yaw = -direction * Math.PI / 2;
-      player.keys = { KeyW: true, ShiftLeft: run };
-      for (let i = 0; i < Math.ceil(0.5 / dt); i++) {
-        player.update(dt);
-        assert.ok(Math.abs(player.pos.y - 1.44) < 0.001, 'lateral movement must keep the feet on the lower flight');
-      }
-      assert.ok(direction > 0 ? player.pos.x > 0.9 : player.pos.x < 0.15,
-        'the test must actually cross the overlapping upper-flight edge');
-    });
-  }
+  test('well guardrails stop players from stepping sideways off lower or upper flights at ' + label, (t) => {
+    const lowerPlayer = navigation(t);
+    lowerPlayer.pos.set(-0.9, 0.9, -3.35);
+    lowerPlayer.groundY = 0.9;
+    lowerPlayer.yaw = -Math.PI / 2;
+    lowerPlayer.keys = { KeyW: true, ShiftLeft: run };
+    for (let i = 0; i < Math.ceil(0.6 / dt); i++) {
+      lowerPlayer.update(dt);
+      assert.ok(lowerPlayer.pos.x <= -0.14 && Math.abs(lowerPlayer.pos.y - 0.9) < 0.001, 'lower inner rail keeps player on west flight');
+    }
+
+    const upperPlayer = navigation(t);
+    upperPlayer.pos.set(0.95, 2.7, -3.425);
+    upperPlayer.groundY = 2.7;
+    upperPlayer.yaw = Math.PI / 2;
+    upperPlayer.keys = { KeyW: true, ShiftLeft: run };
+    for (let i = 0; i < Math.ceil(0.6 / dt); i++) {
+      upperPlayer.update(dt);
+      assert.ok(upperPlayer.pos.x >= 0.14 && Math.abs(upperPlayer.pos.y - 2.7) < 0.001, 'upper inner rail keeps player on east flight');
+    }
+  });
 }
 
 function close(actual, expected, message) {

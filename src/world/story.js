@@ -43,7 +43,7 @@ export class Story {
       return g;
     };
     this.stairGhost = mk(0.92);
-    this.stairGhost.position.set(0.4, 3.6, -2.4);
+    this.stairGhost.position.set(0.85, 3.6, -1.65);
     this.stairGhost.rotation.y = Math.PI;
     this.w.root.add(this.stairGhost);
 

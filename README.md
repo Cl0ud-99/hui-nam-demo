@@ -217,6 +217,17 @@ npm run test:walk -- --story 0 --pause-ending --out ../bench/walk-normal.json
 
 ## 更新日誌
 
+### 連續體驗優化 24：雙跑 U 型折返樓梯重構、外立面穿模修正與門洞實心收口
+- **重構真實雙跑 U 型樓梯（[stair-spec.js](src/world/stair-spec.js)、[stairs.js](src/world/stairs.js)）**：
+  - 將原本全寬下跑與東側折返上跑的上下重疊壓頂結構，分幅重構為**西半下跑（`x: -1.68..-0.14`）與東半上跑（`x: +0.14..+1.72`）**、中留 `0.28 m` 梯井的真實 U 型折返樓梯，並將北側轉台延接齊北牆（`z0 = -6.6`）消除 `15 cm` 縫隙
+  - 上跑補建連續斜向現澆梯板與北側梯下封閉隔牆（含斜三角形砌體），雙跑均補齊左右兩側完整立柱與連續鋼管扶手（共 4 道斜扶手連接頂部梯井護欄）
+  - 西牆紅消防橫管整體抬高至 `y = 2.98 / 3.15` 避開轉台扶手、三米長線垂吊燈改為貼牆鐵罩壁燈、北側鐵欄窗外補上深巷鄰棟背牆剪影，並將轉台雜物與接水桶收進不擋行的北緣空位；同步對齊 [story.js](src/world/story.js) 樓梯鬼影、[pv.js](src/pv.js) 鏡頭、[walk-check.mjs](tools/walk-check.mjs) 漫遊路點及 [stair-spec.test.mjs](test/stair-spec.test.mjs)／[navigation.test.mjs](test/navigation.test.mjs)
+- **修復外立面穿模、懸空與重複窗框（[alley.js](src/world/alley.js)、[shop.js](src/world/shop.js)）**：
+  - 將原本插穿睡房主窗（`winA`）的外牆電線管／接線盒改置右側實心磚牆垛（`x = 1.72`）、橫向電纜上抬貼合樓層腰線；門楣紅霓虹回折管接齊立面並退出室內
+  - 調整二樓腰線海報避開「福安堂」招牌背板、左側豎招牌支架改回雙橫鐵件緊鎖牆面、三組窗台盆栽精準落坐 `winA` 混凝土窗台上緣、合併鄰棟重複繪製的三扇窗框，並於三、四樓對應晾衣竹竿與冷氣位置補建四扇凹槽鐵花窗
+- **門洞厚度收口與室內觀雨同步（[shop.js](src/world/shop.js)、[stairs.js](src/world/stairs.js)、[world.js](src/world/world.js)）**：
+  - 統一樓梯頂樓門洞淨高為 `2.20 m` 與公寓對齊，為藥行後門與三樓大門補齊過牆包邊木／石套口與門檻石條；於公寓室內保留屋外後巷雨絲顯示（鎖定於南外牆外側 `z = 9.5`）
+
 ### 連續體驗優化 23：全場景小範圍實用點光源佈局（1.5–3.2 m）
 - 善用每房固定 14 盞點光源預算內的既有空位，於 [alley.js](src/world/alley.js)、[shop.js](src/world/shop.js)、[stairs.js](src/world/stairs.js)、[apartment.js](src/world/apartment.js) 與 [bathroom.js](src/world/bathroom.js) 新增多組小半徑實用點光源（`1.5–3.2 m`，`decay = 2`），在保持全局暗調與 `programs: [52, 52]` 零重編譯的前提下勾勒重點道具與動線層次：
   - **外巷與騎樓**：調降遠端雙鐵閘燈權重，將左側凹門燈（`3.0 m`）與騎樓門口燈（`3.2 m`）納入社內啟用清單

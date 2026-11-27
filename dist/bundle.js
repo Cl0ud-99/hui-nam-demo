@@ -35317,21 +35317,22 @@ void main() {
   }
   var lower = flight({
     id: "lower",
-    startZ: -1.55,
+    startZ: -1.9,
     bottomY: bottom,
     dir: -1,
-    sideBounds: { x0: room.x0 + 0.12, x1: room.x1 - 0.12 }
+    sideBounds: { x0: room.x0 + 0.12, x1: -0.14 }
   });
   var upper = flight({
     id: "upper",
-    startZ: -6.45,
+    startZ: -4.9,
     bottomY: lower.top.y,
     dir: 1,
     thin: true,
-    sideBounds: { x0: 0.34, x1: room.x1 - 0.08 }
+    sideBounds: { x0: 0.14, x1: room.x1 - 0.08 }
   });
   lower.support = {
-    ...sideBounds,
+    x0: sideBounds.x0,
+    x1: lower.sideBounds.x1,
     z0: lower.top.z - 0.05,
     z1: lower.bottom.z + 0.05,
     startZ: lower.bottom.z + 0.05,
@@ -35348,20 +35349,20 @@ void main() {
   var landing = {
     x0: room.x0,
     x1: room.x1,
-    z0: upper.bottom.z,
+    z0: room.z0,
     z1: lower.top.z,
     y: lower.top.y,
     thickness: 0.24,
     support: { ...sideBounds, z0: room.z0 + 0.05, z1: lower.support.endZ }
   };
   var topLanding = {
-    x0: 0.3,
+    x0: 0.1,
     x1: room.x1,
     z0: upper.top.z - 0.05,
     z1: room.z1,
     y: top,
     thickness: 0.2,
-    support: { x0: 0.3, x1: sideBounds.x1, z0: upper.top.z - 0.15, z1: room.z1 + 0.05 }
+    support: { x0: 0.1, x1: sideBounds.x1, z0: upper.top.z - 0.15, z1: room.z1 + 0.05 }
   };
   var well = {
     x: upper.sideBounds.x0 - 0.02,
@@ -35378,13 +35379,15 @@ void main() {
     { minX: room.x0, maxX: room.x1, minZ: room.z0 - 0.2, maxZ: room.z0 + 0.05, minY: bottom, maxY: room.h },
     { minX: room.x0, maxX: -0.54, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
     { minX: 0.54, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: bottom, maxY: top },
-    { minX: -0.72, maxX: 0.55, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
+    { minX: room.x0, maxX: 0.55, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
     { minX: 0.55, maxX: 1.55, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: top },
     { minX: 1.55, maxX: room.x1, minZ: room.z1 - 0.05, maxZ: room.z1 + 0.2, minY: 2.3, maxY: room.h },
     { minX: room.x0 - 0.1, maxX: room.x0 + 0.08, minZ: room.z0 - 0.1, maxZ: room.z1 + 0.1, minY: bottom, maxY: room.h },
     { minX: room.x1 - 0.08, maxX: room.x1 + 0.1, minZ: room.z0 - 0.1, maxZ: room.z1 + 0.1, minY: bottom, maxY: room.h },
     { minX: well.minX, maxX: well.maxX, minZ: well.minZ, maxZ: well.maxZ, minY: well.minY, maxY: well.maxY },
-    { minX: room.x0, maxX: room.x1, minZ: room.z0 - 0.1, maxZ: room.z0 + 0.1, minY: bottom, maxY: room.h },
+    { minX: well.minX, maxX: well.maxX, minZ: upper.bottom.z, maxZ: topLanding.z0, minY: landing.y + 0.05, maxY: 5 },
+    { minX: lower.sideBounds.x1 - 0.04, maxX: lower.sideBounds.x1 + 0.08, minZ: lower.top.z + 0.05, maxZ: lower.bottom.z, minY: bottom, maxY: 2.75 },
+    { minX: 0.12, maxX: room.x1, minZ: room.z0, maxZ: -3.45, minY: bottom, maxY: landing.y - 0.02 },
     { minX: 1.48, maxX: room.x1, minZ: -2.3, maxZ: -1.5, minY: bottom, maxY: 2.4 },
     // mailbox bank
     { minX: -1.62, maxX: -1.08, minZ: room.z0, maxZ: -6.05, minY: landing.y, maxY: landing.y + 1.1 }
@@ -35901,9 +35904,10 @@ void main() {
         }
       }
       if (this.rain) {
-        this.rain.visible = this.currentRoom === "alley";
+        this.rain.visible = this.currentRoom === "alley" || this.currentRoom === "apt";
         this.rain.userData.mat.uniforms.uTime.value = this.reduceMotion ? 0 : t;
-        this.rain.position.set(camera.position.x, 0, camera.position.z);
+        if (this.currentRoom === "apt") this.rain.position.set(0, 0, 9.5);
+        else this.rain.position.set(camera.position.x, 0, camera.position.z);
       }
     }
     _updateLights(t) {
@@ -37442,14 +37446,14 @@ void main() {
     g.add(rightBase);
     W.colliders.push({ minX: 4.05, maxX: x1, minZ: z0 - 0.2, maxZ: z0 + 0.1, minY: 0, maxY: 11, enabled: true });
     const winPos = [
-      [-5.1, 1.72, 0.9, 1.25, true],
-      [-7.3, 4.7, 1.05, 1.55, true],
-      [-5.3, 4.7, 1.1, 1.6, false],
-      [5.15, 1.72, 0.92, 1.25, false],
-      [5.2, 4.7, 1.1, 1.6, true],
-      [7.3, 4.7, 1.05, 1.55, false]
+      [-5.1, 1.72, 0.9, 1.25, true, false],
+      [-7.3, 4.7, 1.05, 1.55, true, false],
+      [-5.3, 4.7, 1.1, 1.6, false, true],
+      [5.15, 1.72, 0.92, 1.25, false, true],
+      [5.2, 4.7, 1.1, 1.6, true, false],
+      [7.3, 4.7, 1.05, 1.55, false, true]
     ];
-    for (const [wx, wy, ww, wh, boarded] of winPos) {
+    for (const [wx, wy, ww, wh, boarded, litWin] of winPos) {
       const dark = new Mesh(new PlaneGeometry(ww, wh), new MeshStandardMaterial({ color: 526860, roughness: 0.35, metalness: 0.2 }));
       dark.position.set(wx, wy, z0 + 0.02);
       g.add(dark);
@@ -37468,26 +37472,18 @@ void main() {
         const board2 = box(ww * 0.8, wh * 0.22, 0.025, M.woodRaw, wx, wy - wh * 0.28, z0 + 0.09);
         board2.rotation.z = rand(-0.05, 0.05);
         g.add(board2);
-      } else {
-        if (Math.random() < 0.45) {
-          const glow = new Mesh(
-            new PlaneGeometry(ww * 0.7, wh * 0.7),
-            new MeshBasicMaterial({ color: new Color(0.55, 0.34, 0.16) })
-          );
-          glow.position.set(wx, wy, z0 + 0.03);
-          g.add(glow);
-        }
+      } else if (litWin) {
+        const pane = new Mesh(new PlaneGeometry(ww * 0.86, wh * 0.86), new MeshBasicMaterial({ color: new Color(0.6, 0.38, 0.2) }));
+        pane.position.set(wx, wy, z0 + 0.028);
+        g.add(pane);
+      } else if (Math.random() < 0.45) {
+        const glow = new Mesh(
+          new PlaneGeometry(ww * 0.7, wh * 0.7),
+          new MeshBasicMaterial({ color: new Color(0.55, 0.34, 0.16) })
+        );
+        glow.position.set(wx, wy, z0 + 0.03);
+        g.add(glow);
       }
-    }
-    for (const [wx, wy, ww, wh] of [[7.3, 4.7, 1.05, 1.55], [-5.3, 4.7, 1.1, 1.6], [5.15, 1.72, 0.92, 1.25]]) {
-      const pane = new Mesh(new PlaneGeometry(ww * 0.86, wh * 0.86), new MeshBasicMaterial({ color: new Color(0.6, 0.38, 0.2) }));
-      pane.position.set(wx, wy, z0 + 0.028);
-      g.add(pane);
-      const pf = new Group();
-      pf.position.set(wx, wy, z0 + 0.05);
-      g.add(pf);
-      for (const s of [-1, 1]) pf.add(box(0.07, wh + 0.06, 0.1, M.metalDark, s * ww / 2, 0, 0));
-      for (const s of [-1, 1]) pf.add(box(ww + 0.06, 0.07, 0.1, M.metalDark, 0, s * wh / 2, 0));
     }
     {
       const bx = 4.05;
@@ -37562,15 +37558,15 @@ void main() {
       neonTube.position.set(0, 4.02, z0 + 0.46);
       g.add(neonTube);
       for (const s2 of [-1, 1]) {
-        const t2 = new Mesh(new BoxGeometry(0.032, 0.032, 0.5), new MeshBasicMaterial({ color: new Color(0.9, 0.24, 0.12) }));
-        t2.position.set(s2 * 3.2, 4.02, z0 - 0.02);
+        const t2 = new Mesh(new BoxGeometry(0.032, 0.032, 0.44), new MeshBasicMaterial({ color: new Color(0.9, 0.24, 0.12) }));
+        t2.position.set(s2 * 3.2, 4.02, z0 + 0.24);
         g.add(t2);
       }
       const wain = new Mesh(planeGeo(bx * 2 - 0.08, 1.02), M.tileWallDirty);
       wain.position.set(0, 3.86, z0 + 0.028);
       g.add(wain);
       g.add(box(bx * 2, 0.06, 0.13, M.concreteDark, 0, 4.38, z0 + 0.05));
-      for (const [px2, py2, pw, ph, art] of [[-2.62, 3.95, 0.44, 0.6, T.art.notice], [-2.02, 3.9, 0.36, 0.5, T.art.talisman], [2.72, 3.96, 0.42, 0.56, T.art.poster_buddha]]) {
+      for (const [px2, py2, pw, ph, art] of [[-3.45, 3.88, 0.44, 0.6, T.art.notice], [1.85, 3.92, 0.36, 0.5, T.art.talisman], [2.72, 3.96, 0.42, 0.56, T.art.poster_buddha]]) {
         const pm = new Mesh(new PlaneGeometry(pw, ph), new MeshStandardMaterial({ map: art, roughness: 1, transparent: true }));
         pm.position.set(px2, py2, z0 + 0.05);
         g.add(pm);
@@ -37584,14 +37580,36 @@ void main() {
           g.add(st);
         }
       }
-      g.add(cyl(0.024, 0.024, fh - 0.4, M.metalGalv, 6).translateX(-0.35).translateY(baseY + fh / 2 - 0.1).translateZ(z0 + 0.09));
-      for (const jy of [5.1, 7.9]) {
-        g.add(box(0.16, 0.22, 0.1, M.metalGalv, -0.35, jy, z0 + 0.1));
-        g.add(box(0.1, 0.14, 0.02, M.blackMetal, -0.35, jy, z0 + 0.16));
+      for (const [wx, wy, ww, wh, warm] of [
+        [-1.5, 8.15, 1.35, 1.22, false],
+        [0.85, 8.15, 1.35, 1.22, true],
+        [-1.5, 10.42, 1.35, 1.1, false],
+        [2.15, 10.42, 1.35, 1.1, false]
+      ]) {
+        const uPane = new Mesh(
+          new PlaneGeometry(ww, wh),
+          warm ? new MeshBasicMaterial({ color: new Color(0.32, 0.2, 0.1) }) : new MeshStandardMaterial({ color: 526860, roughness: 0.4, metalness: 0.15 })
+        );
+        uPane.position.set(wx, wy, z0 + 0.032);
+        g.add(uPane);
+        const uf = new Group();
+        uf.position.set(wx, wy, z0 + 0.04);
+        g.add(uf);
+        for (const s2 of [-1, 1]) {
+          uf.add(box(0.06, wh + 0.08, 0.09, M.metalDark, s2 * ww / 2, 0, 0));
+          uf.add(box(ww + 0.08, 0.06, 0.09, M.metalDark, 0, s2 * wh / 2, 0));
+        }
+        uf.add(box(ww + 0.18, 0.055, 0.18, M.concreteDark, 0, -wh / 2 - 0.055, 0.045));
+        for (let i = -2; i <= 2; i++) uf.add(box(0.016, wh, 0.016, M.metalRust, i * (ww * 0.2), 0, 0.02));
       }
-      g.add(cable([-4, 5.62, z0 + 0.12], [4, 5.72, z0 + 0.12], 0.22, 0.01));
-      g.add(cable([-4, 7.35, z0 + 0.12], [4, 7.28, z0 + 0.12], 0.3, 8e-3));
-      g.add(cable([-0.3, 6.6, z0 + 0.12], [3.4, 8.2, z0 + 0.12], 0.16, 7e-3));
+      g.add(cyl(0.024, 0.024, fh - 0.4, M.metalGalv, 6).translateX(1.72).translateY(baseY + fh / 2 - 0.1).translateZ(z0 + 0.09));
+      for (const jy of [5.1, 7.9]) {
+        g.add(box(0.16, 0.22, 0.1, M.metalGalv, 1.72, jy, z0 + 0.1));
+        g.add(box(0.1, 0.14, 0.02, M.blackMetal, 1.72, jy, z0 + 0.16));
+      }
+      g.add(cable([-4, 6.32, z0 + 0.12], [4, 6.38, z0 + 0.12], 0.22, 0.01));
+      g.add(cable([-4, 7.05, z0 + 0.12], [4, 7, z0 + 0.12], 0.22, 8e-3));
+      g.add(cable([1.72, 6.6, z0 + 0.12], [3.4, 8.2, z0 + 0.12], 0.16, 7e-3));
       const dish = new Group();
       dish.position.set(-3.25, 8.15, z0 + 0.28);
       g.add(dish);
@@ -37624,11 +37642,11 @@ void main() {
         st.position.set(ax + 0.3, ay - 1.9, z0 + 0.036);
         g.add(st);
       }
-      for (const [px3, pw] of [[0.86, 0.1], [1.32, 0.085], [2.42, 0.095]]) {
-        g.add(cyl(pw, pw * 0.78, pw * 1.4, M.metalRust, 8).translateX(px3).translateY(4.49).translateZ(z0 + 0.13));
+      for (const [px3, pw] of [[-0.35, 0.095], [0.38, 0.085], [1.05, 0.095]]) {
+        g.add(cyl(pw, pw * 0.78, pw * 1.4, M.metalRust, 8).translateX(px3).translateY(4.4975 + pw * 0.7).translateZ(z0 + 0.1));
         for (let k = 0; k < 3; k++) {
           const leaf = new Mesh(new SphereGeometry(pw * (0.9 + k * 0.15), 9, 7), M.fabricGreen);
-          leaf.position.set(px3 + (k - 1) * pw * 0.5, 4.52 + pw * (1.5 + k * 0.35), z0 + 0.13);
+          leaf.position.set(px3 + (k - 1) * pw * 0.5, 4.4975 + pw * (1.42 + k * 0.25), z0 + 0.1);
           leaf.scale.y = 0.75;
           g.add(leaf);
         }
@@ -38247,6 +38265,10 @@ void main() {
     const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 3.46, x1: 4.54, y0: 0, y1: 2.3 }]);
     back.position.set(cx, 0, z0);
     g.add(back);
+    g.add(box(0.06, 2.3, 0.16, M.woodDark, -0.55, 1.15, z0));
+    g.add(box(0.06, 2.3, 0.16, M.woodDark, 0.55, 1.15, z0));
+    g.add(box(1.16, 0.06, 0.16, M.woodDark, 0, 2.31, z0));
+    g.add(box(1.14, 0.026, 0.22, M.concreteDark, 0, 0.013, z0));
     W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
     W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
     W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
@@ -38335,8 +38357,10 @@ void main() {
     neon.rotation.y = 0.35;
     g.add(neon);
     g.add(box(1, 0.5, 0.06, M.woodBlack, -6.2, 3.35, 6.24));
-    const neonArm = box(1.6, 0.05, 0.05, M.metalRust, -6.9, 4.2, 6.05);
-    g.add(neonArm);
+    for (const by of [3.2, 3.5]) {
+      g.add(box(0.05, 0.05, 0.28, M.metalRust, -6.2, by, 6.12));
+    }
+    g.add(box(0.12, 0.42, 0.04, M.metalRust, -6.2, 3.35, 6.02));
     W.animators.push((t) => {
       const f = !W.reduceFlashes && Math.sin(t * 23) * Math.sin(t * 7.3) > 0.82 ? 0.15 : 1;
       neonMat.color.setRGB(1.25 * f, 1 * f, 1 * f);
@@ -38758,7 +38782,7 @@ void main() {
   // src/world/stairs.js
   function buildStairs(W) {
     const { room: { x0, x1, z0, z1, h }, rise: rise2, run: run2, count: count2, bottom: bottom2, top: top2, landing: landing3, topLanding: topLanding2, well: well2 } = StairSpec;
-    const [lower2] = StairSpec.flights;
+    const [lower2, upper2] = StairSpec.flights;
     const g = new Group();
     W.root.add(g);
     const cx = (x0 + x1) / 2;
@@ -38786,25 +38810,37 @@ void main() {
     const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }]);
     north.position.set(cx, 0, z0);
     g.add(north);
-    const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 1.26, x1: 2.34, y0: 0, y1: 2.3 }, { x0: 0.25, x1: 1.25, y0: top2, y1: top2 + 2.25 }]);
+    const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 1.26, x1: 2.34, y0: 0, y1: 2.3 }, { x0: 0.25, x1: 1.25, y0: top2, y1: top2 + 2.2 }]);
     south.position.set(cx, 0, z1);
     south.rotation.y = Math.PI;
     g.add(south);
+    g.add(box(0.06, 2.2, 0.16, M.concreteDark, 0.52, top2 + 1.1, z1));
+    g.add(box(0.06, 2.2, 0.16, M.concreteDark, 1.58, top2 + 1.1, z1));
+    g.add(box(1.12, 0.06, 0.16, M.concreteDark, 1.05, top2 + 2.2, z1));
+    g.add(box(1.1, 0.026, 0.22, M.concreteDark, 1.05, top2 + 8e-3, z1));
     const win = makeWindow(W, { x: 0, y: 3.1, z: z0 + 0.02, w: 1.2, h: 1.8, bars: 2, ry: 0, frameMat: M.metalDark, glassMat: M.glass });
     g.add(win.group);
+    const rearWall = new Mesh(planeGeo(5.4, 6.4), M.concreteDark);
+    rearWall.position.set(0, 3.8, z0 - 2.6);
+    g.add(rearWall);
+    for (const [rx, ry, rw, rh, col] of [[-1.1, 4.1, 0.85, 1.15, 6044704], [1.25, 3.6, 0.85, 1.15, 3294288]]) {
+      const rPane = new Mesh(new PlaneGeometry(rw, rh), new MeshBasicMaterial({ color: col }));
+      rPane.position.set(rx, ry, z0 - 2.58);
+      g.add(rPane);
+    }
     const stepNoseMat = new MeshStandardMaterial({ color: 7170656, metalness: 0.06, roughness: 0.88, envMapIntensity: 0.15 });
     const stepMatTop = M.floorTerrazzo.clone();
     stepMatTop.roughness = 0.9;
     stepMatTop.envMapIntensity = 0.08;
     const stepMatSide = M.concrete;
     function buildFlight(flight2) {
-      const { bottom: { z: startZ, y: startY }, top: { z: endZ }, dir, sideBounds: { x0: xa, x1: xb }, thin } = flight2;
+      const { bottom: { z: startZ, y: startY }, top: { z: endZ, y: endY }, dir, sideBounds: { x0: xa, x1: xb }, thin } = flight2;
       const w = xb - xa, cxA = (xa + xb) / 2;
       for (let i = 0; i < count2; i++) {
         const topY = startY + (i + 1) * rise2;
         const zc = startZ + dir * (i + 0.5) * run2;
         if (thin) {
-          const s = box(w, 0.2, run2 + 0.01, stepMatSide, cxA, topY - 0.1, zc);
+          const s = box(w, 0.18, run2 + 0.01, stepMatSide, cxA, topY - 0.09, zc);
           g.add(s);
           g.add(box(w, rise2, 0.035, stepMatSide, cxA, topY - rise2 / 2, zc + dir * (run2 / 2 - 0.02)));
         } else {
@@ -38818,9 +38854,16 @@ void main() {
         const nose = box(w + 0.03, 0.012, 0.035, stepNoseMat, cxA, topY + 0, zc + dir * (run2 / 2 - 0.01));
         g.add(nose);
       }
-      if (!thin) {
+      if (thin) {
+        const dz = Math.abs(endZ - startZ), dy = endY - startY;
+        const waistLen = Math.hypot(dz, dy) + 0.14;
+        const waist = box(w, 0.18, waistLen, stepMatSide);
+        waist.position.set(cxA, (startY + endY) / 2 - 0.12, (startZ + endZ) / 2);
+        waist.rotation.x = -Math.atan2(dy, dz);
+        g.add(waist);
+      } else {
         const len = Math.abs(endZ - startZ);
-        g.add(box(0.1, 2.2, len, M.concreteDark, xa - 0.05, 1.1, (startZ + endZ) / 2));
+        g.add(box(0.08, 1.9, len, M.concreteDark, xb + 0.04, 0.95, (startZ + endZ) / 2));
       }
     }
     for (const flight2 of StairSpec.flights) buildFlight(flight2);
@@ -38835,8 +38878,23 @@ void main() {
         (platform.z0 + platform.z1) / 2
       ));
     }
-    for (let i = 0; i < 7; i++) {
-      g.add(cyl(0.014, 0.014, 1, M.metalDark, 6).translateX(well2.x).translateY(top2 + 0.5).translateZ(well2.z0 + i * 0.42));
+    g.add(box(0.06, 1.6, 1.7, M.concreteDark, 0.17, 0.8, -5.75));
+    g.add(box(1.66, 2.46, 0.08, M.concreteDark, 0.97, 1.23, -3.45));
+    const spandrelShape = new Shape();
+    spandrelShape.moveTo(0, 0);
+    spandrelShape.lineTo(1.45, 0);
+    spandrelShape.lineTo(1.45, 1.6);
+    spandrelShape.lineTo(0, 2.46);
+    spandrelShape.closePath();
+    const spandrel = new Mesh(
+      new ExtrudeGeometry(spandrelShape, { depth: 0.06, bevelEnabled: false }),
+      M.concreteDark
+    );
+    spandrel.rotation.y = Math.PI / 2;
+    spandrel.position.set(0.14, 0, -3.45);
+    g.add(spandrel);
+    for (let i = 0; i < 4; i++) {
+      g.add(cyl(0.014, 0.014, 1, M.metalDark, 6).translateX(well2.x).translateY(top2 + 0.5).translateZ(well2.z0 + i * 0.3));
     }
     const wellRail = cyl(0.02, 0.02, well2.z1 - well2.z0 + 0.05, M.metalDark, 8);
     wellRail.rotation.x = Math.PI / 2;
@@ -38844,11 +38902,11 @@ void main() {
     g.add(wellRail);
     W.colliders.push(...StairSpec.colliders.map((bounds) => ({ ...bounds, enabled: true })));
     const railMat = M.metalDark;
-    const railStartY = lower2.bottom.y + 0.95;
-    const railEndY = landing3.y + 0.95;
-    const railStartZ = lower2.bottom.z - 0.15;
-    const railEndZ = lower2.top.z + 0.05;
-    for (const sx of [x0 + 0.09, x1 - 0.09]) {
+    const addFlightRail = (flight2, sx, { extendNorthLanding = false, joinTopWell = false } = {}) => {
+      const railStartY = flight2.bottom.y + 0.95;
+      const railEndY = flight2.top.y + 0.95;
+      const railStartZ = flight2.bottom.z + flight2.dir * 0.15;
+      const railEndZ = flight2.top.z - flight2.dir * 0.05;
       const slopePts = [];
       for (let i = 0; i < 5; i++) {
         const t = i / 4;
@@ -38858,16 +38916,28 @@ void main() {
         g.add(cyl(0.012, 0.012, 0.87, railMat, 6).translateX(sx).translateY(y - 0.435).translateZ(z));
       }
       const railPts = [
-        new Vector3(sx, railStartY - 0.064, railStartZ + 0.1),
+        new Vector3(sx, railStartY - 0.064, railStartZ - flight2.dir * 0.1),
         ...slopePts.slice(0, 4),
-        new Vector3(sx, railEndY - 0.09, railEndZ + 0.14),
-        new Vector3(sx, railEndY, railEndZ),
-        new Vector3(sx, railEndY, railEndZ - 0.18),
-        new Vector3(sx, railEndY, (railEndZ + landing3.z0) / 2),
-        new Vector3(sx, railEndY, landing3.z0 + 0.15)
+        new Vector3(sx, railEndY - 0.09, railEndZ - flight2.dir * 0.14),
+        new Vector3(sx, railEndY, railEndZ)
       ];
+      if (extendNorthLanding) {
+        railPts.push(
+          new Vector3(sx, railEndY, railEndZ - 0.18),
+          new Vector3(sx, railEndY, (railEndZ + landing3.z0) / 2),
+          new Vector3(sx, railEndY, landing3.z0 + 0.15)
+        );
+      } else if (joinTopWell) {
+        railPts.push(new Vector3(sx, top2 + 1, well2.z0));
+      } else {
+        railPts.push(new Vector3(sx, railEndY, railEndZ + flight2.dir * 0.08));
+      }
       g.add(tube(railPts, 0.02, railMat, 8));
-    }
+    };
+    addFlightRail(lower2, x0 + 0.09, { extendNorthLanding: true });
+    addFlightRail(lower2, lower2.sideBounds.x1 - 0.02);
+    addFlightRail(upper2, well2.x, { joinTopWell: true });
+    addFlightRail(upper2, x1 - 0.09);
     for (let i = 0; i < 10; i++) {
       const sw = rand(0.4, 0.95);
       const s = sticker("stain", sw, rand(0.5, 1.4), rand(0.2, 0.45));
@@ -38897,7 +38967,7 @@ void main() {
     const pipeMat = M.pipeRed;
     const pipeX = x0 + 0.065;
     const orangeMat = new MeshStandardMaterial({ color: 12872222, roughness: 0.55 });
-    for (const [yy, endZ] of [[2.72, -1.12], [2.55, -1.28]]) {
+    for (const [yy, endZ] of [[3.15, -1.12], [2.98, -1.28]]) {
       const hLen = endZ - (z0 + 0.02);
       const hp = cyl(0.03, 0.03, hLen, pipeMat, 10);
       hp.rotation.x = Math.PI / 2;
@@ -38965,26 +39035,39 @@ void main() {
       o.position.set(dx, 0.595, 0.16);
       sh.add(o);
     }
-    const leak = createLandingLeak(W, { x: -0.65, y: landing3.y + 1e-3, z: -5.9, ceilingY: h });
+    const leak = createLandingLeak(W, { x: -0.55, y: landing3.y + 1e-3, z: -6.1, ceilingY: h });
     g.add(leak.root);
     const b1 = cardboardBox(0.5, 0.4, 0.42);
-    b1.position.set(1.1, landing3.y, -4.95);
+    b1.position.set(1.35, landing3.y, -6.22);
     b1.rotation.y = 0.3;
     g.add(b1);
     const b2 = crate(0.44, 0.3, 0.34);
-    b2.position.set(-1.3, landing3.y, -5);
+    b2.position.set(0.55, landing3.y, -6.28);
     g.add(b2);
     const mopG = mop();
     mopG.position.set(1.35, 0, -1.5);
     mopG.rotation.z = 0.1;
     g.add(mopG);
-    const lampA = bulbLamp({ cord: 3.3, shade: false });
-    lampA.position.set(-1.1, 6.6, -2.1);
-    g.add(lampA);
-    g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.1, 6.58, -2.1));
+    const addWallCageLamp = (wallX, y, z, inwardDir) => {
+      const wg = new Group();
+      wg.position.set(wallX, y, z);
+      wg.add(box(0.025, 0.14, 0.12, M.metalDark, inwardDir * 0.012, 0, 0));
+      wg.add(box(0.24, 0.032, 0.032, M.metalDark, inwardDir * 0.13, 0.02, 0));
+      const hood = new Mesh(new CylinderGeometry(0.05, 0.14, 0.08, 12, 1, true), M.metalDark);
+      hood.material = hood.material.clone();
+      hood.material.side = DoubleSide;
+      hood.position.set(inwardDir * 0.25, -0.02, 0);
+      wg.add(hood);
+      const bulb = new Mesh(new SphereGeometry(0.035, 10, 8), M.bulb);
+      bulb.position.set(inwardDir * 0.25, -0.06, 0);
+      wg.add(bulb);
+      g.add(wg);
+      return wg;
+    };
+    addWallCageLamp(x0, 3.22, -2.6, 1);
     const la = W.addLight("stairs", (() => {
       const l = new PointLight(16760970, 10, 7.2, 2);
-      l.position.set(-1.1, 3.15, -2.1);
+      l.position.set(-1.4, 3.15, -2.6);
       l.castShadow = true;
       l.shadow.mapSize.set(1024, 1024);
       l.shadow.bias = -15e-4;
@@ -38992,28 +39075,20 @@ void main() {
       return l;
     })());
     W.flicker(la, { min: 0.35, max: 1, speed: 2.2, pattern: "bulb" });
-    W.animators.push((t) => {
-      const motion = W.reduceMotion ? 0 : Math.sin(t * 0.55);
-      lampA.rotation.z = motion * 0.03;
-      lampA.position.x = -1.1 + motion * 0.03;
-    });
-    const lampB = bulbLamp({ cord: 3.45, shade: false });
-    lampB.position.set(0.85, 6.6, -5.55);
-    g.add(lampB);
-    g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.85, 6.58, -5.55));
+    addWallCageLamp(x1, 3.06, -5.65, -1);
     const lb = W.addLight("stairs", (() => {
       const l = new PointLight(16756848, 5.5, 6.5, 2);
-      l.position.set(0.85, 3, -5.55);
+      l.position.set(1.4, 3, -5.65);
       return l;
     })());
     W.flicker(lb, { min: 0.75, max: 1, speed: 6, pattern: "soft" });
-    const lampC = bulbLamp({ cord: 1.05, shade: false });
-    lampC.position.set(0.2, 6.6, -2.3);
+    const lampC = bulbLamp({ cord: 0.95, shade: false });
+    lampC.position.set(0.95, 6.6, -1.55);
     g.add(lampC);
-    g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.2, 6.58, -2.3));
+    g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.95, 6.58, -1.55));
     W.addLight("stairs", (() => {
       const l = new PointLight(16764830, 6.5, 8, 2);
-      l.position.set(0.2, 5.4, -2.3);
+      l.position.set(0.95, 5.5, -1.55);
       return l;
     })());
     W.addLight("stairs", (() => {
@@ -39037,23 +39112,20 @@ void main() {
       l.position.set(0, 2, -3);
       return l;
     })());
-    const stepLight = bulbLamp({ cord: 2.85, shade: false });
-    stepLight.position.set(-1.2, 6.6, -3.4);
-    g.add(stepLight);
-    g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.2, 6.58, -3.4));
+    addWallCageLamp(x0, 2.45, -3.8, 1);
     W.addLight("stairs", (() => {
       const l = new PointLight(16760968, 2.8, 5.6, 2);
-      l.position.set(-1.2, 3.1, -3.4);
+      l.position.set(-1.42, 2.4, -3.8);
       return l;
     })());
     for (const [col, inten, dist, x, y, z] of [
       [16754264, 2.6, 2.4, 1.22, 1.92, -1.85],
       // lower entry mailboxes & first risers
-      [14180914, 2.4, 2.4, -1.28, 1.25, -3.75],
-      // lower flight west red fire pipes & treads
-      [8169144, 2.2, 2.1, -0.65, 2.42, -5.85],
+      [14180914, 2.4, 2.4, -1.1, 1.35, -3.45],
+      // lower west flight & red fire pipes
+      [8169144, 2.2, 2.1, -0.55, 2.42, -6.05],
       // mid-landing dripping leak bucket
-      [16755298, 2.8, 2.5, 1.02, 3.25, -4.15],
+      [16755298, 2.8, 2.5, 0.95, 3.25, -3.4],
       // upper flight mid-climb
       [16753754, 2.8, 2.5, 1.02, 4.78, -1.35]
       // top landing apartment threshold
@@ -40431,7 +40503,7 @@ void main() {
         return g;
       };
       this.stairGhost = mk(0.92);
-      this.stairGhost.position.set(0.4, 3.6, -2.4);
+      this.stairGhost.position.set(0.85, 3.6, -1.65);
       this.stairGhost.rotation.y = Math.PI;
       this.w.root.add(this.stairGhost);
       this.bedGhost = mk(0.96);
@@ -42034,7 +42106,7 @@ void main() {
     { d: 7, from: [2.6, 1.7, 8.5], to: [1.3, 1.62, 6.4], look: [0.4, 1.9, 5.6] },
     { d: 8, from: [-0.2, 1.66, 5.4], to: [-1, 1.55, 3.2], look: [-1.6, 1.35, 0.4] },
     { d: 6, from: [0.35, 1.35, 2.6], to: [0.1, 1.3, 2.35], look: [-0.7, 1.2, 2.9] },
-    { d: 7, from: [0.2, 0.62, -1.15], to: [0.35, 1.55, -1.5], look: [0.7, 3.9, -4.2] },
+    { d: 7, from: [-0.75, 1.05, -1.25], to: [-0.9, 1.75, -1.85], look: [0.65, 3.7, -3.5] },
     { d: 8, from: [-0.7, 5.15, 2.35], to: [-1.55, 5.05, 1.55], look: [-3.7, 4.75, 0.1], title: ["\u4E09\u6A13", "THE THIRD FLOOR"] },
     { d: 7, from: [3.25, 5.5, 4.7], to: [2.7, 5.35, 4], look: [2.45, 4.9, 3.1] },
     { d: 6.5, from: [0.4, 5.2, 4.15], to: [0.4, 5.2, 4.95], look: [0.5, 5.05, 6.2] },

@@ -14,7 +14,7 @@ export { StairSpec } from './stair-spec.js';
 
 export function buildStairs(W) {
   const { room: { x0, x1, z0, z1, h }, rise, run, count, bottom, top, landing, topLanding, well } = StairSpec;
-  const [lower] = StairSpec.flights;
+  const [lower, upper] = StairSpec.flights;
   const g = new THREE.Group(); W.root.add(g);
   const cx = (x0 + x1) / 2;
 
@@ -38,15 +38,26 @@ export function buildStairs(W) {
   const north = wallGroup(x1 - x0, h, M.concreteDark, [{ x0: 1.2, x1: 2.4, y0: 3.1, y1: 4.9 }]);
   north.position.set(cx, 0, z0); g.add(north);
 
-  // south wall: opening to shop + apartment door above
-  const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 1.26, x1: 2.34, y0: 0, y1: 2.3 }, { x0: 0.25, x1: 1.25, y0: top, y1: top + 2.25 }]);
+  // south wall: opening to shop + apartment door above (aligned with apartment 2.20m head height)
+  const south = wallGroup(x1 - x0, h, M.concrete, [{ x0: 1.26, x1: 2.34, y0: 0, y1: 2.3 }, { x0: 0.25, x1: 1.25, y0: top, y1: top + 2.20 }]);
   south.position.set(cx, 0, z1);
   south.rotation.y = Math.PI;
   g.add(south);
+  // solid reveal jambs, head soffit & threshold stone bridging stairs topLanding and apartment entry
+  g.add(box(0.06, 2.20, 0.16, M.concreteDark, 0.52, top + 1.10, z1));
+  g.add(box(0.06, 2.20, 0.16, M.concreteDark, 1.58, top + 1.10, z1));
+  g.add(box(1.12, 0.06, 0.16, M.concreteDark, 1.05, top + 2.20, z1));
+  g.add(box(1.10, 0.026, 0.22, M.concreteDark, 1.05, top + 0.008, z1));
 
-  // window + glass
+  // window + glass + dim rear tenement exterior silhouette beyond north wall
   const win = makeWindow(W, { x: 0, y: 3.1, z: z0 + 0.02, w: 1.2, h: 1.8, bars: 2, ry: 0, frameMat: M.metalDark, glassMat: M.glass });
   g.add(win.group);
+  const rearWall = new THREE.Mesh(planeGeo(5.4, 6.4), M.concreteDark);
+  rearWall.position.set(0, 3.8, z0 - 2.6); g.add(rearWall);
+  for (const [rx, ry, rw, rh, col] of [[-1.1, 4.1, 0.85, 1.15, 0x5c3c20], [1.25, 3.6, 0.85, 1.15, 0x324450]]) {
+    const rPane = new THREE.Mesh(new THREE.PlaneGeometry(rw, rh), new THREE.MeshBasicMaterial({ color: col }));
+    rPane.position.set(rx, ry, z0 - 2.58); g.add(rPane);
+  }
 
   // ---------------------------------------------------------------- stairs
   // matte metal nosing: the polished M.metalRust strip was catching the bulb as a blown white line
@@ -56,14 +67,13 @@ export function buildStairs(W) {
   stepMatTop.roughness = 0.9; stepMatTop.envMapIntensity = 0.08;
   const stepMatSide = M.concrete;
   function buildFlight(flight) {
-    const { bottom: { z: startZ, y: startY }, top: { z: endZ }, dir, sideBounds: { x0: xa, x1: xb }, thin } = flight;
+    const { bottom: { z: startZ, y: startY }, top: { z: endZ, y: endY }, dir, sideBounds: { x0: xa, x1: xb }, thin } = flight;
     const w = xb - xa, cxA = (xa + xb) / 2;
     for (let i = 0; i < count; i++) {
       const topY = startY + (i + 1) * rise;
       const zc = startZ + dir * (i + 0.5) * run;
       if (thin) {
-        // suspended concrete tread on a steel stringer (upper flight)
-        const s = box(w, 0.2, run + 0.01, stepMatSide, cxA, topY - 0.1, zc);
+        const s = box(w, 0.18, run + 0.01, stepMatSide, cxA, topY - 0.09, zc);
         g.add(s);
         g.add(box(w, rise, 0.035, stepMatSide, cxA, topY - rise / 2, zc + dir * (run / 2 - 0.02)));
       } else {
@@ -72,27 +82,51 @@ export function buildStairs(W) {
         const s = box(w, height, run + 0.01, stepMatSide, cxA, base + height / 2, zc);
         g.add(s);
       }
-      // the tread plate used to have its top face exactly coplanar with the structural step
-      // box below it — that is what flickered under your feet while walking; keep it 4 mm proud
+      // Keep tread proud by 4 mm so walking never shows coplanar z-fighting with step structural slabs.
       const tread = box(w + 0.02, 0.03, run + 0.02, stepMatTop, cxA, topY - 0.011, zc);
       g.add(tread);
       const nose = box(w + 0.03, 0.012, 0.035, stepNoseMat, cxA, topY + 0.0, zc + dir * (run / 2 - 0.01));
       g.add(nose);
     }
-    if (!thin) {
+    if (thin) {
+      // Continuous sloped reinforced-concrete waist slab beneath upper treads.
+      const dz = Math.abs(endZ - startZ), dy = endY - startY;
+      const waistLen = Math.hypot(dz, dy) + 0.14;
+      const waist = box(w, 0.18, waistLen, stepMatSide);
+      waist.position.set(cxA, (startY + endY) / 2 - 0.12, (startZ + endZ) / 2);
+      waist.rotation.x = -Math.atan2(dy, dz);
+      g.add(waist);
+    } else {
       const len = Math.abs(endZ - startZ);
-      g.add(box(0.1, 2.2, len, M.concreteDark, xa - 0.05, 1.1, (startZ + endZ) / 2));
+      g.add(box(0.08, 1.9, len, M.concreteDark, xb + 0.04, 0.95, (startZ + endZ) / 2));
     }
   }
-  // Two flights share the north landing, with the upper flight returning along the east side.
+  // Disjoint dog-leg flights share the north landing without overlapping overhead.
   for (const flight of StairSpec.flights) buildFlight(flight);
   for (const platform of [landing, topLanding]) {
     g.add(box(platform.x1 - platform.x0, platform.thickness, platform.z1 - platform.z0, M.floorTerrazzo,
       (platform.x0 + platform.x1) / 2, platform.y - platform.thickness / 2, (platform.z0 + platform.z1) / 2));
   }
-  // railing around the open well
-  for (let i = 0; i < 7; i++) {
-    g.add(cyl(0.014, 0.014, 1.0, M.metalDark, 6).translateX(well.x).translateY(top + 0.5).translateZ(well.z0 + i * 0.42));
+  // Enclosed utility niche beneath the north under-landing & low-clearance upper-flight soffit.
+  g.add(box(0.06, 1.60, 1.70, M.concreteDark, 0.17, 0.80, -5.75));
+  g.add(box(1.66, 2.46, 0.08, M.concreteDark, 0.97, 1.23, -3.45));
+  const spandrelShape = new THREE.Shape();
+  spandrelShape.moveTo(0, 0);
+  spandrelShape.lineTo(1.45, 0);
+  spandrelShape.lineTo(1.45, 1.60);
+  spandrelShape.lineTo(0, 2.46);
+  spandrelShape.closePath();
+  const spandrel = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(spandrelShape, { depth: 0.06, bevelEnabled: false }),
+    M.concreteDark,
+  );
+  spandrel.rotation.y = Math.PI / 2;
+  spandrel.position.set(0.14, 0, -3.45);
+  g.add(spandrel);
+
+  // Railing around the top landing open well.
+  for (let i = 0; i < 4; i++) {
+    g.add(cyl(0.014, 0.014, 1.0, M.metalDark, 6).translateX(well.x).translateY(top + 0.5).translateZ(well.z0 + i * 0.30));
   }
   // Use position.set + rotation so local axes are not rotated before world translation.
   const wellRail = cyl(0.02, 0.02, well.z1 - well.z0 + 0.05, M.metalDark, 8);
@@ -101,16 +135,15 @@ export function buildStairs(W) {
   g.add(wellRail);
 
   // Clone the shared shell, well and clutter bounds; runtime collider state stays local to this world.
-  // Smooth ramps are handled by groundAt using the same StairSpec.
   W.colliders.push(...StairSpec.colliders.map(bounds => ({ ...bounds, enabled: true })));
 
-  // handrail on flight 1 + landing
+  // Continuous tubular steel handrails on both sides of lower and upper flights.
   const railMat = M.metalDark;
-  const railStartY = lower.bottom.y + 0.95;
-  const railEndY = landing.y + 0.95;
-  const railStartZ = lower.bottom.z - 0.15;
-  const railEndZ = lower.top.z + 0.05;
-  for (const sx of [x0 + 0.09, x1 - 0.09]) {
+  const addFlightRail = (flight, sx, { extendNorthLanding = false, joinTopWell = false } = {}) => {
+    const railStartY = flight.bottom.y + 0.95;
+    const railEndY = flight.top.y + 0.95;
+    const railStartZ = flight.bottom.z + flight.dir * 0.15;
+    const railEndZ = flight.top.z - flight.dir * 0.05;
     const slopePts = [];
     for (let i = 0; i < 5; i++) {
       const t = i / 4;
@@ -119,18 +152,29 @@ export function buildStairs(W) {
       slopePts.push(new THREE.Vector3(sx, y, z));
       g.add(cyl(0.012, 0.012, 0.87, railMat, 6).translateX(sx).translateY(y - 0.435).translateZ(z));
     }
-    // Keep sloped control points collinear so the rail tracks every post cleanly into the landing.
     const railPts = [
-      new THREE.Vector3(sx, railStartY - 0.064, railStartZ + 0.1),
+      new THREE.Vector3(sx, railStartY - 0.064, railStartZ - flight.dir * 0.1),
       ...slopePts.slice(0, 4),
-      new THREE.Vector3(sx, railEndY - 0.09, railEndZ + 0.14),
+      new THREE.Vector3(sx, railEndY - 0.09, railEndZ - flight.dir * 0.14),
       new THREE.Vector3(sx, railEndY, railEndZ),
-      new THREE.Vector3(sx, railEndY, railEndZ - 0.18),
-      new THREE.Vector3(sx, railEndY, (railEndZ + landing.z0) / 2),
-      new THREE.Vector3(sx, railEndY, landing.z0 + 0.15),
     ];
+    if (extendNorthLanding) {
+      railPts.push(
+        new THREE.Vector3(sx, railEndY, railEndZ - 0.18),
+        new THREE.Vector3(sx, railEndY, (railEndZ + landing.z0) / 2),
+        new THREE.Vector3(sx, railEndY, landing.z0 + 0.15),
+      );
+    } else if (joinTopWell) {
+      railPts.push(new THREE.Vector3(sx, top + 1.0, well.z0));
+    } else {
+      railPts.push(new THREE.Vector3(sx, railEndY, railEndZ + flight.dir * 0.08));
+    }
     g.add(tube(railPts, 0.02, railMat, 8));
-  }
+  };
+  addFlightRail(lower, x0 + 0.09, { extendNorthLanding: true });
+  addFlightRail(lower, lower.sideBounds.x1 - 0.02);
+  addFlightRail(upper, well.x, { joinTopWell: true });
+  addFlightRail(upper, x1 - 0.09);
 
   // ---------------------------------------------------------------- grime & details
   // the south wall of the stairwell carries the ground-floor doorway, so decals are placed only
@@ -155,7 +199,7 @@ export function buildStairs(W) {
   const pipeMat = M.pipeRed;
   const pipeX = x0 + 0.065;
   const orangeMat = new THREE.MeshStandardMaterial({ color: 0xc46a1e, roughness: 0.55 });
-  for (const [yy, endZ] of [[2.72, -1.12], [2.55, -1.28]]) {
+  for (const [yy, endZ] of [[3.15, -1.12], [2.98, -1.28]]) {
     const hLen = endZ - (z0 + 0.02);
     const hp = cyl(0.03, 0.03, hLen, pipeMat, 10);
     hp.rotation.x = Math.PI / 2;
@@ -226,47 +270,56 @@ export function buildStairs(W) {
     o.position.set(dx, 0.595, 0.16); sh.add(o);
   }
 
-  // Keep the bucket on the clear landing, outside the upper treads and the walking route.
-  const leak = createLandingLeak(W, { x: -.65, y: landing.y + .001, z: -5.9, ceilingY: h });
+  // Keep the bucket on the clear north landing margin, outside the U-turn walking route.
+  const leak = createLandingLeak(W, { x: -0.55, y: landing.y + 0.001, z: -6.10, ceilingY: h });
   g.add(leak.root);
 
-  // boxes / clutter on landing
-  const b1 = cardboardBox(0.5, 0.4, 0.42); b1.position.set(1.1, landing.y, -4.95); b1.rotation.y = 0.3; g.add(b1);
-  const b2 = crate(0.44, 0.3, 0.34); b2.position.set(-1.3, landing.y, -5.0); g.add(b2);
+  // boxes / clutter tucked north of the U-turn landing lane
+  const b1 = cardboardBox(0.5, 0.4, 0.42); b1.position.set(1.35, landing.y, -6.22); b1.rotation.y = 0.3; g.add(b1);
+  const b2 = crate(0.44, 0.3, 0.34); b2.position.set(0.55, landing.y, -6.28); g.add(b2);
   const mopG = mop(); mopG.position.set(1.35, 0, -1.5); mopG.rotation.z = 0.1; g.add(mopG);
 
   // ---------------------------------------------------------------- lights
-  const lampA = bulbLamp({ cord: 3.30, shade: false });
-  lampA.position.set(-1.1, 6.6, -2.1); g.add(lampA);
-  g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.1, 6.58, -2.1));
+  // Wall-mounted cage fixtures replace 3+ m hanging wires across the open shaft.
+  const addWallCageLamp = (wallX, y, z, inwardDir) => {
+    const wg = new THREE.Group();
+    wg.position.set(wallX, y, z);
+    wg.add(box(0.025, 0.14, 0.12, M.metalDark, inwardDir * 0.012, 0, 0));
+    wg.add(box(0.24, 0.032, 0.032, M.metalDark, inwardDir * 0.13, 0.02, 0));
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 0.08, 12, 1, true), M.metalDark);
+    hood.material = hood.material.clone();
+    hood.material.side = THREE.DoubleSide;
+    hood.position.set(inwardDir * 0.25, -0.02, 0);
+    wg.add(hood);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M.bulb);
+    bulb.position.set(inwardDir * 0.25, -0.06, 0);
+    wg.add(bulb);
+    g.add(wg);
+    return wg;
+  };
+
+  addWallCageLamp(x0, 3.22, -2.6, 1);
   const la = W.addLight('stairs', (() => {
     const l = new THREE.PointLight(0xffc08a, 10, 7.2, 2);
-    l.position.set(-1.1, 3.15, -2.1);
+    l.position.set(-1.40, 3.15, -2.6);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0015; l.shadow.normalBias = 0.02;
     return l;
   })());
   W.flicker(la, { min: 0.35, max: 1, speed: 2.2, pattern: 'bulb' });
-  W.animators.push((t) => {
-    const motion = W.reduceMotion ? 0 : Math.sin(t * 0.55);
-    lampA.rotation.z = motion * 0.03;
-    lampA.position.x = -1.1 + motion * 0.03;
-  });
 
-  const lampB = bulbLamp({ cord: 3.45, shade: false });
-  lampB.position.set(0.85, 6.6, -5.55); g.add(lampB);
-  g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.85, 6.58, -5.55));
+  addWallCageLamp(x1, 3.06, -5.65, -1);
   const lb = W.addLight('stairs', (() => {
     const l = new THREE.PointLight(0xffb070, 5.5, 6.5, 2);
-    l.position.set(0.85, 3.0, -5.55); return l;
+    l.position.set(1.40, 3.00, -5.65); return l;
   })());
   W.flicker(lb, { min: 0.75, max: 1, speed: 6, pattern: 'soft' });
 
-  const lampC = bulbLamp({ cord: 1.05, shade: false });
-  lampC.position.set(0.2, 6.6, -2.3); g.add(lampC);
-  g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.2, 6.58, -2.3));
+  const lampC = bulbLamp({ cord: 0.95, shade: false });
+  lampC.position.set(0.95, 6.6, -1.55); g.add(lampC);
+  g.add(box(0.14, 0.06, 0.14, M.metalDark, 0.95, 6.58, -1.55));
   W.addLight('stairs', (() => {
     const l = new THREE.PointLight(0xffcf9e, 6.5, 8, 2);
-    l.position.set(0.2, 5.4, -2.3); return l;
+    l.position.set(0.95, 5.5, -1.55); return l;
   })());
 
   W.addLight('stairs', (() => {
@@ -290,19 +343,17 @@ export function buildStairs(W) {
     const l = new THREE.PointLight(0x444c48, 0.5, 7, 2);
     l.position.set(0, 2.0, -3.0); return l;
   })());
-  const stepLight = bulbLamp({ cord: 2.85, shade: false });
-  stepLight.position.set(-1.2, 6.6, -3.4); g.add(stepLight);
-  g.add(box(0.14, 0.06, 0.14, M.metalDark, -1.2, 6.58, -3.4));
+  addWallCageLamp(x0, 2.45, -3.8, 1);
   W.addLight('stairs', (() => {
     const l = new THREE.PointLight(0xffc088, 2.8, 5.6, 2);
-    l.position.set(-1.2, 3.1, -3.4); return l;
+    l.position.set(-1.42, 2.40, -3.8); return l;
   })());
   // Tight localized practical pools highlighting stairs landmarks within the 14-light budget.
   for (const [col, inten, dist, x, y, z] of [
     [0xffa658, 2.6, 2.4, 1.22, 1.92, -1.85],   // lower entry mailboxes & first risers
-    [0xd86232, 2.4, 2.4, -1.28, 1.25, -3.75], // lower flight west red fire pipes & treads
-    [0x7ca6b8, 2.2, 2.1, -0.65, 2.42, -5.85], // mid-landing dripping leak bucket
-    [0xffaa62, 2.8, 2.5, 1.02, 3.25, -4.15],  // upper flight mid-climb
+    [0xd86232, 2.4, 2.4, -1.10, 1.35, -3.45], // lower west flight & red fire pipes
+    [0x7ca6b8, 2.2, 2.1, -0.55, 2.42, -6.05], // mid-landing dripping leak bucket
+    [0xffaa62, 2.8, 2.5, 0.95, 3.25, -3.40],  // upper flight mid-climb
     [0xffa45a, 2.8, 2.5, 1.02, 4.78, -1.35],  // top landing apartment threshold
   ]) {
     W.addLight('stairs', (() => {

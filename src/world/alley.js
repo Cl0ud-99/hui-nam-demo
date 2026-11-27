@@ -138,12 +138,12 @@ export function buildAlley(W) {
 
   // window assemblies sitting on the facade (clear of doorway openings & lower skirt rail)
   const winPos = [
-    [-5.1, 1.72, 0.9, 1.25, true],
-    [-7.3, 4.7, 1.05, 1.55, true], [-5.3, 4.7, 1.1, 1.6, false],
-    [5.15, 1.72, 0.92, 1.25, false],
-    [5.2, 4.7, 1.1, 1.6, true], [7.3, 4.7, 1.05, 1.55, false],
+    [-5.1, 1.72, 0.9, 1.25, true, false],
+    [-7.3, 4.7, 1.05, 1.55, true, false], [-5.3, 4.7, 1.1, 1.6, false, true],
+    [5.15, 1.72, 0.92, 1.25, false, true],
+    [5.2, 4.7, 1.1, 1.6, true, false], [7.3, 4.7, 1.05, 1.55, false, true],
   ];
-  for (const [wx, wy, ww, wh, boarded] of winPos) {
+  for (const [wx, wy, ww, wh, boarded, litWin] of winPos) {
     const dark = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), new THREE.MeshStandardMaterial({ color: 0x080a0c, roughness: 0.35, metalness: 0.2 }));
     dark.position.set(wx, wy, z0 + 0.02); g.add(dark);
     const fr = new THREE.Group(); fr.position.set(wx, wy, z0 + 0.04); g.add(fr);
@@ -157,22 +157,15 @@ export function buildAlley(W) {
       board.rotation.z = rand(-0.06, 0.06); g.add(board);
       const board2 = box(ww * 0.8, wh * 0.22, 0.025, M.woodRaw, wx, wy - wh * 0.28, z0 + 0.09);
       board2.rotation.z = rand(-0.05, 0.05); g.add(board2);
-    } else {
-      // dim interior glow behind some windows
-      if (Math.random() < 0.45) {
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(ww * 0.7, wh * 0.7),
-          new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.34, 0.16) }));
-        glow.position.set(wx, wy, z0 + 0.03); g.add(glow);
-      }
+    } else if (litWin) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww * 0.86, wh * 0.86), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.38, 0.2) }));
+      pane.position.set(wx, wy, z0 + 0.028); g.add(pane);
+    } else if (Math.random() < 0.45) {
+      // dim interior glow behind some unlit windows
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(ww * 0.7, wh * 0.7),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.34, 0.16) }));
+      glow.position.set(wx, wy, z0 + 0.03); g.add(glow);
     }
-  }
-  // a few warm lit windows for depth
-  for (const [wx, wy, ww, wh] of [[7.3, 4.7, 1.05, 1.55], [-5.3, 4.7, 1.1, 1.6], [5.15, 1.72, 0.92, 1.25]]) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww * 0.86, wh * 0.86), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.38, 0.2) }));
-    pane.position.set(wx, wy, z0 + 0.028); g.add(pane);
-    const pf = new THREE.Group(); pf.position.set(wx, wy, z0 + 0.05); g.add(pf);
-    for (const s of [-1, 1]) pf.add(box(0.07, wh + 0.06, 0.1, M.metalDark, s * ww / 2, 0, 0));
-    for (const s of [-1, 1]) pf.add(box(ww + 0.06, 0.07, 0.1, M.metalDark, 0, s * wh / 2, 0));
   }
 
   // ---------------------------------------------------------------- shop building facade above the shopfront
@@ -260,15 +253,15 @@ export function buildAlley(W) {
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 0.3, 0.14) }));
     neonTube.position.set(0, 4.02, z0 + 0.46); g.add(neonTube);
     for (const s2 of [-1, 1]) {
-      const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.24, 0.12) }));
-      t2.position.set(s2 * 3.2, 4.02, z0 - 0.02); g.add(t2);
+      const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.44), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.24, 0.12) }));
+      t2.position.set(s2 * 3.2, 4.02, z0 + 0.24); g.add(t2);
     }
 
-    // ---- tiled wainscot + notices under the windows
+    // ---- tiled wainscot + notices under the windows (clear of the shop sign backing x=-2.87..+0.17)
     const wain = new THREE.Mesh(planeGeo(bx * 2 - 0.08, 1.02), M.tileWallDirty);
     wain.position.set(0, 3.86, z0 + 0.028); g.add(wain);
     g.add(box(bx * 2, 0.06, 0.13, M.concreteDark, 0, 4.38, z0 + 0.05));
-    for (const [px2, py2, pw, ph, art] of [[-2.62, 3.95, 0.44, 0.6, T.art.notice], [-2.02, 3.9, 0.36, 0.5, T.art.talisman], [2.72, 3.96, 0.42, 0.56, T.art.poster_buddha]]) {
+    for (const [px2, py2, pw, ph, art] of [[-3.45, 3.88, 0.44, 0.6, T.art.notice], [1.85, 3.92, 0.36, 0.5, T.art.talisman], [2.72, 3.96, 0.42, 0.56, T.art.poster_buddha]]) {
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: art, roughness: 1, transparent: true }));
       pm.position.set(px2, py2, z0 + 0.05); g.add(pm);
     }
@@ -284,15 +277,38 @@ export function buildAlley(W) {
       }
     }
 
-    // ---- services: conduit, junction boxes, cables, satellite dish
-    g.add(cyl(0.024, 0.024, fh - 0.4, M.metalGalv, 6).translateX(-0.35).translateY(baseY + fh / 2 - 0.1).translateZ(z0 + 0.09));
-    for (const jy of [5.1, 7.9]) {
-      g.add(box(0.16, 0.22, 0.1, M.metalGalv, -0.35, jy, z0 + 0.1));
-      g.add(box(0.1, 0.14, 0.02, M.blackMetal, -0.35, jy, z0 + 0.16));
+    // ---- upper-storey (3F/4F) recessed residential windows aligned behind laundry poles & AC units
+    for (const [wx, wy, ww, wh, warm] of [
+      [-1.5, 8.15, 1.35, 1.22, false],
+      [0.85, 8.15, 1.35, 1.22, true],
+      [-1.5, 10.42, 1.35, 1.10, false],
+      [2.15, 10.42, 1.35, 1.10, false],
+    ]) {
+      const uPane = new THREE.Mesh(
+        new THREE.PlaneGeometry(ww, wh),
+        warm
+          ? new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 0.20, 0.10) })
+          : new THREE.MeshStandardMaterial({ color: 0x080a0c, roughness: 0.4, metalness: 0.15 }),
+      );
+      uPane.position.set(wx, wy, z0 + 0.032); g.add(uPane);
+      const uf = new THREE.Group(); uf.position.set(wx, wy, z0 + 0.04); g.add(uf);
+      for (const s2 of [-1, 1]) {
+        uf.add(box(0.06, wh + 0.08, 0.09, M.metalDark, s2 * ww / 2, 0, 0));
+        uf.add(box(ww + 0.08, 0.06, 0.09, M.metalDark, 0, s2 * wh / 2, 0));
+      }
+      uf.add(box(ww + 0.18, 0.055, 0.18, M.concreteDark, 0, -wh / 2 - 0.055, 0.045));
+      for (let i = -2; i <= 2; i++) uf.add(box(0.016, wh, 0.016, M.metalRust, i * (ww * 0.2), 0, 0.02));
     }
-    g.add(cable([-4.0, 5.62, z0 + 0.12], [4.0, 5.72, z0 + 0.12], 0.22, 0.01));
-    g.add(cable([-4.0, 7.35, z0 + 0.12], [4.0, 7.28, z0 + 0.12], 0.3, 0.008));
-    g.add(cable([-0.3, 6.6, z0 + 0.12], [3.4, 8.2, z0 + 0.12], 0.16, 0.007));
+
+    // ---- services: conduit on east pier (x=1.72, clear of winA), junction boxes, high cables, satellite dish
+    g.add(cyl(0.024, 0.024, fh - 0.4, M.metalGalv, 6).translateX(1.72).translateY(baseY + fh / 2 - 0.1).translateZ(z0 + 0.09));
+    for (const jy of [5.1, 7.9]) {
+      g.add(box(0.16, 0.22, 0.1, M.metalGalv, 1.72, jy, z0 + 0.1));
+      g.add(box(0.1, 0.14, 0.02, M.blackMetal, 1.72, jy, z0 + 0.16));
+    }
+    g.add(cable([-4.0, 6.32, z0 + 0.12], [4.0, 6.38, z0 + 0.12], 0.22, 0.01));
+    g.add(cable([-4.0, 7.05, z0 + 0.12], [4.0, 7.00, z0 + 0.12], 0.22, 0.008));
+    g.add(cable([1.72, 6.6, z0 + 0.12], [3.4, 8.2, z0 + 0.12], 0.16, 0.007));
     // satellite dish
     const dish = new THREE.Group(); dish.position.set(-3.25, 8.15, z0 + 0.28); g.add(dish);
     const dm = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), M.metalGalv);
@@ -324,12 +340,12 @@ export function buildAlley(W) {
       st.position.set(ax + 0.3, ay - 1.9, z0 + 0.036); g.add(st);
     }
 
-    // ---- potted plants on the wide sill
-    for (const [px3, pw] of [[0.86, 0.1], [1.32, 0.085], [2.42, 0.095]]) {
-      g.add(cyl(pw, pw * 0.78, pw * 1.4, M.metalRust, 8).translateX(px3).translateY(4.49).translateZ(z0 + 0.13));
+    // ---- potted plants seated directly atop winA's projecting concrete sill (x=-0.74..1.44, top y=4.4975)
+    for (const [px3, pw] of [[-0.35, 0.095], [0.38, 0.085], [1.05, 0.095]]) {
+      g.add(cyl(pw, pw * 0.78, pw * 1.4, M.metalRust, 8).translateX(px3).translateY(4.4975 + pw * 0.7).translateZ(z0 + 0.10));
       for (let k = 0; k < 3; k++) {
         const leaf = new THREE.Mesh(new THREE.SphereGeometry(pw * (0.9 + k * 0.15), 9, 7), M.fabricGreen);
-        leaf.position.set(px3 + (k - 1) * pw * 0.5, 4.52 + pw * (1.5 + k * 0.35), z0 + 0.13);
+        leaf.position.set(px3 + (k - 1) * pw * 0.5, 4.4975 + pw * (1.42 + k * 0.25), z0 + 0.10);
         leaf.scale.y = 0.75; g.add(leaf);
       }
     }

@@ -73,7 +73,7 @@ async function walkInPage({pauseEnding=false,radioClue=false,inspectPhoto=false,
   key('KeyW',false);failures.push({label,target:[x,z],pos:player.pos.toArray()});log('stuck '+label);return false;
  };
  // The route uses the physical corridor and the full U-shaped staircase.
- const route=[[-1,9,'alley'],[1.17,7,'shop approach'],[1.17,5,'shop inside'],[1.3,4.2,'shop aisle'],[1.3,1.5,'past counter'],[0,1.5,'back aisle'],[0,-.4,'back door approach'],[0,-1.45,'stairs base'],[0,-4.6,'first landing'],[0,-6.1,'landing rear'],[1.05,-6.1,'upper start'],[.95,-3.2,'upper landing'],[1.05,-1.55,'apartment approach'],[1.05,0,'apartment inside'],[-1.7,1,'altar approach'],[-2.8,.25,'altar']];
+ const route=[[-1,9,'alley'],[1.17,7,'shop approach'],[1.17,5,'shop inside'],[1.3,4.2,'shop aisle'],[1.3,1.5,'past counter'],[0,1.5,'back aisle'],[0,-.4,'back door approach'],[0,-1.45,'stairs base'],[-.9,-1.45,'lower entry'],[-.9,-5.45,'first landing'],[.95,-5.45,'upper start'],[.95,-3.2,'upper mid'],[1.05,-1.55,'apartment approach'],[1.05,0,'apartment inside'],[-1.7,1,'altar approach'],[-2.8,.25,'altar']];
  for(const [x,z,label] of route){
   if(!await move(x,z,label))return {checkpoints,failures,interactions,ended:false,maxRise,steps};
   if(label==='apartment inside'){

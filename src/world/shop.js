@@ -74,6 +74,11 @@ export function buildShop(W) {
   // north wall (back of shop, door to stairs)
   const back = wallGroup(x1 - x0, h, M.wallPeelGreen, [{ x0: 3.46, x1: 4.54, y0: 0, y1: 2.3 }]);
   back.position.set(cx, 0, z0); g.add(back);
+  // Solid doorway reveal collar & threshold stone bridging shop (y=0.02) and stairs (y=0.01) floors.
+  g.add(box(0.06, 2.30, 0.16, M.woodDark, -0.55, 1.15, z0));
+  g.add(box(0.06, 2.30, 0.16, M.woodDark, 0.55, 1.15, z0));
+  g.add(box(1.16, 0.06, 0.16, M.woodDark, 0, 2.31, z0));
+  g.add(box(1.14, 0.026, 0.22, M.concreteDark, 0, 0.013, z0));
   W.colliders.push({ minX: x0, maxX: -0.54, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
   W.colliders.push({ minX: 0.54, maxX: x1, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 0, maxY: h, enabled: true, blocksInteractionSight: true });
   W.colliders.push({ minX: -0.72, maxX: 0.72, minZ: z0 - 0.15, maxZ: z0 + 0.15, minY: 2.3, maxY: h, enabled: true, blocksInteractionSight: true });
@@ -156,7 +161,10 @@ export function buildShop(W) {
   neon.position.set(-6.2, 3.35, 6.28); neon.rotation.y = 0.35;
   g.add(neon);
   g.add(box(1.0, 0.5, 0.06, M.woodBlack, -6.2, 3.35, 6.24));
-  const neonArm = box(1.6, 0.05, 0.05, M.metalRust, -6.9, 4.2, 6.05); g.add(neonArm);
+  for (const by of [3.20, 3.50]) {
+    g.add(box(0.05, 0.05, 0.28, M.metalRust, -6.2, by, 6.12));
+  }
+  g.add(box(0.12, 0.42, 0.04, M.metalRust, -6.2, 3.35, 6.02));
   W.animators.push((t) => {
     const f = !W.reduceFlashes && Math.sin(t * 23) * Math.sin(t * 7.3) > 0.82 ? 0.15 : 1;
     neonMat.color.setRGB(1.25 * f, 1.0 * f, 1.0 * f);

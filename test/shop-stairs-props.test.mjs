@@ -64,16 +64,12 @@ test('shop dried herb cords reach the ceiling and west price board clears shelvi
   assert.ok(priceBoard.min.z > shelfBox.max.z + 0.02, `price board (${priceBoard.min.z.toFixed(3)}) sits south of shelving planks (${shelfBox.max.z.toFixed(3)})`);
 });
 
-test('stairwell lower handrails align vertically with all five support posts without bowing', t => {
+test('stairwell flight handrails align vertically with all five support posts without bowing', t => {
   const world = makeWorld(t);
   buildStairs(world);
   world.root.updateMatrixWorld(true);
 
-  const { room: { x0, x1 }, landing, flights: [lower] } = StairSpec;
-  const railStartY = lower.bottom.y + 0.95;
-  const railEndY = landing.y + 0.95;
-  const railStartZ = lower.bottom.z - 0.15;
-  const railEndZ = lower.top.z + 0.05;
+  const { room: { x0, x1 }, flights: [lower, upper], well } = StairSpec;
 
   const rails = [];
   world.root.traverse((o) => {
@@ -81,17 +77,26 @@ test('stairwell lower handrails align vertically with all five support posts wit
       rails.push(o);
     }
   });
-  assert.equal(rails.length, 2, 'two lower-flight stairwell handrail tubes exist');
+  assert.equal(rails.length, 4, 'four sloped stairwell handrail tubes cover both flights');
 
-  for (const [idx, sx] of [x0 + 0.09, x1 - 0.09].entries()) {
+  for (const [flight, sx, idx] of [
+    [lower, x0 + 0.09, 0],
+    [lower, lower.sideBounds.x1 - 0.02, 1],
+    [upper, well.x, 2],
+    [upper, x1 - 0.09, 3],
+  ]) {
     const rail = rails[idx];
+    const railStartY = flight.bottom.y + 0.95;
+    const railEndY = flight.top.y + 0.95;
+    const railStartZ = flight.bottom.z + flight.dir * 0.15;
+    const railEndZ = flight.top.z - flight.dir * 0.05;
     for (let i = 0; i < 5; i++) {
       const f = i / 4;
       const z = railStartZ + f * (railEndZ - railStartZ);
       const y = railStartY + f * (railEndY - railStartY);
       const hit = new THREE.Raycaster(new THREE.Vector3(sx, y + 0.15, z), new THREE.Vector3(0, -1, 0)).intersectObject(rail, false)[0];
-      assert.ok(hit, `post ${i} at x=${sx.toFixed(2)}, z=${z.toFixed(2)} sits directly beneath the rail`);
-      assert.ok(Math.abs((hit.point.y - 0.02) - y) < 0.015, `rail axis at post ${i} (${(hit.point.y - 0.02).toFixed(4)}) tracks post top (${y.toFixed(4)}) without parabolic gap`);
+      assert.ok(hit, `${flight.id} post ${i} at x=${sx.toFixed(2)}, z=${z.toFixed(2)} sits directly beneath the rail`);
+      assert.ok(Math.abs((hit.point.y - 0.02) - y) < 0.015, `${flight.id} rail axis at post ${i} (${(hit.point.y - 0.02).toFixed(4)}) tracks post top (${y.toFixed(4)}) without parabolic gap`);
     }
   }
 });
@@ -153,16 +158,18 @@ test('stairwell landing shrine offerings, red fire pipes and east mailboxes seat
   buildStairs(world);
   world.root.updateMatrixWorld(true);
 
-  const { room: { x0, x1 }, landing, flights: [lower] } = StairSpec;
+  const { room: { x0, x1 }, landing } = StairSpec;
   let shrine = null;
   let mailbox = null;
   const pipeVerts = [];
+  const pipeHoriz = [];
   const elbows = [];
   world.root.traverse((o) => {
     if (o.isGroup && Math.abs(o.position.x - (-1.35)) < 1e-4 && Math.abs(o.position.y - landing.y) < 1e-4) shrine = o;
     if (o.isGroup && Math.abs(o.position.z - (-1.85)) < 1e-4 && o.position.x > 1.6) mailbox = o;
     if (o.isMesh && o.material === M.pipeRed) {
       if (o.geometry?.type === 'CylinderGeometry' && o.rotation.x === 0) pipeVerts.push(new THREE.Box3().setFromObject(o));
+      if (o.geometry?.type === 'CylinderGeometry' && Math.abs(o.rotation.x) > 1.0) pipeHoriz.push(new THREE.Box3().setFromObject(o));
       if (o.geometry?.type === 'SphereGeometry') elbows.push(o);
     }
   });
@@ -192,6 +199,10 @@ test('stairwell landing shrine offerings, red fire pipes and east mailboxes seat
 
   assert.equal(elbows.length, 2, 'both horizontal fire pipes terminate into vertical elbow fittings');
   assert.equal(pipeVerts.length, 2, 'two separate vertical risers descend to floor');
+  assert.equal(pipeHoriz.length, 2, 'two horizontal fire pipe branches run along west wall');
+  for (const hp of pipeHoriz) {
+    assert.ok(hp.min.y > landing.y + 0.95 + 0.15, `horizontal fire pipe (${hp.min.y.toFixed(3)}) clears west landing handrail`);
+  }
   assert.ok(pipeVerts[0].max.z < pipeVerts[1].min.z - 0.08 || pipeVerts[1].max.z < pipeVerts[0].min.z - 0.08, 'vertical fire risers are cleanly separated along Z');
   for (const vp of pipeVerts) {
     assert.ok(vp.min.y <= 0.01 && vp.min.x > x0 + 0.01, 'vertical fire riser bottoms at floor inside west wall');
@@ -200,9 +211,6 @@ test('stairwell landing shrine offerings, red fire pipes and east mailboxes seat
   assert.ok(mailbox, 'east wall mailbox bank exists');
   const mbBox = new THREE.Box3().setFromObject(mailbox);
   assert.ok(Math.abs(mbBox.max.x - x1) < 0.01, `mailbox bank mounts flush against east wall (${mbBox.max.x.toFixed(4)} vs ${x1})`);
-  const railStartZ = lower.bottom.z + 0.15;
-  const railEndZ = lower.top.z + 0.05;
-  const fMinZ = (mbBox.min.z - railStartZ) / (railEndZ - railStartZ);
-  const railTopAtMailbox = lower.bottom.y + 0.95 + fMinZ * (landing.y - lower.bottom.y) + 0.02;
-  assert.ok(mbBox.min.y > railTopAtMailbox + 0.01, `mailbox bank (${mbBox.min.y.toFixed(4)}) clears lower east handrail (${railTopAtMailbox.toFixed(4)})`);
+  assert.ok(mbBox.min.y >= 1.4, `mailbox bank (${mbBox.min.y.toFixed(4)}) stands at reachable wall height`);
+  assert.ok(mbBox.max.y < 3.0, `mailbox bank (${mbBox.max.y.toFixed(4)}) clears upper stair / topLanding soffit`);
 });
