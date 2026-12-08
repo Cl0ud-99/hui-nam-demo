@@ -33,9 +33,11 @@
 
 ## 即刻玩
 
-**線上**：<https://cl0ud-99.github.io/hui-nam-demo/>
+**線上**：<https://cl0ud-99.github.io/hui-nam-demo/>（`main` 分支已同步最新二十七輪優化與實景重構）
 
-本包包含二十二輪本地持續優化：點香、水喉與熱水器狀態、可翻頁賬簿、合照變化提示、樓梯滴水、朝內的壁扇、返回房間時的目標指引、上下珠區分離的算盤、離房即失效的氛圍提示、實際連接橫樑與秤盤的銅秤吊線、帶杯壁與內腔的白瓷杯、準星交互接縫容錯、浴室深凹坐便器與實壁膠桶、三樓供桌/水壺/茶几細節重排、共用膠桶與外巷壁燈重構、臥室床頭櫃與浴室花灑細節、全倉旋轉平移錯位修復、客廳浮空春聯/藥行吊繩/樓梯扶手/浴室鏡熱水器收邊、樓梯轉角神龕與消防管/信箱/巷道陽台晾衣/藥行西架神龕/廚房吊桿收整、無五官詭異全家福與宣傳片鏡鬼對齊，以及進一步壓暗全場環境與新增 `C` 鍵手執白瓷蠟燭（小範圍搖曳暖光）。上面的線上連結保留遠端版本；本包的最新內容請在本機遊玩。
+本版已完成二十七輪持續優化，涵蓋玩法提示、操作舒適度、道具幾何精修、恐怖氛圍與全屋建築結構重構：
+- **互動與恐怖節拍**：點香、水喉與熱水器狀態聯動、可翻頁藥行賬簿、合照變化提示、轉角接水滴、朝內壁扇、回返目標指引、無五官詭異全家福、宣傳片鏡鬼對齊，以及壓暗全場並新增 **`C` 鍵手執白瓷蠟燭**（雙層搖曳火苗 + 小範圍暖光）與各房 `1.5–3.2 m` 實用點光源。
+- **建築結構與道具重構**：後巷立面／陽台／霓虹防穿模修正、**雙跑 U 型折返樓梯**（分幅梯井、斜向梯板、完整護欄、頂層「`樓上封閉`」鐵閘續梯與深綠樓層牌）、前後入戶門加寬與一樓後門西移直對下跑梯口、樓梯底綠漆百葉儲物間與水電錶角、二樓／三樓室內外三門全改**內開**、**全屋 12 cm 實心厚牆**與睡房**內縮窗台＋半透微濕玻璃**。
 
 **本機（推薦）**：雙擊 `Play.bat`，會自動開本地伺服器同瀏覽器。
 
@@ -81,7 +83,8 @@ node server.js --open     # http://localhost:8777/
 - **平面反射**：浴室鏡、衣櫃鏡以獨立 RT 做 planar reflection（鏡頭反轉 + 斜裁剪平面），螢幕空間 UV 取樣；室內外地面已改為純材質濕感，低頭唔會再出現燈光殘影
 - **PBR 材質**：Poly Haven CC0 掃描貼圖（2K albedo / normal / roughness），按真實尺寸（米）做 UV；材質按用途分組（門／門套／藥櫃／傢俬／神檯／地板／室外雜木），唔再全屋同一塊木紋
 - **濕地水窪**：puddle mask + 法線動畫 + 體積霧 + 雨絲 instancing + 漣漪 shader
-- **光影**：每間房固定 **14 盞點光 + 1 盞聚光**（唔夠就補 0 強度虛擬燈），全場只有一套 shader 變體；換房唔會重新編譯
+- **光影與手執蠟燭**：每間房固定 **14 盞點光 + 1 盞聚光**（包含 `1.5–3.2 m` 小半徑實用點光與互動聯動光源，不足補 0 強度虛擬燈），全場只有一套 shader 變體；換房唔會重新編譯；另有 `C` 鍵手執白瓷蠟燭（4.8 m 小範圍暖光）與 `F` 鍵電筒互斥切換
+- **實心建築結構**：全屋採用 12 cm 實心盒牆與雙層隔牆、雙跑 U 型折返樓梯連頂層鎖閘續梯與樓梯底儲物水電角、全內開房門及雙層半透雨滴玻璃窗台
 - **陰影**：每間房只有主燈投影，shadow map 只喺換房／開門時重繪（`shadowMap.autoUpdate = false`）
 - **預熱**：啟動時對每個房間六方向 `compile` + 完整 composer，並強制跑一次鏡面反射，避免行入新房間時爆格
 - **靜態合併**：按材質合併靜態幾何，約 1,700 mesh → 230 桶
@@ -102,33 +105,49 @@ hui-nam-demo/
 │   ├── main.js              啟動、載入、遊戲狀態機
 │   ├── pv.js                宣傳片運鏡時間表
 │   ├── core/
-│   │   ├── engine.js        renderer + composer + 畫質
-│   │   ├── reflector.js     平面反射 + wetify() 注入
-│   │   ├── materials.js     所有 PBR 材質（按用途分組）
-│   │   ├── textures.js      貼圖載入、真實尺寸 tiling
-│   │   ├── props.js         傢俬／道具／燈具 parametric builders
-│   │   ├── player.js        第一人稱控制、碰撞、手執照明、互動 raycast
-│   │   ├── held-candle.js   第一人稱手執白瓷蠟燭道具與搖曳火苗
 │   │   ├── audio.js         程序化音效引擎
-│   │   └── gradeShader.js   ACES + 調色 shader
+│   │   ├── engine.js        renderer + composer + 畫質
+│   │   ├── geometry.js      倒角盒體與幾何工具
+│   │   ├── gradeShader.js   ACES + 調色 shader
+│   │   ├── held-candle.js   第一人稱手執白瓷蠟燭道具與搖曳火苗
+│   │   ├── materials.js     所有 PBR 材質（按用途分組）
+│   │   ├── player.js        第一人稱控制、碰撞、手執照明、互動 raycast
+│   │   ├── pointer-controls.js 指標鎖定與輸入狀態控制
+│   │   ├── props.js         傢俬／道具／燈具 parametric builders
+│   │   ├── reflector.js     平面反射 + wetify() 注入
+│   │   ├── session.js       對話與劇情狀態機／溫和模式
+│   │   ├── settings.js      設定持久化與套用
+│   │   ├── textures.js      貼圖載入、真實尺寸 tiling
+│   │   ├── timeline.js      可暫停劇情計時器
+│   │   └── warmup.js        渲染管線預熱
 │   ├── world/
 │   │   ├── world.js         場景總管、燈光、反射、雨、塵、碰撞
 │   │   ├── alley.js         後巷
 │   │   ├── shop.js          福安堂藥行
-│   │   ├── stairs.js        後樓梯
+│   │   ├── shop-ledger.js   藥行可翻頁賬簿
+│   │   ├── stairs.js        雙跑 U 型後樓梯、梯底儲物間與頂層續梯
+│   │   ├── stair-spec.js    樓梯幾何／碰撞／步行規格
+│   │   ├── landing-leak.js  轉角水滴落水與漣漪
 │   │   ├── apartment.js     三樓單位
+│   │   ├── family-photos.js 無五官全家福／舊照互動
 │   │   ├── bathroom.js      浴室 + 鏡
 │   │   ├── story.js         劇情／互動節拍
-│   │   └── buildutil.js     牆身開洞、collider 工具
+│   │   └── buildutil.js     實心盒牆、開洞與 collider 工具
+│   ├── art/                 SVG 紋理源（賬簿／全家福）
 │   └── ui/ui.js             HUD、字幕、fade、letterbox
 ├── assets/
 │   ├── tex/                 19 組 CC0 PBR 貼圖（2K）
 │   ├── art/                 程序化生成嘅海報、招牌、decal
 │   └── env/night_street.hdr 環境反射
 ├── screenshots/             README 用截圖
+├── test/                    155 項單元／幾何／輸入／體驗回歸測試
 └── tools/
     ├── build.mjs            esbuild 打包（src -> dist/bundle.js）
+    ├── browser-session.mjs  Headless Chrome 會話工具
     ├── capture.mjs          零依賴 CDP 截圖 / 批量機位 / 自動斷言
+    ├── webgl-check.mjs      真實 WebGL 幀率與 shader 檢查
+    ├── walk-check.mjs       普通／溫和模式自動步行通關檢查
+    ├── experience-check.mjs 滑鼠鎖定、選單與切換分頁體驗檢查
     ├── shots.json           7 個固定機位（後巷…浴室）
     └── manifest.mjs         生成／校驗源碼清單
 ```
